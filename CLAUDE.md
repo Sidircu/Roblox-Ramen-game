@@ -1,7 +1,8 @@
 # Sakura Ramen & Sushi Tycoon — istruzioni per Claude
 
 Gioco Roblox (Luau + Rojo). Prima di scrivere codice leggi i documenti in `docs/`:
-`01-GAME-DESIGN.md` (cosa), `02-PIANO-TECNICO.md` (come, struttura e ordine dei blocchi B0–B8), `03-BILANCIAMENTO.md` (numeri).
+`01-GAME-DESIGN.md` (cosa), `02-PIANO-TECNICO.md` (come, struttura e ordine dei blocchi B0–B8), `03-BILANCIAMENTO.md` (numeri),
+`05-PIANO-RILANCIO.md` (il piano di rilancio a fasi dell'utente e a che punto è: una fase alla volta, fermarsi dopo ognuna per la prova in Studio).
 
 Regole del progetto:
 - Lingua della conversazione con l'utente: italiano. Codice, identificatori e commenti nel codice: inglese.

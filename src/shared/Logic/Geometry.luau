@@ -2,6 +2,7 @@
 -- Unlocked restaurant geometry (zones, openings, stairs, walls, door clearances) computed from
 -- the owner's `zones` map. Shared by the server world builder and the client build preview.
 local Walls = require(script.Parent.Walls)
+local Windows = require(script.Parent.Windows)
 
 local Geometry = {}
 
@@ -30,7 +31,8 @@ end
 
 -- expansions: Config.Expansions.list ; unlocked: { [expansionId] = true }
 -- points: the Config.Expansions module (Supplier, MenuBoard, FacadeBand) or just the supplier
-function Geometry.compute(expansions, unlocked, points)
+-- building: Config.Building (its Windows table lays out the glass windows; nil = no windows)
+function Geometry.compute(expansions, unlocked, points, building)
 	local zones, openings, stairs, exps = {}, {}, {}, {}
 	for _, e in ipairs(expansions) do
 		if unlocked[e.id] then
@@ -69,12 +71,14 @@ function Geometry.compute(expansions, unlocked, points)
 	if supplier then
 		table.insert(fixed, { floor = 0, rect = { supplier.x - 1.2, supplier.z - 1.5, supplier.x + 0.3, supplier.z + 1.5 } })
 	end
+	local walls = Walls.compute(zones, openings, stairs)
 	return {
 		zones = zones,
 		openings = openings,
 		stairs = stairs,
 		expansions = exps,
-		walls = Walls.compute(zones, openings, stairs),
+		walls = walls,
+		windows = Windows.compute({ zones = zones, openings = openings, stairs = stairs, walls = walls }, building and building.Windows),
 		fixed = fixed,
 	}
 end
@@ -87,6 +91,7 @@ function Geometry.ctx(geo, items, placed, cfg)
 		stairs = geo.stairs,
 		placed = placed,
 		fixed = geo.fixed,
+		windows = geo.windows,
 		entrance = { x = 0, z = 0.75 },
 		floorHeight = cfg.FloorHeight,
 		wallHeight = cfg.WallHeight,

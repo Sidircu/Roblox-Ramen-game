@@ -46,9 +46,52 @@ function B.slab(parent, rect, y0, thickness, color, material, name)
 	return p
 end
 
+-- A box on a wall segment: from `a0` to `a1` along it, from `y0` to `y1` high, `depth` thick,
+-- its middle `across` studs from the wall line
+local function onWall(parent, seg, a0, a1, y0, y1, across, depth, color, material, props)
+	if seg.axis == "z" then
+		return Kit.box(parent, a1 - a0, y1 - y0, depth, (a0 + a1) / 2, (y0 + y1) / 2, seg.line + across, color, material, props)
+	end
+	return Kit.box(parent, depth, y1 - y0, a1 - a0, seg.line + across, (y0 + y1) / 2, (a0 + a1) / 2, color, material, props)
+end
+B.onWall = onWall
+
+-- the window (from `holes`) a point along the wall falls in, widened by `margin`
+local function holeAt(holes, along, margin)
+	for _, h in ipairs(holes or {}) do
+		if along > h.a - margin and along < h.b + margin then
+			return h
+		end
+	end
+	return nil
+end
+
+-- Pieces of a wall with windows: { a0, a1, y0, y1 } relative to the floor. Full-height piers
+-- between the openings (the first and last reach `ext` past the ends of the segment to close the
+-- corners), and under and over every opening the wall below the sill and above the head.
+local function wallPieces(seg, height, holes, ext)
+	local out = {}
+	local from = seg.a - ext
+	for _, h in ipairs(holes) do
+		if h.a - from > 1e-3 then
+			table.insert(out, { from, h.a, 0, height })
+		end
+		table.insert(out, { h.a, h.b, 0, h.sill })
+		table.insert(out, { h.a, h.b, h.head, height })
+		from = h.b
+	end
+	if seg.b + ext - from > 1e-3 then
+		table.insert(out, { from, seg.b + ext, 0, height })
+	end
+	return out
+end
+
 -- Wall segment. style = {color, material, lattice, stripes}; outsideSign = -1/1 side of the
--- exterior (nil when both sides are interior).
-function B.wall(parent, seg, y0, height, thickness, style, outsideSign, exteriorStyle)
+-- exterior (nil when both sides are interior). holes = the glass windows of this segment
+-- (Logic/Windows.onSegment: { a, b, sill, head }); the wall, its outside skin, its posts and the
+-- lattice / bamboo bars of the wall styles all go around them (B.glazing fills them).
+function B.wall(parent, seg, y0, height, thickness, style, outsideSign, exteriorStyle, holes)
+	holes = holes or {}
 	local len = seg.b - seg.a
 	local cx, cz, sx, sz
 	if seg.axis == "z" then
@@ -58,24 +101,33 @@ function B.wall(parent, seg, y0, height, thickness, style, outsideSign, exterior
 		cx, cz = seg.line, (seg.a + seg.b) / 2
 		sx, sz = thickness, len + thickness
 	end
-	local wall = Kit.box(parent, sx, height, sz, cx, y0 + height / 2, cz, style.color, style.material, { collide = true })
-	wall.Name = "Wall"
-	tag(wall, "Wall", { FloorIndex = seg.floor })
+	local wall
+	for _, piece in ipairs(wallPieces(seg, height, holes, thickness / 2)) do
+		local p = onWall(parent, seg, piece[1], piece[2], y0 + piece[3], y0 + piece[4], 0, thickness, style.color, style.material, { collide = true })
+		p.Name = "Wall"
+		tag(p, "Wall", { FloorIndex = seg.floor })
+		wall = wall or p
+	end
 	-- baseboard on both faces
 	local base = Kit.box(parent, sx + 0.06, 0.6, sz + 0.06, cx, y0 + 0.3, cz, P.wood_dark, M.wood, { collide = false })
 	tag(base, "Wall", { FloorIndex = seg.floor })
-	-- interior decoration
+	-- interior decoration (cut at the windows: the part under the sill and the part over the head)
 	if style.lattice or style.stripes then
 		local step = style.lattice and 2 or 0.8
 		local n = math.floor(len / step)
 		for i = 1, n - 1 do
 			local along = seg.a + i * step
+			local hole = holeAt(holes, along, 0.1)
+			local spans = hole and { { 0.6, hole.sill }, { hole.head, height - 0.4 } } or { { 0.6, height - 0.4 } }
 			for side = -1, 1, 2 do
 				if side ~= outsideSign then
 					local off = side * (thickness / 2 + 0.03)
-					local x, z = (seg.axis == "z") and along or seg.line + off, (seg.axis == "z") and seg.line + off or along
-					local bar = Kit.box(parent, seg.axis == "z" and 0.12 or 0.06, height - 1, seg.axis == "z" and 0.06 or 0.12, x, y0 + 0.6 + (height - 1) / 2, z, style.lattice and P.wood_dark or Color.hex("#8A7A3A"), M.wood, { collide = false, shadow = false })
-					tag(bar, "Wall", { FloorIndex = seg.floor })
+					for _, sp in ipairs(spans) do
+						if sp[2] - sp[1] > 0.2 then
+							local bar = onWall(parent, seg, along - 0.06, along + 0.06, y0 + sp[1], y0 + sp[2], off, 0.06, style.lattice and P.wood_dark or Color.hex("#8A7A3A"), M.wood, { collide = false, shadow = false })
+							tag(bar, "Wall", { FloorIndex = seg.floor })
+						end
+					end
 				end
 			end
 		end
@@ -83,6 +135,10 @@ function B.wall(parent, seg, y0, height, thickness, style, outsideSign, exterior
 	if outsideSign then
 		local ext = exteriorStyle or { color = P.cream, material = M.plaster }
 		local off = outsideSign * (thickness / 2 + 0.1)
+		for _, piece in ipairs(wallPieces(seg, height, holes, thickness / 2)) do
+			local skin = onWall(parent, seg, piece[1], piece[2], y0 + piece[3], y0 + piece[4], off, 0.2, ext.color, ext.material, { collide = false })
+			tag(skin, "Roof")
+		end
 		local ex, ez = cx, cz
 		local esx, esz = sx, sz
 		if seg.axis == "z" then
@@ -92,15 +148,33 @@ function B.wall(parent, seg, y0, height, thickness, style, outsideSign, exterior
 			ex = cx + off
 			esx = 0.2
 		end
-		local skin = Kit.box(parent, esx, height, esz, ex, y0 + height / 2, ez, ext.color, ext.material, { collide = false })
-		tag(skin, "Roof")
 		local stone = Kit.box(parent, esx + (seg.axis == "x" and 0.1 or 0), 1.4, esz + (seg.axis == "z" and 0.1 or 0), ex, y0 + 0.7, ez, P.stone_dark, M.slate, { collide = false })
 		tag(stone, "Roof")
 		local beam = Kit.box(parent, esx + (seg.axis == "x" and 0.2 or 0), 0.7, esz + (seg.axis == "z" and 0.2 or 0), ex, y0 + height - 0.35, ez, P.wood_dark, M.wood, { collide = false })
 		tag(beam, "Roof")
+		-- timber posts every few studs, never across the glass, and one in every pier between
+		-- two windows
+		local spots = {}
 		local posts = math.floor(len / 6)
 		for i = 0, posts do
-			local along = seg.a + (len) * (posts == 0 and 0.5 or i / posts)
+			local along = seg.a + len * (posts == 0 and 0.5 or i / posts)
+			if not holeAt(holes, along, 0.45) then
+				table.insert(spots, along)
+			end
+		end
+		for i = 1, #holes - 1 do
+			local mid = (holes[i].b + holes[i + 1].a) / 2
+			local near = false
+			for _, a in ipairs(spots) do
+				if math.abs(a - mid) < 1.2 then
+					near = true
+				end
+			end
+			if not near and not holeAt(holes, mid, 0.3) then
+				table.insert(spots, mid)
+			end
+		end
+		for _, along in ipairs(spots) do
 			local px = seg.axis == "z" and along or ex + outsideSign * 0.08
 			local pz = seg.axis == "z" and ez + outsideSign * 0.08 or along
 			local post = Kit.box(parent, seg.axis == "z" and 0.5 or 0.25, height, seg.axis == "z" and 0.25 or 0.5, px, y0 + height / 2, pz, P.wood_dark, M.wood, { collide = false })
@@ -110,8 +184,71 @@ function B.wall(parent, seg, y0, height, thickness, style, outsideSign, exterior
 	return wall
 end
 
-function B.doorFrame(parent, o, y0, height)
+-- A glass window in the opening left by B.wall (win from Logic/Windows: a, b, sill, head, side,
+-- frame). A wooden frame through the whole wall, clear glass that lets the sun in, slim uprights.
+-- fancy = renovation "Lattice windows": a lattice bar across the upper panes, a deep wooden sill
+-- inside and a flower box outside. Returns the parts.
+function B.glazing(parent, win, y0, thickness, glass, mullionEvery, fancy)
+	local seg = { axis = win.axis, line = win.line }
+	local NC = { collide = false, shadow = false }
+	local parts = {}
+	local function add(p, query)
+		p.CanQuery = query == true
+		tag(p, "Wall", { FloorIndex = win.floor or 0 })
+		table.insert(parts, p)
+		return p
+	end
+	local fr = win.frame or 0.3
+	local a, b = win.a, win.b
+	local s0, s1 = y0 + win.sill, y0 + win.head
+	local depth = thickness + 0.14
+	-- frame: jambs, head and a sill ledge sticking out a little on both sides
+	add(onWall(parent, seg, a, a + fr, s0, s1, 0, depth, P.wood_dark, M.wood, NC))
+	add(onWall(parent, seg, b - fr, b, s0, s1, 0, depth, P.wood_dark, M.wood, NC))
+	add(onWall(parent, seg, a, b, s1 - fr, s1, 0, depth, P.wood_dark, M.wood, NC))
+	add(onWall(parent, seg, a - 0.25, b + 0.25, s0 - 0.1, s0 + fr, 0, thickness + 0.5, P.wood_dark, M.wood, NC))
+	-- the glass (solid: nobody walks through it; no shadow, so the sun shines in)
+	local g = add(onWall(parent, seg, a + fr, b - fr, s0 + fr, s1 - fr, 0, 0.12, Color.hex(glass.color), M.glass, { collide = true, shadow = false }), true)
+	g.Transparency = glass.transparency
+	g.Reflectance = glass.reflectance
+	g.Name = "WindowGlass"
+	-- uprights
+	local inner = (b - a) - 2 * fr
+	local n = math.floor(inner / (mullionEvery or 4.5))
+	for i = 1, n do
+		local along = a + fr + inner * i / (n + 1)
+		add(onWall(parent, seg, along - 0.11, along + 0.11, s0 + fr, s1 - fr, 0, 0.3, P.wood_dark, M.wood, NC))
+	end
+	if fancy then
+		-- lattice bar across the upper panes, deep sill board inside, flower box outside
+		local barY = s1 - fr - (s1 - s0) / 3
+		add(onWall(parent, seg, a + fr, b - fr, barY - 0.08, barY + 0.08, 0, 0.26, P.wood_dark, M.wood, NC))
+		local inside = win.side or 1
+		add(onWall(parent, seg, a - 0.3, b + 0.3, s0 + fr - 0.02, s0 + fr + 0.16, inside * (thickness / 2 + 0.45), 0.9, P.wood_light, M.wood, NC))
+		local out = -inside * (thickness / 2 + 0.55)
+		add(onWall(parent, seg, a + 0.3, b - 0.3, s0 - 0.65, s0 - 0.05, out, 0.8, P.wood, M.planks, NC))
+		local mid = (a + b) / 2
+		local leaves
+		if win.axis == "z" then
+			leaves = Kit.blob(parent, b - a - 0.9, 0.55, 0.65, mid, s0 + 0.05, win.line + out, P.leaf, M.leafy, NC)
+		else
+			leaves = Kit.blob(parent, 0.65, 0.55, b - a - 0.9, win.line + out, s0 + 0.05, mid, P.leaf, M.leafy, NC)
+		end
+		add(leaves)
+		local colors = { P.sakura_dark, P.vermilion, P.white }
+		for k = 1, 3 do
+			local along = a + (b - a) * k / 4
+			local fx = win.axis == "z" and along or win.line + out
+			local fz = win.axis == "z" and win.line + out or along
+			add(Kit.ball(parent, 0.5, fx, s0 + 0.3, fz, colors[k], M.smooth, NC))
+		end
+	end
+	return parts
+end
+
+function B.doorFrame(parent, o, y0, height, wallHeight)
 	local h = height or 9
+	local top = wallHeight or 14
 	local function post(along)
 		local x = o.axis == "z" and along or o.at
 		local z = o.axis == "z" and o.at or along
@@ -124,7 +261,7 @@ function B.doorFrame(parent, o, y0, height)
 	local cz = o.axis == "z" and o.at or (o.from + o.to) / 2
 	Kit.box(parent, o.axis == "z" and len or 0.9, 0.6, o.axis == "z" and 0.9 or len, cx, y0 + h + 0.3, cz, P.wood_dark, M.wood, { collide = true })
 	-- fill above the door up to the wall top
-	Kit.box(parent, o.axis == "z" and len or 0.8, 14 - h - 0.6, o.axis == "z" and 0.8 or len, cx, y0 + h + 0.6 + (14 - h - 0.6) / 2, cz, P.cream, M.plaster, { collide = true })
+	Kit.box(parent, o.axis == "z" and len or 0.8, top - h - 0.6, o.axis == "z" and 0.8 or len, cx, y0 + h + 0.6 + (top - h - 0.6) / 2, cz, P.cream, M.plaster, { collide = true })
 end
 
 -- The noren print (the word ramen and a white bowl crest) drawn on the cloth itself. The whole
@@ -247,7 +384,9 @@ end
 
 -- Paper lantern (chochin) hanging from the ceiling at height `top`: a cord, dark caps, a glowing
 -- paper body with two ribs and a warm light inside. Returns its parts (none can be clicked).
-function B.pendantLantern(parent, x, top, z)
+-- opts (Config/Building.Ceiling) = { LanternDrop, LanternLight = { color, range, brightness } }
+function B.pendantLantern(parent, x, top, z, opts)
+	opts = opts or {}
 	local NQ = { collide = false, shadow = false }
 	local parts = {}
 	local function add(p)
@@ -255,7 +394,7 @@ function B.pendantLantern(parent, x, top, z)
 		table.insert(parts, p)
 		return p
 	end
-	local bodyY = top - 2.9
+	local bodyY = top - (opts.LanternDrop or 2.9)
 	add(Kit.box(parent, 0.08, top - (bodyY + 0.75), 0.08, x, (top + bodyY + 0.75) / 2, z, P.black, M.smooth, NQ))
 	add(Kit.cyl(parent, 0.7, 0.2, x, bodyY + 0.68, z, P.wood_black, M.wood, NQ))
 	local body = add(Kit.blob(parent, 1.35, 1.35, 1.35, x, bodyY, z, P.paper_warm, M.neon, NQ))
@@ -264,7 +403,8 @@ function B.pendantLantern(parent, x, top, z)
 	for _, dy in ipairs({ -0.3, 0.3 }) do
 		add(Kit.cyl(parent, 1.33, 0.05, x, bodyY + dy, z, P.lacquer, M.smooth, NQ))
 	end
-	Kit.light(body, "Point", P.lamp_warm, 22, 0.7, { night = false })
+	local light = opts.LanternLight or {}
+	Kit.light(body, "Point", light.color and Color.hex(light.color) or P.lamp_warm, light.range or 22, light.brightness or 0.7, { night = false })
 	return parts
 end
 
@@ -539,9 +679,10 @@ end
 -- Interior finishes on one side of a wall: koshi-ita wainscot, hashira posts and nageshi beam
 -- in dining rooms; white tiles in kitchens; plain concrete wainscot in storage rooms.
 -- reno = { wainscot, beams, tiles, storage } (owned renovations); the plain room only gets
--- a skirting board.
-function B.wallTrim(parent, seg, y0, side, area, height, reno)
+-- a skirting board. holes = the windows of the wall (posts stand beside them, never across).
+function B.wallTrim(parent, seg, y0, side, area, height, reno, holes)
 	reno = reno or {}
+	holes = holes or {}
 	local len = seg.b - seg.a
 	local mid = (seg.a + seg.b) / 2
 	local NC = { collide = false, shadow = false }
@@ -572,10 +713,29 @@ function B.wallTrim(parent, seg, y0, side, area, height, reno)
 		end
 		if reno.beams then
 			add(faceBox(parent, seg, side, len, 0.4, 0.2, mid, y0 + 10.2, 0.5, P.wood_dark, M.wood, NC))
+			local spots = {}
 			local posts = math.max(1, math.floor(len / 6))
 			for i = 0, posts do
 				local along = seg.a + len * i / posts
 				along = math.clamp(along, seg.a + 0.25, seg.b - 0.25)
+				if not holeAt(holes, along, 0.35) then
+					table.insert(spots, along)
+				end
+			end
+			-- a post in the middle of every pier between two windows
+			for i = 1, #holes - 1 do
+				local pier = (holes[i].b + holes[i + 1].a) / 2
+				local near = false
+				for _, a in ipairs(spots) do
+					if math.abs(a - pier) < 1.2 then
+						near = true
+					end
+				end
+				if not near then
+					table.insert(spots, pier)
+				end
+			end
+			for _, along in ipairs(spots) do
 				add(faceBox(parent, seg, side, 0.45, height - 0.2, 0.14, along, y0 + (height - 0.2) / 2, 0.48, P.wood_dark, M.wood, NC))
 			end
 		end
@@ -585,7 +745,9 @@ end
 
 -- Kyoto machiya street front: koshi lattice band, timber frame and inu-yarai bamboo fence.
 -- avoid = list of {from, to} ranges along the wall to keep clear (doors).
--- opts = { koshi = bool (timber bands and lattice), bamboo = bool (inu-yarai fence) }
+-- opts = { koshi = bool (timber bands and lattice), bamboo = bool (inu-yarai fence), sill, head }:
+-- with sill / head (the street windows, Config/Building) the lattice runs under the windows and
+-- the upper timber band over them.
 function B.facadeDetail(parent, seg, y0, side, avoid, opts)
 	opts = opts or { koshi = true, bamboo = true }
 	local len = seg.b - seg.a
@@ -597,19 +759,24 @@ function B.facadeDetail(parent, seg, y0, side, avoid, opts)
 		return p
 	end
 	if opts.koshi then
-		-- timber frame bands
-		add(faceBox(parent, seg, side, len, 0.35, 0.16, mid, y0 + 4.5, 0.68, P.wood_dark, M.wood, NC))
-		add(faceBox(parent, seg, side, len, 0.3, 0.16, mid, y0 + 9.6, 0.68, P.wood_dark, M.wood, NC))
-		-- koshi lattice (lower band)
+		-- timber frame bands, and the koshi lattice in the band between them (under the windows
+		-- when the wall has some)
+		local top = opts.sill and (opts.sill - 0.35) or 4.15
+		local upper = opts.head and (opts.head + 0.35) or 9.6
+		if not opts.sill then
+			add(faceBox(parent, seg, side, len, 0.35, 0.16, mid, y0 + 4.5, 0.68, P.wood_dark, M.wood, NC))
+		end
+		add(faceBox(parent, seg, side, len, 0.3, 0.16, mid, y0 + upper, 0.68, P.wood_dark, M.wood, NC))
 		add(faceBox(parent, seg, side, len, 0.18, 0.2, mid, y0 + 1.5, 0.72, P.wood_dark, M.wood, NC))
-		add(faceBox(parent, seg, side, len, 0.18, 0.2, mid, y0 + 4.15, 0.72, P.wood_dark, M.wood, NC))
+		add(faceBox(parent, seg, side, len, 0.18, 0.2, mid, y0 + top, 0.72, P.wood_dark, M.wood, NC))
 		local step = 0.42
+		local slat = top - 1.55
 		for i = 0, math.floor(len / step) do
 			local along = seg.a + 0.2 + i * step
 			if along < seg.b - 0.2 and not inAvoid(along, avoid) then
-				add(faceBox(parent, seg, side, 0.13, 2.6, 0.12, along, y0 + 2.85, 0.76, P.wood, M.wood, NC))
+				add(faceBox(parent, seg, side, 0.13, slat, 0.12, along, y0 + 1.55 + slat / 2, 0.76, P.wood, M.wood, NC))
 			end
-	end
+		end
 	end
 	if not opts.bamboo then
 		return

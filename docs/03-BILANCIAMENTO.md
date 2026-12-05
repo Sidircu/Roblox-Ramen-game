@@ -309,6 +309,8 @@ Le parti alte della tettoia si nascondono in modalità costruzione, come il tett
 | `floor_marble` | Marmo nero | ¥40.000 | 26 | | `wall_yakisugi` | Legno bruciato yakisugi | ¥30.000 | 22 |
 | `floor_hinoki` | Legno di hinoki | ¥80.000 | 34 | | `wall_gold` | Oro e lacca | ¥120.000 | 38 |
 
+Gratis e fuori dal negozio: `floor_tiles` (piastrelle da cucina) e `floor_concrete` (cemento), il pavimento iniziale delle cucine e dei magazzini (`floorStyle` in `Config/Expansions.luau`).
+
 Ogni stile di pavimento/parete dà punti ambiente pari a `prezzo / 1.000` (massimo 40) per zona.
 
 ### 5.5 Livelli di ambiente
@@ -398,7 +400,7 @@ Il locale iniziale è spoglio. Ogni ristrutturazione si compra una volta; l'atmo
 | `reno_counter` | Bancone in hinoki | arredi | 6 | ¥10.000 | +10 | stile `counter` |
 | `reno_eaves` | Tettoia di tegole | esterno | 7 | ¥14.000 | +10 | +0,04 popolarità |
 | `reno_kitchen_gear` | Attrezzatura da chef | arredi | 8 | ¥16.000 | +6 | stile `kitchen` |
-| `reno_windows` | Finestre a grata | esterno | 9 | ¥18.000 | +10 | |
+| `reno_windows` | Finestre a grata | esterno | 9 | ¥18.000 | +10 | listelli, davanzali e fioriere sulle vetrate |
 | `reno_beams` | Travi e pilastri | interno | 10 | ¥22.000 | +14 | richiede la boiserie |
 | `reno_tableware` | Servizio da tavola | arredi | 11 | ¥28.000 | +16 | stile `tableware` |
 | `reno_bamboo` | Recinzione inu-yarai | esterno | 13 | ¥40.000 | +18 | richiede la facciata machiya |
@@ -406,7 +408,24 @@ Il locale iniziale è spoglio. Ogni ristrutturazione si compra una volta; l'atmo
 
 Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà partita). Anche `sign_rooftop` e `facade_deluxe` stanno nella scheda Ristrutturazioni. Traguardo *Completa {n} ristrutturazioni*: 3 / 8 / 15 → 🌸5 / 15 / 40.
 
-**Si parte con il magazzino vuoto** (¥500 per il primo ordine: gli ingredienti del ramen costano ¥281), ma con il **pentolone già pieno di brodo shoyu** e il **cuociriso pieno**. Oggetti iniziali: bancone (12 moduli da 3 stud + 2 terminali, 40 stud, alto 3 e profondo 3,8), 12 sgabelli allineati ai moduli, postazioni sushi e ramen, 2 mensole, cucina componibile (cuociriso, fornello con pentolone, 2 piani di lavoro, lavello), scaffale del magazzino, **tre lanterne di carta sopra il bancone** (rossa, bianca, rossa) e **quattro bambù in vaso** negli angoli della sala (+18 atmosfera): tutte le altre decorazioni si comprano. Il soffitto delle sale ha listelli di legno chiaro e lanterne di carta con luce calda (ogni 14 stud, come prima le plafoniere), anche nei locali già aperti.
+**Si parte con il magazzino vuoto** (¥500 per il primo ordine: gli ingredienti del ramen costano ¥281), ma con il **pentolone già pieno di brodo shoyu** e il **cuociriso pieno**. Oggetti iniziali: bancone (12 moduli da 3 stud + 2 terminali, 40 stud, alto 3 e profondo 3,8), 12 sgabelli allineati ai moduli, postazioni sushi e ramen, 2 mensole, cucina componibile (cuociriso, fornello con pentolone, 2 piani di lavoro, lavello), scaffale del magazzino, **tre lanterne di carta sopra il bancone** (rossa, bianca, rossa) e **quattro bambù in vaso** negli angoli della sala (+18 atmosfera): tutte le altre decorazioni si comprano. Il soffitto delle sale è chiaro (`#EDE2CF`) con listelli di legno chiaro ogni 3 stud e lanterne di carta con luce calda ogni 14 stud (`Config/Building.Ceiling`), anche nei locali già aperti.
+
+### 8.2 Proporzioni, vetrate, telecamera e luce (Fase 1 del rilancio)
+
+| Cosa | Valore | Dove |
+|---|---|---|
+| Avatar | standard ~5,2 stud; oltre 5,6 + 0,15 si rimpicciolisce a 5,6 (stesso aspetto) | `GameConfig.Avatar` |
+| Porte | 9 stud (1,7 avatar); porta di carico 10 | `Config/Building.Doors` |
+| Muri e piani | muro 14 (quasi 3 avatar), da piano a piano 15 | `GameConfig.WallHeight`, `FloorHeight` |
+| Vetrate | davanzale 3, architrave 10, larghezza voluta 8 (da 4,5 a 10), 3 di muro tra due finestre, 1,5 agli angoli, 1,2 accanto alle porte, 3 accanto all'ingresso, telaio 0,3, un montante ogni 4,5 | `Config/Building.Windows` |
+| Locale base | 6 finestre larghe 7,17 sul muro della strada; la Sala Est ne aggiunge 3, il secondo piano 6 | calcolate da `Logic/Windows` |
+| Prima persona | campo visivo 78° | `GameConfig.Camera` |
+| Terza persona (orbita) | parte a 26 stud, zoom da 8 a 60, inclinazione 38° (da 12 a 78) | `GameConfig.Camera` |
+| Telecamera di Roblox | parte da 18 stud, zoom da 6 a 70 | `GameConfig.Camera` |
+| Sole | dalle 14 alle 20:30 dell'orologio va dalle 14 alle 18:18 (tramonto alle 18 del sole, cioè verso le 20 dell'orologio), dalle 20:30 alle 22:30 fino alle 20, poi notte | `Config/Lighting.SunClock` |
+| Aspetti della luce in un giorno (14,5 minuti) | giorno 410 s, ora d'oro 160 s, tramonto 74 s, crepuscolo 44 s, notte 145 s, alba 38 s | `Config/Lighting.Schedule` |
+| Lanterne e neon | accesi dalle 15:30 alle 7 del sole (dalle 16:15 circa alle 7 dell'orologio, 453 s su 870) | `Config/Lighting.LightsOn/Off` |
+| Effetti | saturazione 0,2, contrasto 0,1, bloom 0,5 (soglia 1,4), raggi del sole 0,06 | `Config/Lighting` |
 
 ---
 

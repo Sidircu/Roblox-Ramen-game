@@ -13,6 +13,7 @@ local Locale = require(Shared.Locale)
 local GameConfig = require(Shared.Config.GameConfig)
 local Items = require(Shared.Config.Items)
 local Expansions = require(Shared.Config.Expansions)
+local Building = require(Shared.Config.Building)
 local Grid = require(Shared.Logic.Grid)
 local Geometry = require(Shared.Logic.Geometry)
 local PlacementLogic = require(Shared.Logic.Placement)
@@ -60,7 +61,7 @@ local function geometry()
 		key ..= id .. ";"
 	end
 	if key ~= geoKey then
-		geo = Geometry.compute(Expansions.list, zones, Expansions)
+		geo = Geometry.compute(Expansions.list, zones, Expansions, Building)
 		geoKey = key
 	end
 	return geo

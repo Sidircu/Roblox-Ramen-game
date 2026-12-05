@@ -5,11 +5,13 @@ local CollectionService = game:GetService("CollectionService")
 
 local Config = script.Parent.Parent.Config
 local GameConfig = require(Config.GameConfig)
+local Building = require(Config.Building)
 local Expansions = require(Config.Expansions)
 local Surfaces = require(Config.Surfaces)
 local Franchise = require(Config.Franchise)
 local Signs = require(Config.Signs)
 local Footprint = require(script.Parent.Parent.Logic.Footprint)
+local Windows = require(script.Parent.Parent.Logic.Windows)
 local Registry = require(script.Parent.Registry)
 local Kit = require(script.Parent.Kit)
 local P = require(script.Parent.Palette)
@@ -128,10 +130,12 @@ function Scene.shell(shell, geo, data)
 					covered = true
 				end
 			end
+			local ceiling = Building.Ceiling
 			for _, r in ipairs(subtractAll(zone.rect, holes)) do
-				-- under another floor the slab stops just below that floor's boards (no z-fighting)
+				-- under another floor the slab stops just below that floor's boards (no z-fighting);
+				-- light and warm underneath, so the room feels tall
 				local thick = covered and (GameConfig.FloorHeight - GameConfig.WallHeight - 0.2) or 1
-				local c = B.slab(shell, r, fy + GameConfig.WallHeight, thick, P.wood_dark, P.M.wood, "Ceiling")
+				local c = B.slab(shell, r, fy + GameConfig.WallHeight, thick, Color.hex(ceiling.Color), P.material(ceiling.Material), "Ceiling")
 				B.tag(c, "Ceiling", { FloorIndex = zone.floor })
 				B.tag(c, "Roof")
 				if not covered then
@@ -164,25 +168,28 @@ function Scene.shell(shell, geo, data)
 				end
 			end
 			local work = zone.area == "kitchen" or zone.area == "storage"
+			local ceiling = Building.Ceiling
 			if not work then
-				-- a warm wooden ceiling: thin light slats under the boards
-				for x = r[1] + 1, r[3] - 0.5, 2 do
-					local slat = Kit.box(shell, 0.3, 0.12, r[4] - r[2] - 0.4, x, fy + GameConfig.WallHeight - 0.07, (r[2] + r[4]) / 2, P.wood_light, P.M.wood, { collide = false, shadow = false })
+				-- thin wooden slats under the ceiling of the dining rooms
+				for x = r[1] + 1, r[3] - 0.5, ceiling.SlatStep do
+					local slat = Kit.box(shell, 0.3, 0.12, r[4] - r[2] - 0.4, x, fy + GameConfig.WallHeight - 0.07, (r[2] + r[4]) / 2, Color.hex(ceiling.Slat), P.M.wood, { collide = false, shadow = false })
 					slat.CanQuery = false
 					B.tag(slat, "Roof")
 				end
 			end
-			for x = r[1] + 7, r[3] - 3, 14 do
-				for z = r[2] + 7, r[4] - 3, 14 do
+			local step = ceiling.LanternStep
+			for x = r[1] + step / 2, r[3] - 3, step do
+				for z = r[2] + step / 2, r[4] - 3, step do
 					if work then
 						-- bright work light over the kitchen and the storage room
+						local wl = ceiling.WorkLight
 						local fixture = Kit.box(shell, 1.2, 0.2, 1.2, x, fy + GameConfig.WallHeight - 0.8, z, P.paper_warm, P.M.neon, { collide = false, shadow = false })
 						fixture.CanQuery = false
-						Kit.light(fixture, "Point", P.lamp, 22, 0.55, { night = false })
+						Kit.light(fixture, "Point", Color.hex(wl.color), wl.range, wl.brightness, { night = false })
 						B.tag(fixture, "Roof")
 					else
-						-- dining rooms: round paper lanterns hanging low, with a warm light
-						for _, part in ipairs(B.pendantLantern(shell, x, fy + GameConfig.WallHeight, z)) do
+						-- dining rooms: round paper lanterns with a warm light
+						for _, part in ipairs(B.pendantLantern(shell, x, fy + GameConfig.WallHeight, z, ceiling)) do
 							B.tag(part, "Roof")
 						end
 					end
@@ -225,13 +232,18 @@ function Scene.shell(shell, geo, data)
 					above = true
 				end
 			end
-			B.wall(shell, seg, fy, above and GameConfig.FloorHeight or GameConfig.WallHeight, GameConfig.WallThickness, wallStyle, outsideSign, exterior)
+			-- the street windows of this wall (Logic/Windows): openings in the wall, glass in them
+			local holes = Windows.onSegment(geo.windows, seg)
+			B.wall(shell, seg, fy, above and GameConfig.FloorHeight or GameConfig.WallHeight, GameConfig.WallThickness, wallStyle, outsideSign, exterior, holes)
+			for _, w in ipairs(holes) do
+				B.glazing(shell, w, fy, GameConfig.WallThickness, Building.Windows.Glass, Building.Windows.MullionEvery, owned.reno_windows)
+			end
 			-- interior finishes on each indoor side
 			if sideA then
-				B.wallTrim(shell, seg, fy, -1, sideA.area, GameConfig.WallHeight, trim)
+				B.wallTrim(shell, seg, fy, -1, sideA.area, GameConfig.WallHeight, trim, holes)
 			end
 			if sideB then
-				B.wallTrim(shell, seg, fy, 1, sideB.area, GameConfig.WallHeight, trim)
+				B.wallTrim(shell, seg, fy, 1, sideB.area, GameConfig.WallHeight, trim, holes)
 			end
 			if outsideSign then
 				if seg.axis == "z" and outsideSign == -1 then
@@ -243,16 +255,8 @@ function Scene.shell(shell, geo, data)
 								table.insert(avoid, { o.from - 4.4, o.to + 4.4 })
 							end
 						end
-						B.facadeDetail(shell, seg, fy, -1, avoid, { koshi = owned.reno_facade, bamboo = owned.reno_bamboo })
-					end
-					-- lattice windows facing the street (not over doors)
-					local len = seg.b - seg.a
-					local n = math.floor(len / 9)
-					for i = 0, n - 1 do
-						local along = seg.a + len / n * (i + 0.5)
-						if math.abs(along) > 6 then
-							B.window(shell, along, fy + 6.6, seg, -1, 4, 3.4, owned.reno_windows)
-						end
+						local win = Building.Windows
+						B.facadeDetail(shell, seg, fy, -1, avoid, { koshi = owned.reno_facade, bamboo = owned.reno_bamboo, sill = win.Sill, head = win.Head })
 					end
 				end
 				if not above then
@@ -266,14 +270,14 @@ function Scene.shell(shell, geo, data)
 	end
 	for _, o in ipairs(geo.openings) do
 		local fy = floorY(o.floor)
-		B.doorFrame(shell, o, fy, o.kind == "loading" and 10 or 9)
+		B.doorFrame(shell, o, fy, o.kind == "loading" and Building.Doors.LoadingHeight or Building.Doors.Height, GameConfig.WallHeight)
 		if o.kind == "entrance" then
 			B.entranceNoren(shell, o, fy)
 			if owned.reno_entrance then
 				B.entranceDetail(shell, o, fy)
 			end
 		elseif o.kind == "loading" then
-			B.shutter(shell, o, fy, 10, owned.reno_storage)
+			B.shutter(shell, o, fy, Building.Doors.LoadingHeight, owned.reno_storage)
 		end
 	end
 	for _, s in ipairs(geo.stairs) do

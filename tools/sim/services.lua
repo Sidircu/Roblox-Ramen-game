@@ -86,10 +86,36 @@ end
 function cm.Humanoid.TakeDamage(self, n)
 	self.Health = math.max(0, (props(self).Health or 100) - n)
 end
-function cm.Humanoid.ApplyDescription() end
-function cm.Humanoid.ApplyDescriptionAsync() end
-function cm.Humanoid.GetAppliedDescription()
-	return Instance.new("HumanoidDescription")
+-- body scales: a description with another HeightScale grows or shrinks the rig by the ratio (the
+-- way Roblox's avatar scaling does, legs and HipHeight included); the rest of the look is not
+-- modelled
+local SCALES = { "HeightScale", "WidthScale", "DepthScale", "HeadScale", "BodyTypeScale", "ProportionScale" }
+local function applyDescription(self, desc)
+	local p = props(self)
+	local old = p.__desc
+	local from = old and old.HeightScale or 1
+	local model = p.Parent
+	if model and desc.HeightScale and math.abs(desc.HeightScale - from) > 1e-9 then
+		Sim.scaleRig(model, desc.HeightScale / from)
+	end
+	local keep = Instance.new("HumanoidDescription")
+	for _, k in ipairs(SCALES) do
+		keep[k] = desc[k]
+	end
+	p.__desc = keep
+	p.__applied = (p.__applied or 0) + 1
+end
+cm.Humanoid.ApplyDescription = applyDescription
+cm.Humanoid.ApplyDescriptionAsync = applyDescription
+function cm.Humanoid.GetAppliedDescription(self)
+	local out = Instance.new("HumanoidDescription")
+	local cur = props(self).__desc
+	if cur then
+		for _, k in ipairs(SCALES) do
+			out[k] = cur[k]
+		end
+	end
+	return out
 end
 function cm.Humanoid.AddAccessory(self, acc)
 	acc.Parent = props(self).Parent
@@ -280,12 +306,37 @@ function cm.Player.LoadCharacter(self)
 		old:Destroy()
 	end
 	local char = Sim.rig(self.Name)
+	-- the player's own avatar (Sim.addPlayer{ avatar = { grow = k, <scale> = v } }): its body
+	-- scales, and a body k times the standard one
+	local avatar = props(self).__avatar
+	if avatar then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		Sim.scaleRig(char, avatar.grow or 1)
+		local desc = Instance.new("HumanoidDescription")
+		for k, v in pairs(avatar) do
+			if k ~= "grow" then
+				desc[k] = v
+			end
+		end
+		props(hum).__desc = desc
+	end
 	local spawnCf = Sim.spawnCFrame or CFrame.new(0, 3, -30)
 	char:PivotTo(spawnCf)
 	self.Character = char
 	char.Parent = workspace
 	self.CharacterAdded:Fire(char)
+	-- the avatar's clothes and accessories "load" a moment later
+	task.delay(0.2, function()
+		if props(self).Character == char and char.Parent then
+			props(self).__appearance = char
+			self.CharacterAppearanceLoaded:Fire(char)
+		end
+	end)
 	return char
+end
+function cm.Player.HasAppearanceLoaded(self)
+	local c = props(self).Character
+	return c ~= nil and props(self).__appearance == c
 end
 function cm.Player.RequestStreamAroundAsync() end
 function cm.Player.SetAttribute(self, k, v)
@@ -348,6 +399,26 @@ function Sim.rig(name)
 	animator.Parent = hum
 	m.PrimaryPart = root
 	return m
+end
+
+-- grows (k > 1) or shrinks a rig around its root part, legs (HipHeight) included
+function Sim.scaleRig(model, k)
+	local root = methods.FindFirstChild(model, "HumanoidRootPart")
+	if not root or math.abs(k - 1) < 1e-9 then
+		return
+	end
+	local base = props(root).CFrame
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local rel = base:ToObjectSpace(props(d).CFrame)
+			props(d).Size = props(d).Size * k
+			props(d).CFrame = base * CFrame.new(rel.Position * k) * rel.Rotation
+		end
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum then
+		props(hum).HipHeight = (props(hum).HipHeight or 2) * k
+	end
 end
 
 ------------------------------------------------------------------ JSON
@@ -1058,6 +1129,7 @@ function Sim.addPlayer(opts)
 	props(p).DisplayName = opts.displayName or props(p).Name
 	props(p).LocaleId = opts.locale or "it-it"
 	props(p).__joinData = opts.joinData
+	props(p).__avatar = opts.avatar
 	props(p).FollowUserId = opts.follow or 0
 	p.Parent = game:GetService("Players")
 	game:GetService("Players").PlayerAdded:Fire(p)

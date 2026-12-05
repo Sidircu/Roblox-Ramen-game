@@ -1,7 +1,11 @@
 --!nonstrict
--- Floor and wall styles, applied per zone.
+-- Floor and wall styles, applied per zone. Every room starts with the floor of its kind (the zone's
+-- floorStyle in Config/Expansions, else DefaultFloor): wood in the dining rooms, tiles in the
+-- kitchens, concrete in the storage rooms, so the areas read apart at a glance without walls.
 local list = {
 	{ id = "floor_wood_light", kind = "floor", price = 0, lv = 1, color = "#C8A27A", material = "WoodPlanks" },
+	{ id = "floor_tiles", kind = "floor", price = 0, lv = 1, color = "#DAD4C8", material = "CeramicTiles" },
+	{ id = "floor_concrete", kind = "floor", price = 0, lv = 1, color = "#A29F99", material = "Concrete" },
 	{ id = "floor_wood_dark", kind = "floor", price = 2000, lv = 3, color = "#5E3E28", material = "WoodPlanks" },
 	{ id = "floor_tatami", kind = "floor", price = 5000, lv = 6, color = "#C9C083", material = "Fabric" },
 	{ id = "floor_slate", kind = "floor", price = 8000, lv = 10, color = "#4A4D52", material = "Slate" },

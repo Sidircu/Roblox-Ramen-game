@@ -14,25 +14,29 @@ local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
 local Core = require(script.Parent.Parent.Core)
-local Footprint = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Logic.Footprint)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Footprint = require(Shared.Logic.Footprint)
+local GameConfig = require(Shared.Config.GameConfig)
+local CAM = GameConfig.Camera
 
 local Camera = {}
 Camera.top = false
 Camera.build = false
 Camera.floor = 0
-local height = 48
+local height = CAM.TopHeight
 local conn = nil
 local player = Players.LocalPlayer
 
 -- orbit state (degrees, studs)
-local orbit = { yaw = 0, pitch = 38, dist = 22, targetDist = 22 }
-local MIN_DIST, MAX_DIST = 8, 48
-local BASE_SENS = 0.16 -- degrees per pixel at speed 1 (the Roblox default is much faster)
+local orbit = { yaw = 0, pitch = CAM.OrbitPitch, dist = CAM.OrbitDistance, targetDist = CAM.OrbitDistance }
+local MIN_DIST, MAX_DIST = CAM.OrbitMin, CAM.OrbitMax
+local PITCH_MIN, PITCH_MAX = CAM.OrbitPitchRange[1], CAM.OrbitPitchRange[2]
+local BASE_SENS = CAM.BaseSensitivity
 local roofsHiddenByOrbit = false
 local rotating = false
 local touches = {}
 
-local FLOOR_HEIGHT = 15
+local FLOOR_HEIGHT = GameConfig.FloorHeight
 
 function Camera.currentFloor()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -101,7 +105,7 @@ function Camera.isFirstPerson()
 	return Camera.mode() == "first" and not Camera.build and not Camera.top
 end
 
-local SENS = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.GameConfig).Sensitivity
+local SENS = GameConfig.Sensitivity
 
 -- the Sensitivity setting (Config: High / Medium / Low); the third-person camera turns relative to
 -- Medium, which keeps its calm speed on phones
@@ -229,12 +233,23 @@ function Camera.apply()
 		player.CameraMaxZoomDistance = 0.5
 		player.CameraMode = Enum.CameraMode.LockFirstPerson
 		cam.CameraType = Enum.CameraType.Custom
-		cam.FieldOfView = 74
+		cam.FieldOfView = CAM.FirstPersonFov
 	else
 		player.CameraMode = Enum.CameraMode.Classic
-		player.CameraMaxZoomDistance = 60
-		player.CameraMinZoomDistance = 6
-		cam.FieldOfView = 70
+		player.CameraMaxZoomDistance = CAM.ZoomMax
+		if mode == "roblox" and not Camera.build and not Camera.top then
+			-- Roblox's camera keeps its zoom inside the limits: a moment with ZoomStart as the
+			-- minimum pushes a close view out to it, then the player zooms freely again
+			player.CameraMinZoomDistance = CAM.ZoomStart
+			task.delay(0.2, function()
+				if player.CameraMinZoomDistance == CAM.ZoomStart then
+					player.CameraMinZoomDistance = CAM.ZoomMin
+				end
+			end)
+		else
+			player.CameraMinZoomDistance = CAM.ZoomMin
+		end
+		cam.FieldOfView = CAM.ThirdPersonFov
 		if not Camera.top then
 			cam.CameraType = useGameCamera() and Enum.CameraType.Scriptable or Enum.CameraType.Custom
 		end
@@ -266,7 +281,7 @@ local function orbitLoop(dt)
 	end
 	orbit.yaw += turn * 70 * dt * lookSetting() / SENS.Medium
 	orbit.dist += (orbit.targetDist - orbit.dist) * math.min(1, dt * 8)
-	local focus = root.Position + Vector3.new(0, 2.2, 0)
+	local focus = root.Position + Vector3.new(0, CAM.OrbitFocusHeight, 0)
 	local rot = CFrame.Angles(0, math.rad(orbit.yaw), 0) * CFrame.Angles(-math.rad(orbit.pitch), 0, 0)
 	local dir = -rot.LookVector
 	local dist = clearDistance(focus, dir, orbit.dist)
@@ -277,7 +292,7 @@ local function orbitLoop(dt)
 	-- (dollhouse view of the kitchen); from outside the roof and the facade always show
 	if not Camera.build then
 		local f = Camera.currentFloor()
-		local above = pos.Y > f * FLOOR_HEIGHT + 13 and indoors(root.Position, f)
+		local above = pos.Y > f * FLOOR_HEIGHT + GameConfig.WallHeight - 1 and indoors(root.Position, f)
 		if above ~= roofsHiddenByOrbit then
 			roofsHiddenByOrbit = above
 			Camera.applyRoofs(above, f)
@@ -370,7 +385,7 @@ function Camera.Start()
 	end)
 	UserInputService.InputChanged:Connect(function(input, processed)
 		if Camera.top and input.UserInputType == Enum.UserInputType.MouseWheel then
-			height = math.clamp(height - input.Position.Z * 4, 18, 95)
+			height = math.clamp(height - input.Position.Z * 4, CAM.TopRange[1], CAM.TopRange[2])
 			return
 		end
 		if not useGameCamera() then
@@ -379,7 +394,7 @@ function Camera.Start()
 		local sens = sensitivity()
 		if input.UserInputType == Enum.UserInputType.MouseMovement and rotating then
 			orbit.yaw -= input.Delta.X * sens
-			orbit.pitch = math.clamp(orbit.pitch + input.Delta.Y * sens, 12, 78)
+			orbit.pitch = math.clamp(orbit.pitch + input.Delta.Y * sens, PITCH_MIN, PITCH_MAX)
 		elseif input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
 			orbit.targetDist = math.clamp(orbit.targetDist - input.Position.Z * 3, MIN_DIST, MAX_DIST)
 		elseif input.UserInputType == Enum.UserInputType.Touch and touches[input] then
@@ -393,7 +408,7 @@ function Camera.Start()
 			if count == 1 then
 				-- one finger on the world: rotate (slower than the default camera)
 				orbit.yaw -= delta.X * sens * 1.4
-				orbit.pitch = math.clamp(orbit.pitch + delta.Y * sens * 1.4, 12, 78)
+				orbit.pitch = math.clamp(orbit.pitch + delta.Y * sens * 1.4, PITCH_MIN, PITCH_MAX)
 			elseif count == 2 then
 				-- pinch: zoom
 				local other

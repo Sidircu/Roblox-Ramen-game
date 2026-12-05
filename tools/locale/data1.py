@@ -38,7 +38,7 @@ NAMES = [
 ("lic.lic_ramen4","Ramen IV","Ramen IV"),("lic.lic_dessert","Desserts & Matcha","Dolci e matcha"),("lic.lic_sushi_master","Sushi Master","Maestro del sushi"),
 ("lic.lic_ramen_master","Ramen Master","Maestro del ramen"),("lic.lic_grandmaster","Grand Master","Gran maestro"),
 # surfaces
-("surf.floor_wood_light","Light wood","Legno chiaro"),("surf.floor_wood_dark","Dark wood","Legno scuro"),("surf.floor_tatami","Tatami","Tatami"),
+("surf.floor_wood_light","Light wood","Legno chiaro"),("surf.floor_tiles","Kitchen tiles","Piastrelle da cucina"),("surf.floor_concrete","Concrete","Cemento"),("surf.floor_wood_dark","Dark wood","Legno scuro"),("surf.floor_tatami","Tatami","Tatami"),
 ("surf.floor_slate","Slate","Ardesia"),("surf.floor_pebble","River pebbles","Ciottoli di fiume"),("surf.floor_marble","Black marble","Marmo nero"),
 ("surf.floor_hinoki","Hinoki wood","Legno di hinoki"),("surf.wall_plaster","Cream plaster","Intonaco crema"),("surf.wall_wood","Wood panels","Pannelli in legno"),
 ("surf.wall_shoji","Shoji","Shoji"),("surf.wall_brick","Dark brick","Mattone scuro"),("surf.wall_bamboo","Bamboo","Bambù"),

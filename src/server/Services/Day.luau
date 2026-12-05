@@ -8,6 +8,8 @@ local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
+local LightCfg = require(Shared.Config.Lighting)
+local DayLight = require(Shared.Logic.DayLight)
 local Staff = require(Shared.Config.Staff)
 local Core = require(script.Parent.Parent.Core)
 
@@ -115,9 +117,28 @@ function Day.open() end
 function Day.closeEarly() end
 function Day.next() end
 
+-- the sun follows the game clock (Config/Lighting.SunClock: a long, slow afternoon)
+local function moveSun()
+	Lighting.ClockTime = DayLight.sunClock(LightCfg, Day.clock)
+end
+
+-- Dev: moves the clock forward to game hour h (passing Day.DayStartHour closes the day, as
+-- waiting would)
+function Day.setClock(h)
+	h = math.clamp(tonumber(h) or 0, 0, 23.99)
+	local target = math.floor(hours / 24) * 24 + h
+	if target < hours then
+		target += 24
+	end
+	hours = target
+	Day.clock = hours % 24
+	moveSun()
+	Day.broadcast()
+end
+
 function Day.Init()
-	Lighting.ClockTime = Day.clock
-	Lighting.GeographicLatitude = 35
+	moveSun()
+	Lighting.GeographicLatitude = LightCfg.Latitude
 end
 
 function Day.Start()
@@ -140,7 +161,7 @@ function Day.Start()
 		local perHour = Day.isNight() and DAY.NightSecondsPerHour or DAY.SecondsPerHour
 		hours += dt / perHour
 		Day.clock = hours % 24
-		Lighting.ClockTime = Day.clock
+		moveSun()
 		local idx = math.floor((hours - DAY.DayStartHour) / 24)
 		if idx > dayIndex then
 			dayIndex = idx

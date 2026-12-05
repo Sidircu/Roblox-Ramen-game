@@ -65,6 +65,8 @@ local function run(player, cmd, arg)
 		task.spawn(S.Customers.trySpawn, plot, type(arg) == "string" and arg or nil)
 	elseif cmd == "time" then
 		S.Day.finish()
+	elseif cmd == "clock" then
+		S.Day.setClock(arg)
 	elseif cmd == "stock" then
 		for _, ing in ipairs(Ingredients.list) do
 			if d.licenses[ing.license] then

@@ -2,6 +2,8 @@
 -- Restaurant zones. Rects are { x0, z0, x1, z1 } relative to the plot origin (street side is -Z).
 -- area: dining | kitchen | storage | outdoor | garden | tatami
 -- room: walls are generated between different rooms and around the building.
+-- floorStyle / wallStyle: the surfaces (Config/Surfaces) a zone starts with; kitchens start tiled
+-- and storage rooms in concrete, so the areas read apart by their floors, not by walls.
 -- openings: doors in walls ({ floor, axis = "z" (wall along X at z = at) | "x" (wall along Z at x = at), from, to }).
 -- stairs: corner (L-shaped) staircases. flights = { {rect, dir, from, to} } rising in `dir`
 -- ("+z", "+x", "-x") from height `from` to `to` (0..1 of the floor height); landing = flat rect;
@@ -49,8 +51,8 @@ local list = {
 		zones = {
 			{ id = "base_dining", rect = { -36, 0, 36, 32 }, floor = 0, area = "dining", room = "main" },
 			-- 14 deep: stations behind the counter, a 9-stud aisle, the kitchen line on the back wall
-			{ id = "base_kitchen", rect = { -36, 32, 36, 46 }, floor = 0, area = "kitchen", room = "main" },
-			{ id = "base_storage", rect = { 36, 24, 60, 56 }, floor = 0, area = "storage", room = "storage" },
+			{ id = "base_kitchen", rect = { -36, 32, 36, 46 }, floor = 0, area = "kitchen", room = "main", floorStyle = "floor_tiles" },
+			{ id = "base_storage", rect = { 36, 24, 60, 56 }, floor = 0, area = "storage", room = "storage", floorStyle = "floor_concrete" },
 		},
 		openings = {
 			{ floor = 0, axis = "z", at = 0, from = -4, to = 4, kind = "entrance" },
@@ -59,7 +61,7 @@ local list = {
 		},
 	},
 	{ id = "zone_east", lv = 3, cost = 3000, requires = { "zone_base" }, zones = { { id = "east_dining", rect = { -68, 0, -36, 32 }, floor = 0, area = "dining", room = "main" } } },
-	{ id = "zone_storage2", lv = 5, cost = 6000, requires = { "zone_base" }, zones = { { id = "storage2", rect = { 60, 24, 84, 56 }, floor = 0, area = "storage", room = "storage" } } },
+	{ id = "zone_storage2", lv = 5, cost = 6000, requires = { "zone_base" }, zones = { { id = "storage2", rect = { 60, 24, 84, 56 }, floor = 0, area = "storage", room = "storage", floorStyle = "floor_concrete" } } },
 	{ id = "zone_west", lv = 8, cost = 12000, requires = { "zone_east" }, zones = { { id = "west_dining", rect = { -100, 0, -68, 56 }, floor = 0, area = "dining", room = "main" } } },
 	{ id = "zone_terrace", lv = 12, cost = 50000, requires = { "zone_base" }, zones = { { id = "terrace", rect = { -36, -10, 36, 0 }, floor = 0, area = "outdoor", outdoor = true, gaps = { { axis = "z", at = -10, from = -4, to = 4 } } } } },
 	{
@@ -72,7 +74,7 @@ local list = {
 		zones = { { id = "tatami", rect = { -100, 56, -68, 88 }, floor = 0, area = "tatami", room = "tatami", floorStyle = "floor_tatami", wallStyle = "wall_shoji" } },
 		openings = { { floor = 0, axis = "z", at = 56, from = -88, to = -81, kind = "door" } },
 	},
-	{ id = "zone_kitchen_pro", lv = 20, cost = 140000, requires = { "zone_east" }, zones = { { id = "kitchen_pro", rect = { -68, 32, -36, 46 }, floor = 0, area = "kitchen", room = "main" } } },
+	{ id = "zone_kitchen_pro", lv = 20, cost = 140000, requires = { "zone_east" }, zones = { { id = "kitchen_pro", rect = { -68, 32, -36, 46 }, floor = 0, area = "kitchen", room = "main", floorStyle = "floor_tiles" } } },
 	{
 		id = "zone_floor2", lv = 25, cost = 220000, requires = { "zone_base" },
 		zones = { { id = "floor2", rect = { -36, 0, 36, 46 }, floor = 1, area = "dining", room = "f2" } },

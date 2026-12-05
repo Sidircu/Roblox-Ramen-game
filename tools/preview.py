@@ -12,6 +12,9 @@ It runs the real builder modules (src/shared/Models) on a small Roblox API mock
   python3 tools/preview.py street out.png   [--focus=xmin,xmax,zmin,zmax] frames an area
   python3 tools/preview.py plots out.png     (the street of four restaurants, two of them empty lots)
   python3 tools/preview.py signs out.png     (the five styles of the restaurant sign)
+  python3 tools/preview.py eye out.png --eye=x,y,z --look=x,y,z [--fov=74] [--people=x,z,turn;...]
+                                             (what a player sees: the restaurant, its starting objects and
+                                              the street, from an eye at x,y,z looking at x,y,z)
   python3 tools/preview.py people casual suit tourist elder trendy vip child:casual staff:staff_waiter casual@angry out.png
   --basic   plain starting look (no renovations / detail styles); default is the finished look
   --swap=stool_wood:stool_red   --place=id@x,z,r,s[,y];...   --surfaces=zone=floor_id/wall_id
@@ -253,7 +256,7 @@ function scene_restaurant(withItems)
     end
   end
   local styles = Expansions.styles(zones)
-  local geo = Geometry.compute(Expansions.list, zones, Expansions.Supplier)
+  local geo = Geometry.compute(Expansions.list, zones, Expansions, require(Shared.Config.Building))
   local root = Instance.new("Model")
   local shell = Instance.new("Folder")
   shell.Parent = root
@@ -288,6 +291,32 @@ function scene_restaurant(withItems)
   return root
 end
 
+-- the restaurant with its starting objects inside the street (to look out of the windows), and
+-- people standing at x,z (turned by `turn` degrees) for scale
+function scene_eye(people)
+  local Scene = require(Shared.Models.Scene)
+  local root = scene_restaurant(true)
+  local street = Instance.new("Folder")
+  street.Parent = root
+  Scene.street(street, "tokyo", { 0 })
+  local People = Registry.People
+  local NpcLooks = require(Shared.Config.NpcLooks)
+  local looks = { "casual", "tourist", "suit", "trendy", "elder" }
+  for i, spec in ipairs(people or {}) do
+    local x, z, turn = spec[1], spec[2], spec[3] or 0
+    local m = rig(0, 0, 1)
+    People.dress(m, looks[(i - 1) % #looks + 1], NpcLooks, Random.new(i * 11 + 5))
+    local rot = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(turn), 0)
+    for _, d in ipairs(m:GetDescendants()) do
+      if d:IsA("BasePart") then
+        d.CFrame = rot * d.CFrame
+      end
+    end
+    m.Parent = root
+  end
+  return root
+end
+
 function scene_street()
   local Scene = require(Shared.Models.Scene)
   local root = Instance.new("Model")
@@ -308,7 +337,7 @@ function scene_plots()
   local street = Instance.new("Folder")
   street.Parent = root
   Scene.street(street, "tokyo", PlotsCfg.OriginsX, PlotsCfg.StreetReach)
-  local geo = Geometry.compute(Expansions.list, { zone_base = true }, Expansions.Supplier)
+  local geo = Geometry.compute(Expansions.list, { zone_base = true }, Expansions, require(Shared.Config.Building))
   for i, ox in ipairs(PlotsCfg.OriginsX) do
     local shell = Instance.new("Folder")
     shell.Parent = root
@@ -416,7 +445,7 @@ def unit_shapes():
 BOX, WEDGE, CYL, SPH = unit_shapes()
 
 
-def part_faces(p):
+def part_faces(p, split=True):
     R = np.array([[p["r1"], p["r2"], p["r3"]], [p["r4"], p["r5"], p["r6"]], [p["r7"], p["r8"], p["r9"]]])
     pos = np.array([p["x"], p["y"], p["z"]])
     size = np.array([p["sx"], p["sy"], p["sz"]])
@@ -439,7 +468,7 @@ def part_faces(p):
     for f in base:
         local = f * size
         world = local @ R.T + pos
-        if len(world) == 4:
+        if split and len(world) == 4:
             # split big quads so painter's sorting works on large walls and floors
             e1 = np.linalg.norm(world[1] - world[0])
             e2 = np.linalg.norm(world[3] - world[0])
@@ -518,6 +547,157 @@ def render(parts, out, elev=18, azim=60, title=None, size=(12, 8), dpi=110, nigh
     print(f"wrote {out} ({len(polys)} faces, {len(parts)} parts)")
 
 
+def clip_near(cam, near):
+    """Sutherland-Hodgman against the plane depth = near (cam: points in camera space, z = depth)."""
+    out = []
+    n = len(cam)
+    for i in range(n):
+        a, b = cam[i], cam[(i + 1) % n]
+        ina, inb = a[2] >= near, b[2] >= near
+        if ina:
+            out.append(a)
+        if ina != inb:
+            t = (near - a[2]) / (b[2] - a[2])
+            out.append(a + (b - a) * t)
+    return np.array(out) if len(out) >= 3 else None
+
+
+def render_eye(parts, out, eye, look, fov=74.0, size=(1440, 864), night=False, aa=2):
+    """What a player sees from an eye at `eye` looking at `look` (Roblox coordinates, Y up), with a
+    vertical field of view of `fov` degrees, like the game camera. A small z-buffer rasterizer
+    (exact visibility, so floors, rugs and the ground under them never mix), flat sun shading,
+    fog into the sky with distance, glass and transparent parts blended over what is behind them,
+    thin outlines where parts meet, rendered at `aa` times the size and scaled down (smooth edges)."""
+    from PIL import Image
+    W, H = size[0] * aa, size[1] * aa
+    eye = np.array(eye, dtype=float)
+    fwd = np.array(look, dtype=float) - eye
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, np.array([0.0, 1.0, 0.0]))
+    right /= np.linalg.norm(right)
+    up = np.cross(right, fwd)
+    aspect = W / H
+    f = 1 / math.tan(math.radians(fov) / 2)
+    sky_top, sky_low = np.array([0.42, 0.62, 0.86]), np.array([0.93, 0.85, 0.78])
+    if night:
+        sky_top, sky_low = np.array([0.08, 0.1, 0.2]), np.array([0.2, 0.18, 0.3])
+    fog = sky_low
+    # sky: by the elevation of each pixel row's ray
+    rows = (1 - (np.arange(H) + 0.5) / H * 2) / f
+    elev = np.clip((rows * 1 + fwd[1]) * 1.2, 0, 1).reshape(-1, 1, 1)
+    color = np.broadcast_to(sky_low * (1 - elev) + sky_top * elev, (H, W, 3)).copy()
+    zbuf = np.zeros((H, W))  # 1 / depth (0 = infinitely far)
+    ids = np.full((H, W), -1, dtype=np.int64)
+    glass = []
+
+    def project(cam):
+        return np.stack([(cam[:, 0] / cam[:, 2] * f / aspect + 1) * 0.5 * W, (1 - cam[:, 1] / cam[:, 2] * f) * 0.5 * H], axis=1)
+
+    def raster(cam, col, alpha, fid):
+        px = project(cam)
+        x0, x1 = max(int(math.floor(px[:, 0].min())), 0), min(int(math.ceil(px[:, 0].max())), W - 1)
+        y0, y1 = max(int(math.floor(px[:, 1].min())), 0), min(int(math.ceil(px[:, 1].max())), H - 1)
+        if x0 > x1 or y0 > y1:
+            return
+        # the polygon's plane in camera space gives 1 / depth as an affine function of the pixel
+        nrm = np.cross(cam[1] - cam[0], cam[2] - cam[0])
+        for k in range(3, len(cam)):
+            if np.linalg.norm(nrm) > 1e-9:
+                break
+            nrm = np.cross(cam[1] - cam[0], cam[k] - cam[0])
+        d = float(np.dot(nrm, cam[0]))
+        if abs(d) < 1e-9:
+            return
+        X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        U = (X / (0.5 * W) - 1) * aspect / f
+        V = (1 - Y / (0.5 * H)) / f
+        inv = (nrm[0] * U + nrm[1] * V + nrm[2]) / d
+        inside = inv > 0
+        n = len(px)
+        area = 0.0
+        for i in range(n):
+            a, b = px[i], px[(i + 1) % n]
+            area += a[0] * b[1] - b[0] * a[1]
+        sgn = 1.0 if area > 0 else -1.0
+        for i in range(n):
+            a, b = px[i], px[(i + 1) % n]
+            inside &= sgn * ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) >= -1e-9
+        zb = zbuf[y0:y1 + 1, x0:x1 + 1]
+        m = inside & (inv > zb * (1 + 1e-7))
+        if not m.any():
+            return
+        if alpha >= 0.99:
+            zb[m] = inv[m]
+            color[y0:y1 + 1, x0:x1 + 1][m] = col
+            ids[y0:y1 + 1, x0:x1 + 1][m] = fid
+        else:
+            c = color[y0:y1 + 1, x0:x1 + 1]
+            c[m] = c[m] * (1 - alpha) + col * alpha
+
+    fid = 0
+    for p in parts:
+        c = np.array([p["x"], p["y"], p["z"]])
+        radius = 0.5 * math.sqrt(p["sx"] ** 2 + p["sy"] ** 2 + p["sz"] ** 2)
+        rel = c - eye
+        depth = float(np.dot(rel, fwd))
+        if depth < -radius or np.linalg.norm(rel) - radius > 600:
+            continue
+        # outside the view cone (with the part's size as margin)
+        if depth > 0:
+            lateral = math.hypot(float(np.dot(rel, right)) / aspect, float(np.dot(rel, up)))
+            if lateral - radius > depth / f * 1.15 + radius:
+                continue
+        base = np.array([p["cr"], p["cg"], p["cb"]])
+        alpha = max(0.08, 1 - p["t"])
+        if p["mat"] == "Glass":
+            alpha = min(alpha, 0.3)
+        neon = p["mat"] == "Neon"
+        for face in part_faces(p, split=False):
+            if len(face) < 3:
+                continue
+            nrm = np.cross(face[1] - face[0], face[2] - face[0])
+            nn = np.linalg.norm(nrm)
+            if nn < 1e-12 and len(face) > 3:
+                nrm = np.cross(face[2] - face[0], face[3] - face[0])
+                nn = np.linalg.norm(nrm)
+            nrm = nrm / nn if nn > 1e-12 else np.array([0.0, 1.0, 0.0])
+            centre = face.mean(axis=0)
+            if np.dot(nrm, eye - centre) < 0:
+                nrm = -nrm
+            cam = np.stack([(face - eye) @ right, (face - eye) @ up, (face - eye) @ fwd], axis=1)
+            if cam[:, 2].max() < 0.1:
+                continue
+            cam = clip_near(cam, 0.1)
+            if cam is None:
+                continue
+            shade = 0.55 + 0.45 * max(0.0, float(np.dot(nrm, LIGHT)))
+            col = np.clip(base * (1.25 if neon else shade), 0, 1)
+            if night and not neon:
+                col = col * 0.5
+            dist = float(np.linalg.norm(centre - eye))
+            k = min(0.75, max(0.0, (dist - 60) / 420))
+            col = col * (1 - k) + fog * k
+            fid += 1
+            if alpha >= 0.99:
+                raster(cam, col, 1.0, fid)
+            else:
+                glass.append((float(np.mean(cam[:, 2])), cam, col, alpha))
+    # glass and transparent parts last, far to near, over the finished opaque picture
+    glass.sort(key=lambda g: -g[0])
+    for _, cam, col, alpha in glass:
+        raster(cam, col, alpha, -1)
+    # thin outlines where two different faces meet
+    edge = np.zeros((H, W), dtype=bool)
+    edge[:, 1:] |= ids[:, 1:] != ids[:, :-1]
+    edge[1:, :] |= ids[1:, :] != ids[:-1, :]
+    color[edge] *= 0.8
+    img = Image.fromarray((np.clip(color, 0, 1) * 255).astype(np.uint8))
+    if aa > 1:
+        img = img.resize(size, Image.LANCZOS)
+    img.save(out)
+    print(f"wrote {out} ({fid} faces + {len(glass)} transparent, {len(parts)} parts)")
+
+
 def main():
     if len(sys.argv) < 3:
         print(__doc__)
@@ -581,6 +761,26 @@ def main():
         out = args[0]
         bounds = lua.table_from([-560, 560, -90, 110])
         opts = {"elev": 60, "azim": 90, "zoom": 1.1} if "--view=" not in " ".join(sys.argv) else opts
+    elif kind == "eye":
+        people = []
+        for a in sys.argv[2:]:
+            if a.startswith("--people="):
+                for spec in a.split("=", 1)[1].split(";"):
+                    v = [float(n) for n in spec.split(",")]
+                    people.append(lua.table_from(v))
+        root = lua.eval("scene_eye")(lua.table_from(people))
+        out = args[0]
+        # --noroof: the game's orbit / build view above the ceiling (roofs and ceilings hidden)
+        raw = lua.eval("collect")(root, "--noroof" in sys.argv, None)
+        parts = [dict(raw[i + 1]) for i in range(len(raw))]
+
+        def vec(name, default):
+            for a in sys.argv[2:]:
+                if a.startswith("--" + name + "="):
+                    return [float(v) for v in a.split("=", 1)[1].split(",")]
+            return default
+        render_eye(parts, out, vec("eye", [0, 5, 6]), vec("look", [0, 4, 40]), vec("fov", [74])[0], night=night)
+        return 0
     elif kind == "street":
         root = lua.eval("scene_street")()
         out = args[0]

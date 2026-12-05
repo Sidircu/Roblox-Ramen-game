@@ -732,6 +732,9 @@ local DEFAULTS = {
 	Path = function()
 		return { Status = Enum.PathStatus.NoPath }
 	end,
+	HumanoidDescription = function()
+		return { HeightScale = 1, WidthScale = 1, DepthScale = 1, HeadScale = 1, BodyTypeScale = 0.3, ProportionScale = 1 }
+	end,
 	AnimationTrack = function()
 		return { Length = 1, Looped = false, IsPlaying = false, Speed = 1, Priority = Enum.AnimationPriority.Core, TimePosition = 0, WeightCurrent = 1 }
 	end,

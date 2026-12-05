@@ -340,6 +340,17 @@ function Meta.Start()
 		checkAchievements(player, d)
 		d.meta.lastSeen = os.time()
 		Core.S.Data.changed(player, "meta")
+		-- wall decorations the v13 save update moved off the new windows (Services/Data): said
+		-- once, when the player has had time to look around
+		if (d.meta.windowsMoved or 0) > 0 then
+			task.delay(GameConfig.NoticeDelay, function()
+				local n = d.meta.windowsMoved
+				if player.Parent and n and n > 0 then
+					d.meta.windowsMoved = nil
+					Core.S.Net.notify(player, "msg.items_moved_windows", { n = n })
+				end
+			end)
+		end
 	end)
 end
 

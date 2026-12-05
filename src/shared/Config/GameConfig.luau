@@ -3,6 +3,9 @@
 return {
 	PlaceName = "Sakura Ramen & Sushi Tycoon",
 
+	-- seconds after joining before a one-time notice (e.g. what a save update changed) shows
+	NoticeDelay = 8,
+
 	-- Interaction
 	InteractRange = 11, -- studs between character and object
 	IngredientHandCapacity = 6,
@@ -11,6 +14,30 @@ return {
 	-- sensitivity the view turns in first person; the third-person camera uses the same choice
 	-- relative to Medium (Medium keeps its calm speed on phones)
 	Sensitivity = { High = 2.4, Medium = 1.6, Low = 1.0 },
+
+	-- Cameras (Controllers/Camera). Fields of view are Roblox's vertical ones, in degrees.
+	Camera = {
+		FirstPersonFov = 78, -- a little wider than Roblox's 70: more of the room in view
+		ThirdPersonFov = 70,
+		-- the "game" orbit camera (phones and tablets by default): distance from the player in
+		-- studs (the wheel or a pinch zooms between OrbitMin and OrbitMax) and tilt in degrees;
+		-- it starts far enough back to show most of the restaurant
+		OrbitDistance = 26,
+		OrbitMin = 8,
+		OrbitMax = 60,
+		OrbitPitch = 38,
+		OrbitPitchRange = { 12, 78 },
+		OrbitFocusHeight = 2.2, -- the camera looks at this point above the player's root
+		-- the standard Roblox camera (Settings → Camera → Roblox): zoom limits and the distance it
+		-- starts from (Roblox's own start, 12.5 studs, is very close inside a restaurant)
+		ZoomMin = 6,
+		ZoomMax = 70,
+		ZoomStart = 18,
+		-- the view from above while building: height above the player and its zoom range
+		TopHeight = 48,
+		TopRange = { 18, 95 },
+		BaseSensitivity = 0.16, -- degrees per pixel at speed 1 (the Roblox default is much faster)
+	},
 
 	-- Building
 	FloorHeight = 15, -- floor-to-floor distance
@@ -133,6 +160,16 @@ return {
 
 	-- Player
 	WalkSpeed = 16,
+	-- Avatars stay close to the standard Roblox size (about 5.2 studs from the soles to the top of
+	-- the head), the size the restaurant is built for: the 9-stud doors are 1.7 avatars, the 3-stud
+	-- counter is at hip height, the aisles are 3 avatars wide. A taller avatar (Rthro bodies, the
+	-- tallest body scales, very big heads) is scaled down to MaxHeight when it spawns, keeping its
+	-- look and proportions; all the others are left exactly as the player made them.
+	Avatar = {
+		MaxHeight = 5.6,
+		Slack = 0.15, -- avatars up to MaxHeight + Slack are left alone
+		LateCheck = 6, -- seconds after spawning it is checked once more, in case the appearance loaded unseen
+	},
 
 	-- Saving
 	AutosaveSeconds = 120,

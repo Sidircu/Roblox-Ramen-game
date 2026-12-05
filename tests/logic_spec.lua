@@ -7,6 +7,7 @@ local Placement = require(Shared.Logic.Placement)
 local Ambience = require(Shared.Logic.Ambience)
 local Items = require(Shared.Config.Items)
 local Expansions = require(Shared.Config.Expansions)
+local Building = require(Shared.Config.Building)
 local StarterLayout = require(Shared.Config.StarterLayout)
 local GameConfig = require(Shared.Config.GameConfig)
 local Recipes = require(Shared.Config.Recipes)
@@ -40,7 +41,7 @@ local function starterPlaced()
 end
 
 local function ctxFor(zones, placed)
-  local geo = Geometry.compute(Expansions.list, zones, Expansions)
+  local geo = Geometry.compute(Expansions.list, zones, Expansions, Building)
   return Geometry.ctx(geo, Items.byId, placed, GameConfig), geo
 end
 
@@ -242,8 +243,8 @@ test("renovations are cosmetic and map to detail styles", function()
   local all = Expansions.allStyles()
   for _, k in ipairs({ "counter", "kitchen", "tableware", "furnish" }) do expect(all[k], "style " .. k) end
   -- geometry is identical with or without renovations
-  local plain = Geometry.compute(Expansions.list, { zone_base = true }, Expansions)
-  local reno = Geometry.compute(Expansions.list, { zone_base = true, reno_facade = true, reno_beams = true }, Expansions)
+  local plain = Geometry.compute(Expansions.list, { zone_base = true }, Expansions, Building)
+  local reno = Geometry.compute(Expansions.list, { zone_base = true, reno_facade = true, reno_beams = true }, Expansions, Building)
   expect(#plain.zones == #reno.zones and #plain.openings == #reno.openings, "renovations do not add rooms")
 end)
 
@@ -509,4 +510,117 @@ test("upgrade tables are complete and prices stay within reach", function()
       expect(dearest[level] <= 3.5 * earn, "level " .. level .. ": ¥" .. dearest[level] .. " is more than 3.5 levels of earnings (¥" .. earn .. " each)")
     end
   end
+end)
+
+test("street windows: where they go and what they keep free", function()
+  local W = Building.Windows
+  local ctx, geo = ctxFor({ zone_base = true }, starterPlaced())
+  local list = geo.windows[0]
+  expect(#list == 6, "six windows in the street wall of the starting restaurant: " .. #list)
+  local prev = nil
+  for _, w in ipairs(list) do
+    expect(w.axis == "z" and w.line == 0 and w.side == 1 and w.zone == "base_dining", "on the street wall, the room inside")
+    expect(w.b - w.a >= W.MinWidth - 1e-6 and w.b - w.a <= W.MaxWidth + 1e-6, "width " .. (w.b - w.a))
+    expect(w.a >= -36 + W.CornerMargin - 1e-6 and w.b <= 36 - W.CornerMargin + 1e-6, "wall kept at the corners")
+    expect(w.b <= -4 - W.EntranceMargin + 1e-6 or w.a >= 4 + W.EntranceMargin - 1e-6, "wall kept beside the entrance")
+    expect(w.sill == W.Sill and w.head == W.Head, "sill and head from the config")
+    if prev and prev.b < w.a then
+      expect(w.a - prev.b >= W.Pier - 1e-6 or w.a - prev.b > 6, "piers between windows")
+    end
+    prev = w
+  end
+  -- symmetric around the door
+  expect(near(list[1].a, -list[6].b, 1e-6) and near(list[3].b, -list[4].a, 1e-6), "symmetric facade")
+  -- kitchen and storage walls stay solid, so do the side walls
+  for _, w in ipairs(list) do
+    expect(w.zone ~= "base_kitchen" and w.zone ~= "base_storage", "no glass in work rooms")
+  end
+  -- buying the room next door never moves the windows that are already there
+  local _, geo2 = ctxFor({ zone_base = true, zone_east = true }, starterPlaced())
+  local base, east = 0, 0
+  for _, w in ipairs(geo2.windows[0]) do
+    if w.zone == "base_dining" then
+      base = base + 1
+      local same = false
+      for _, o in ipairs(list) do
+        if near(o.a, w.a, 1e-6) and near(o.b, w.b, 1e-6) then same = true end
+      end
+      expect(same, "base window kept at " .. w.a)
+    elseif w.zone == "east_dining" then
+      east = east + 1
+    end
+  end
+  expect(base == 6 and east == 3, "east dining adds its own windows: " .. base .. " + " .. east)
+  -- the second floor has a street front of its own (no entrance up there)
+  local _, geo3 = ctxFor({ zone_base = true, zone_floor2 = true }, starterPlaced())
+  expect(#(geo3.windows[1] or {}) >= 6, "windows upstairs")
+  -- wall decorations: never over the glass, fine between and above the windows
+  local w = list[4]
+  local mid = (w.a + w.b) / 2
+  local ok, reason = Placement.validate(ctx, { i = "noren_red", x = mid, y = 6, z = 0.55, r = 180, f = 0, s = "w" })
+  expect(not ok and reason == "msg.place_window", "not over a window: " .. tostring(reason))
+  ok, reason = Placement.validate(ctx, { i = "fan_wall", x = mid, y = 12, z = 0.55, r = 180, f = 0, s = "w" })
+  expect(ok, "above a window: " .. tostring(reason))
+  local pier = (list[4].b + list[5].a) / 2
+  ok, reason = Placement.validate(ctx, { i = "kakejiku", x = pier, y = 6, z = 0.55, r = 180, f = 0, s = "w" })
+  expect(ok, "a scroll between two windows: " .. tostring(reason))
+  ok, reason = Placement.validate(ctx, { i = "noren_red", x = -35.45, y = 6, z = 16, r = 270, f = 0, s = "w" })
+  expect(ok, "the side walls are solid: " .. tostring(reason))
+  -- every zone starts with the floor of its kind
+  local byId = {}
+  for _, z in ipairs(geo.zones) do byId[z.id] = z end
+  expect(byId.base_kitchen.floorStyle == "floor_tiles" and byId.base_storage.floorStyle == "floor_concrete" and byId.base_dining.floorStyle == nil, "floors by area")
+  expect(Surfaces.byId.floor_tiles and Surfaces.byId.floor_concrete and Surfaces.byId.floor_tiles.price == 0, "the area floors are free surfaces")
+end)
+
+test("time of day: a long golden afternoon, the lanterns lit for the evening", function()
+  local L = require(Shared.Config.Lighting)
+  local DayLight = require(Shared.Logic.DayLight)
+  -- the sun follows the game clock and never goes back during the day
+  local prev = -1
+  for i = 0, 239 do
+    local s = DayLight.sunClock(L, i / 10)
+    expect(s >= prev - 1e-9, "the sun never goes back, at " .. i / 10)
+    prev = s
+  end
+  expect(math.abs(DayLight.sunClock(L, 10) - 10) < 1e-9, "the morning is not stretched")
+  expect(math.abs(DayLight.sunClock(L, 0)) < 1e-9 and math.abs(DayLight.sunClock(L, 24)) < 1e-9, "midnight is midnight")
+  expect(DayLight.sunClock(L, 20) < 18 and DayLight.sunClock(L, 21.5) > 18.3, "the sun sets around 20:30 of the game clock")
+  -- real seconds spent in each look over one day (the clock speeds of GameConfig.Day)
+  local D = GameConfig.Day
+  local secs, total = {}, 0
+  local h, dt = 0, 1 / 60
+  while h < 24 do
+    local night = h >= D.NightFrom or h < D.NightTo
+    local real = dt * (night and D.NightSecondsPerHour or D.SecondsPerHour)
+    local a, b, k = DayLight.keys(L, DayLight.sunClock(L, h))
+    local name = k < 0.5 and a or b
+    secs[name] = (secs[name] or 0) + real
+    total = total + real
+    h = h + dt
+  end
+  local warm = (secs.golden or 0) + (secs.sunset or 0)
+  expect(warm >= 200, "golden hour and sunset last at least 200 s, " .. warm)
+  expect((secs.day or 0) >= 250, "a long bright day, " .. tostring(secs.day))
+  expect((secs.night or 0) <= 0.2 * total, "a short night, " .. tostring(secs.night))
+  -- lanterns lit in the evening and at night, off in the day
+  expect(DayLight.lightsOn(L, DayLight.sunClock(L, 18)) and DayLight.lightsOn(L, DayLight.sunClock(L, 2)), "lights on in the evening and at night")
+  expect(not DayLight.lightsOn(L, DayLight.sunClock(L, 12)) and not DayLight.lightsOn(L, DayLight.sunClock(L, 9)), "lights off in the day")
+  -- the looks: the day at noon, the night at 2, blends in between, every look complete
+  expect(math.abs(DayLight.look(L, 12).bright - L.Looks.day.bright) < 1e-9, "noon is the day look")
+  expect(math.abs(DayLight.look(L, 2).bright - L.Looks.night.bright) < 1e-9, "2 am is the night look")
+  local mid = DayLight.look(L, (L.Schedule[4][1] + L.Schedule[5][1]) / 2)
+  expect(mid.bright < L.Looks.day.bright and mid.bright > L.Looks.golden.bright, "day and golden hour blend")
+  local c = DayLight.look(L, 12).sun
+  expect(#c == 3 and c[1] >= 0 and c[1] <= 1 and c[3] >= 0 and c[3] <= 1, "colours come out as r, g, b from 0 to 1")
+  for name, look in pairs(L.Looks) do
+    for _, key in ipairs({ "ambient", "outdoor", "sun", "bright", "sky", "horizon", "tint" }) do
+      expect(look[key] ~= nil, name .. " has " .. key)
+    end
+  end
+  for i, kf in ipairs(L.Schedule) do
+    expect(L.Looks[kf[2]] ~= nil, "schedule look " .. kf[2] .. " exists")
+    expect(i == 1 or kf[1] > L.Schedule[i - 1][1], "the schedule is in order")
+  end
+  expect(L.Grading.Saturation > 0.12, "livelier colours than before")
 end)

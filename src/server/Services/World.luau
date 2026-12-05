@@ -10,6 +10,7 @@ local CollectionService = game:GetService("CollectionService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local Expansions = require(Shared.Config.Expansions)
+local Building = require(Shared.Config.Building)
 local Items = require(Shared.Config.Items)
 local PlotsCfg = require(Shared.Config.Plots)
 local Geometry = require(Shared.Logic.Geometry)
@@ -59,14 +60,14 @@ function World.folders(plot)
 	}
 end
 
--- geometry of a plot: { zones, openings, stairs, walls, expansions, fixed }
+-- geometry of a plot: { zones, openings, stairs, walls, windows, expansions, fixed }
 function World.geo(plot)
 	return (plot and plot.geo) or emptyGeo
 end
 
 -- Recomputes the unlocked geometry of a plot from its owner's data
 function World.recompute(plot, data)
-	plot.geo = Geometry.compute(Expansions.list, data.zones, Expansions)
+	plot.geo = Geometry.compute(Expansions.list, data.zones, Expansions, Building)
 end
 
 -- zone at restaurant-local x, z on floor f
@@ -106,7 +107,7 @@ end
 -- Placement validation context (see Shared.Logic.Placement), in local coordinates
 function World.ctx(plot, placed)
 	local g = World.geo(plot)
-	return Geometry.ctx({ zones = g.zones, walls = g.walls, stairs = g.stairs, fixed = g.fixed }, Items.byId, placed, GameConfig)
+	return Geometry.ctx({ zones = g.zones, walls = g.walls, stairs = g.stairs, fixed = g.fixed, windows = g.windows }, Items.byId, placed, GameConfig)
 end
 
 function World.surfaceOf(data, zone, kind)
@@ -285,7 +286,7 @@ function World.Init()
 		PhysicsService:CollisionGroupSetCollidable("Player", "Player", false)
 	end)
 	-- geometry of a brand-new restaurant (used before an owner's data arrives)
-	emptyGeo = Geometry.compute(Expansions.list, { zone_base = true }, Expansions)
+	emptyGeo = Geometry.compute(Expansions.list, { zone_base = true }, Expansions, Building)
 end
 
 function World.Start()

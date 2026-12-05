@@ -4,6 +4,7 @@
 -- ctx = {
 --   items = Items.byId, zones = { unlocked zone configs }, walls = Walls.compute(...),
 --   stairs = { {floor, rect} }, placed = { placed entries }, fixed = { {floor, rect} },
+--   windows = Windows.compute(...) (wall decorations may not cover them),
 --   entrance = {x, z}, floorHeight = 15, wallHeight = 14, wallThickness = 0.8,
 --   extraTargets = { pathgrid targets },
 -- }
@@ -11,6 +12,7 @@
 local Footprint = require(script.Parent.Footprint)
 local Walls = require(script.Parent.Walls)
 local Pathgrid = require(script.Parent.Pathgrid)
+local Windows = require(script.Parent.Windows)
 
 local Placement = {}
 
@@ -234,6 +236,10 @@ function Placement.validate(ctx, req, skipPath)
 			return false, "msg.place_area"
 		end
 		local myBox = Placement.box(ctx, resolved)
+		-- the glass of the street windows stays clear (Logic/Windows)
+		if Windows.covers(ctx.windows, f, floorY, myBox, ctx.wallThickness) then
+			return false, "msg.place_window"
+		end
 		for _, e in ipairs(others) do
 			if (e.f or 0) == f and (e.s == "w" or e.s == "f") then
 				if boxesOverlap(myBox, Placement.box(ctx, e)) then

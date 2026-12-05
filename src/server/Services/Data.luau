@@ -12,7 +12,12 @@ local Signs = require(Shared.Config.Signs)
 local Surfaces = require(Shared.Config.Surfaces)
 local Recipes = require(Shared.Config.Recipes)
 local Ingredients = require(Shared.Config.Ingredients)
+local Expansions = require(Shared.Config.Expansions)
+local Building = require(Shared.Config.Building)
 local ShelfGrid = require(Shared.Logic.ShelfGrid)
+local Geometry = require(Shared.Logic.Geometry)
+local PlacementLogic = require(Shared.Logic.Placement)
+local Windows = require(Shared.Logic.Windows)
 local TableUtil = require(Shared.Util.TableUtil)
 local Uid = require(Shared.Util.Uid)
 local Signal = require(Shared.Util.Signal)
@@ -23,7 +28,7 @@ local Data = {}
 Data.Loaded = Signal.new() -- (player, data)
 Data.Changed = Signal.new() -- (player, key)
 
-local VERSION = 12
+local VERSION = 13
 local profiles = {} -- [player] = { data, loaded, saving, released }
 local releasing = {} -- [userId] = true while the final save of a player who left is running
 local activeSaves = 0
@@ -172,6 +177,33 @@ local function rebuildLayout(d)
 	end
 end
 
+-- Wall decorations hanging where the street windows of the dining rooms now are (Logic/Windows)
+-- go back to the inventory. Returns how many moved.
+local function clearWindows(d)
+	local ItemsCfg = require(Shared.Config.Items)
+	d.placed = d.placed or {}
+	d.inventory = d.inventory or {}
+	local geo = Geometry.compute(Expansions.list, d.zones or { zone_base = true }, Expansions, Building)
+	local ctx = Geometry.ctx(geo, ItemsCfg.byId, d.placed, GameConfig)
+	local moved = 0
+	for i = #d.placed, 1, -1 do
+		local e = d.placed[i]
+		if e.s == "w" and ItemsCfg.byId[e.i] then
+			local f = e.f or 0
+			local fy = f * GameConfig.FloorHeight
+			local spot = table.clone(e)
+			spot.y = spot.y or (fy + GameConfig.WallItemY)
+			if Windows.covers(geo.windows, f, fy, PlacementLogic.box(ctx, spot), GameConfig.WallThickness) then
+				table.remove(d.placed, i)
+				d.inventory[e.i] = (d.inventory[e.i] or 0) + 1
+				moved += 1
+			end
+		end
+	end
+	return moved
+end
+Data.clearWindows = clearWindows
+
 local function migrate(d)
 	d.v = d.v or 1
 	if d.v < 2 then
@@ -260,6 +292,21 @@ local function migrate(d)
 			d.settings.camSpeed = (old < 0.8 and S.Low) or (old < 1.3 and S.Medium) or S.High
 		end
 		d.v = 12
+	end
+	if d.v < 13 then
+		-- v13: the dining rooms have glass windows in the street wall; wall decorations hanging
+		-- where the glass is go to the inventory and the player is told once (Services/Meta)
+		-- (never in the way of loading the profile: if the check fails, the decorations stay)
+		local ok, moved = pcall(clearWindows, d)
+		if not ok then
+			warn("[Data] window check of an old save failed: " .. tostring(moved))
+			moved = 0
+		end
+		if moved > 0 then
+			d.meta = d.meta or {}
+			d.meta.windowsMoved = moved
+		end
+		d.v = 13
 	end
 	TableUtil.reconcile(d, Data.newProfile())
 	d.v = VERSION
