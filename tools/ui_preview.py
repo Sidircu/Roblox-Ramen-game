@@ -39,7 +39,9 @@ def find_font(*candidates):
 FONT_FILES = {
     "body": find_font("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     "bold": find_font("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
-    "title": find_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    # the round title font of the game (Fredoka One, free under the OFL): set UI_PREVIEW_TITLE_FONT
+    # to a .ttf of it for faithful pictures, otherwise a bold sans stands in
+    "title": find_font(os.environ.get("UI_PREVIEW_TITLE_FONT", ""), "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
     "sym": find_font("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     "symbold": find_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
     "cjk": find_font("/usr/share/fonts/truetype/fonts-japanese-gothic.ttf", "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"),

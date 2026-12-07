@@ -79,10 +79,19 @@ screen = Base.make("Daily", "ui.daily_gift", UDim2.fromScale(0.68, 0.5), functio
 		end,
 	})
 	b.Name = "Claim"
-end)
+end, { accent = "gold", icon = "📅" })
 
 -- true when today's gift is still there
 function screen.ready()
+	local _, claimed = state()
+	return not claimed
+end
+
+-- is today's gift still waiting? (the red dot on the HUD button)
+function screen.claimable()
+	if not (Core.C.Data and Core.C.Data.ready) then
+		return false
+	end
 	local _, claimed = state()
 	return not claimed
 end

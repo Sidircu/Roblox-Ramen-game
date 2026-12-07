@@ -80,7 +80,7 @@ local screen = Base.make("Gifts", "ui.gifts", UDim2.fromScale(0.5, 0.66), functi
 		s.rows[i] = { button = btn, gift = g, claimed = set[i] }
 	end
 	s.tick()
-end)
+end, { accent = "pink", icon = "🎁" })
 
 -- updates the countdowns and buttons in place
 function screen.tick()

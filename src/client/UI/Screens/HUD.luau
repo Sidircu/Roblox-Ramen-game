@@ -1,16 +1,22 @@
 --!nonstrict
--- Always-visible HUD, as little as possible:
---   top-left    wallet: yen, sakura, level badge and XP bar; under it the free gift timer
---   top-centre  clock and day (tap: last day's summary), today's objective under it
---   top-right   the restaurant you stand in (rating and likes; someone else's: like / go home),
---               a dishes chip when there is washing to do, then the orders (oldest first)
---   bottom      what you hold, and four big buttons: shop, build, supplier, more (the phone)
--- On phones the buttons sit in the middle of the bottom edge, clear of the thumbstick (bottom-
--- left) and of the jump button (bottom-right); fewer orders are listed.
+-- Always-visible HUD: few fixed buttons, big and colourful; everything else opens from them.
+--   top-centre    yen and sakura in big numbers (they pulse when they go up, 12.3K / 4.5M), the
+--                 level badge with its XP bar, and under them the clock, the day and the rating
+--   left column   the big coloured buttons: ingredients (green), shop (gold), recipes (orange),
+--                 staff (blue), decorate (pink), rebirth (purple), each with a red dot counting
+--                 what waits there (and a little hop every few seconds while it does)
+--   top-right     gifts (with the timer of the next one), daily gift, Robux shop, friends,
+--                 settings (small); under them the dishes to wash and the orders, oldest first
+--   bottom-centre the current goal with its progress and its reward (tap: claim it, or see all
+--                 the goals); above it what you hold, with a put-down button
+-- On phones everything is smaller and the bottom bar sits right of the thumbstick, clear of the
+-- jump button; fewer orders are listed. The frame named "Dock" holds the left column (the
+-- tutorial and the tips point at its buttons by name).
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
@@ -24,8 +30,10 @@ local Upgrades = require(Shared.Config.Upgrades)
 local Licenses = require(Shared.Config.Licenses)
 local Expansions = require(Shared.Config.Expansions)
 local StaffCfg = require(Shared.Config.Staff)
+local Quests = require(Shared.Config.Quests)
 local Ads = require(Shared.Config.Ads)
 local GameConfig = require(Shared.Config.GameConfig)
+local UiTheme = require(Shared.Config.UiTheme)
 local Kit = require(script.Parent.Parent.Kit)
 local Core = require(script.Parent.Parent.Parent.Core)
 
@@ -36,21 +44,30 @@ local refs = {}
 local player = Players.LocalPlayer
 local SHOP_CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
 
--- the four big buttons (keyboard shortcuts in Controllers/FirstPerson)
-local BUTTONS = {
-	{ id = "Shop", icon = "🛒", key = "ui.shop", build = true, hotkey = "U" },
-	{ id = "Build", icon = "🔨", key = "ui.build", build = true, hotkey = "B" },
-	{ id = "Supplier", icon = "📦", key = "ui.supplier", build = true, hotkey = "O" },
-	{ id = "Phone", icon = "📱", key = "ui.more", hotkey = "P" },
+-- the left column, top to bottom (keyboard shortcuts in Controllers/FirstPerson)
+local SIDE = {
+	{ id = "Supplier", icon = "📦", key = "ui.hud_supplier", color = "green", hotkey = "O", build = true },
+	{ id = "Shop", icon = "🛒", key = "ui.shop", color = "gold", hotkey = "U", build = true },
+	{ id = "Recipes", icon = "🍜", key = "ui.recipes", color = "orange", hotkey = "M", screen = "Menu" },
+	{ id = "Staff", icon = "👥", key = "ui.staff", color = "blue", hotkey = "K", build = true },
+	{ id = "Build", icon = "🎨", key = "ui.decorate", color = "pink", hotkey = "B", build = true },
+	{ id = "Franchise", icon = "🌟", key = "ui.rebirth", color = "purple" },
+}
+-- the round buttons at the top-right
+local CORNER_BUTTONS = {
+	{ id = "Gifts", icon = "🎁", key = "ui.gifts", color = "pink", hotkey = "R" },
+	{ id = "Daily", icon = "📅", key = "ui.hud_daily", color = "gold" },
+	{ id = "Premium", icon = "💎", key = "ui.premium", color = "purple" },
+	{ id = "Invite", icon = "👋", key = "ui.hud_friends", color = "blue" },
+	{ id = "Settings", icon = "⚙️", key = "ui.hud_settings", color = "navy", small = true },
 }
 
--- sizes per kind of screen (units, see Controllers/UI)
--- (dockX: centre of the dock as a fraction of the width; on touch screens it sits right of the
--- middle, past the thumbstick area, which covers the left 40% of the screen)
+-- sizes per kind of screen (units, see Controllers/UI); goalX: centre of the bottom bar as a
+-- fraction of the width (on touch screens right of the middle, past the thumbstick)
 local LAYOUT = {
-	phone = { dockW = 82, dockH = 62, dockX = 0.57, tickets = 3, ticketW = 214, ticketH = 58 },
-	tablet = { dockW = 86, dockH = 70, dockX = 0.56, tickets = 4, ticketW = 236, ticketH = 62 },
-	desktop = { dockW = 86, dockH = 70, dockX = 0.5, tickets = 5, ticketW = 236, ticketH = 62 },
+	phone = { side = 54, sideGap = 5, sideLabel = 11, corner = 44, cornerSmall = 36, cornerLabels = false, money = 40, moneyText = 25, info = 26, goalW = 400, goalH = 44, goalX = 0.57, tickets = 3, ticketW = 214, ticketH = 58 },
+	tablet = { side = 68, sideGap = 7, sideLabel = 13, corner = 52, cornerSmall = 42, cornerLabels = true, money = 46, moneyText = 29, info = 30, goalW = 470, goalH = 50, goalX = 0.55, tickets = 4, ticketW = 236, ticketH = 62 },
+	desktop = { side = 76, sideGap = 8, sideLabel = 14, corner = 56, cornerSmall = 44, cornerLabels = true, money = 50, moneyText = 32, info = 32, goalW = 520, goalH = 52, goalX = 0.5, tickets = 5, ticketW = 236, ticketH = 62 },
 }
 
 local function L()
@@ -65,135 +82,245 @@ local function keyboard()
 	return UserInputService.KeyboardEnabled
 end
 
-local function open(id)
+local function sound(name)
+	if Core.C.Audio then
+		Core.C.Audio.play(name)
+	end
+end
+
+local function open(id, arg)
 	if id == "Build" then
 		Core.C.Build.toggle()
 		return
 	end
-	Core.C.UI.toggle(id)
+	local screen = id
+	for _, b in ipairs(SIDE) do
+		if b.id == id and b.screen then
+			screen = b.screen
+		end
+	end
+	Core.C.UI.toggle(screen, arg)
 end
 
--- small rounded pill (a frame, or a button when onClick is given)
-local function pill(props, onClick)
-	local f = Kit.new(onClick and "TextButton" or "Frame", props, { Kit.corner(18), Kit.stroke(T.wood, 2, 0.2), Kit.sheen(0.92) })
-	f.BackgroundColor3 = props.BackgroundColor3 or T.paper
+-- white words outlined in navy, in the round font
+local function words(parent, text, size, props)
+	local base = { Parent = parent, Text = text or "", TextSize = size, FontFace = T.title, TextColor3 = T.white, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false }
+	local outline = UiTheme.Stroke.Text
+	for k, v in pairs(props or {}) do
+		if k == "outline" then
+			outline = v
+		else
+			base[k] = v
+		end
+	end
+	local l = Kit.label("", base)
+	if outline > 0 then
+		Kit.outline(l, outline)
+	end
+	return l
+end
+
+-- a label that shrinks a little for long texts instead of being cut
+local function fitting(l, max, min)
+	l.TextScaled = true
+	Kit.new("UITextSizeConstraint", { MaxTextSize = max, MinTextSize = min or 9, Parent = l })
+	return l
+end
+
+-- a rounded pill (a frame, or a button when onClick is given)
+local function pill(props, onClick, color)
+	local f = Kit.new(onClick and "TextButton" or "Frame", props, { Kit.corner(22), Kit.stroke(T.navy, 3), Kit.sheen(0.86) })
+	f.BackgroundColor3 = color or props.BackgroundColor3 or T.card
 	if onClick then
 		f.Text = ""
 		f.AutoButtonColor = true
 		Kit.press(f)
 		f.MouseButton1Click:Connect(function()
-			if Core.C.Audio then
-				Core.C.Audio.play("ui")
-			end
+			sound("ui")
 			onClick()
 		end)
 	end
 	return f
 end
 
-local function pillLabel(parent, size, props)
-	-- pills hold numbers (clock, rating, timers): the round title font, like the yen
-	local base = { Parent = parent, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), TextSize = size or 16, FontFace = T.title, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false }
-	for k, v in pairs(props or {}) do
-		base[k] = v
+------------------------------------------------------------------ building the HUD
+local function moneyPill(parent, name, color, glyph, order, onPlus)
+	local box = Kit.new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromOffset(190, 50), LayoutOrder = order, Parent = parent })
+	local body = pill({ Name = "Body", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.5, 0), Size = UDim2.new(1, -18, 1, -6), Parent = box }, nil, color)
+	-- the round coin (or flower) half outside the pill, like the simulators
+	local coin = Kit.new("Frame", { Name = "Coin", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = T.white, Parent = box }, { Kit.corner(25), Kit.stroke(T.navy, 3), Kit.sheen(0.9) })
+	local g = Kit.label(glyph, { Name = "Glyph", Parent = coin, Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
+	local amount = words(body, "0", 30, { Name = "Amount", Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -66, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, outline = 2.5 })
+	fitting(amount, 30, 12)
+	-- a small green "+" for more (the Robux shop)
+	local plus = Kit.new("TextButton", { Name = "Plus", Text = "+", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = T.green, FontFace = T.title, TextSize = 22, TextColor3 = T.white, Parent = body }, { Kit.corner(14), Kit.stroke(T.navy, 2.5), Kit.sheen(0.85) })
+	Kit.outline(plus, 2)
+	Kit.press(plus)
+	plus.MouseButton1Click:Connect(function()
+		sound("ui")
+		onPlus()
+	end)
+	return { box = box, body = body, coin = coin, glyph = g, amount = amount, plus = plus }
+end
+
+local function sideButton(parent, def, order)
+	local color = Kit.accent(def.color)
+	local btn = Kit.new("TextButton", { Name = def.id, Text = "", Size = UDim2.fromOffset(76, 76), BackgroundColor3 = color, LayoutOrder = order, AutoButtonColor = true, Parent = parent }, {
+		Kit.corner(18), Kit.stroke(T.navy, 3.5), Kit.sheen(0.8),
+	})
+	-- a glossy band on the top half
+	Kit.new("Frame", { Name = "Gloss", BackgroundColor3 = T.white, BackgroundTransparency = 0.8, Position = UDim2.new(0, 5, 0, 4), Size = UDim2.new(1, -10, 0.36, 0), Parent = btn }, { Kit.corner(12) })
+	local icon = Kit.label(def.icon, { Name = "Icon", Parent = btn, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.08, 0), Size = UDim2.new(0.62, 0, 0.52, 0), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
+	local label = words(btn, "", 14, { Name = "Label", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -6, 0.3, 0) })
+	fitting(label, 14, 8)
+	if def.hotkey and keyboard() then
+		local key = Kit.new("Frame", { Name = "Key", Position = UDim2.fromOffset(-6, -6), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = T.navy, Parent = btn }, { Kit.corner(7), Kit.stroke(T.white, 1.5, 0.2) })
+		words(key, def.hotkey, 13, { Size = UDim2.fromScale(1, 1), outline = 0 })
 	end
-	-- the round font is wide: a long text gets a little smaller instead of being cut
-	base.TextScaled = true
-	base.TextTruncate = Enum.TextTruncate.None
-	local l = Kit.label("", base)
-	Kit.new("UITextSizeConstraint", { MaxTextSize = base.TextSize, MinTextSize = 10, Parent = l })
-	return l
+	Kit.press(btn)
+	btn.MouseButton1Click:Connect(function()
+		sound("ui")
+		open(def.id)
+	end)
+	return { button = btn, label = label, icon = icon, def = def, badge = Kit.badge(btn, 24, true) }
+end
+
+local function cornerButton(parent, def, order)
+	local color = Kit.accent(def.color)
+	local cell = Kit.new("Frame", { Name = def.id, BackgroundTransparency = 1, Size = UDim2.fromOffset(56, 76), LayoutOrder = order, Parent = parent })
+	local btn = Kit.new("TextButton", { Name = "Button", Text = "", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = color, AutoButtonColor = true, Parent = cell }, {
+		Kit.corner(28), Kit.stroke(T.navy, 3), Kit.sheen(0.8),
+	})
+	Kit.label(def.icon, { Name = "Icon", Parent = btn, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.58, 0.58), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
+	local label = words(cell, "", 13, { Name = "Label", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, 10, 0, 18) })
+	fitting(label, 13, 8)
+	if def.hotkey and keyboard() then
+		local key = Kit.new("Frame", { Name = "Key", Position = UDim2.fromOffset(-5, -5), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = T.navy, Parent = btn }, { Kit.corner(6), Kit.stroke(T.white, 1.5, 0.2) })
+		words(key, def.hotkey, 12, { Size = UDim2.fromScale(1, 1), outline = 0 })
+	end
+	Kit.press(btn)
+	btn.MouseButton1Click:Connect(function()
+		sound("ui")
+		Core.C.UI.toggle(def.id)
+	end)
+	return { cell = cell, button = btn, label = label, def = def, badge = Kit.badge(btn, 22, true) }
 end
 
 function HUD.create(root)
 	local top = Kit.new("Frame", { Name = "HUD", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = root })
 	HUD.frame = top
 
-	-- wallet: yen and sakura on top, level badge and XP bar under them
-	local wallet = pill({ Name = "Wallet", Size = UDim2.fromOffset(258, 66), Position = UDim2.fromOffset(10, 8), Parent = top })
-	refs.wallet = wallet
-	refs.yen = Kit.label("¥0", { Parent = wallet, Position = UDim2.fromOffset(14, 4), Size = UDim2.new(1, -110, 0, 32), TextSize = 27, FontFace = T.title, TextColor3 = T.wood, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Center })
-	refs.sakura = Kit.label("🌸0", { Parent = wallet, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(92, 24), TextSize = 17, FontFace = T.title, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
-	local badge = Kit.new("Frame", { Name = "Level", Position = UDim2.fromOffset(10, 36), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = T.gold, Parent = wallet }, { Kit.corner(13), Kit.stroke(T.wood, 2, 0.1) })
-	refs.levelBadge = badge
-	refs.level = Kit.label("1", { Parent = badge, Size = UDim2.fromScale(1, 1), TextSize = 15, FontFace = T.title, TextColor3 = T.ink, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
-	local bar, fill = Kit.bar(0, T.gold, { Parent = wallet, Position = UDim2.fromOffset(42, 42), Size = UDim2.new(1, -56, 0, 14) })
-	refs.xpFill = fill
-	refs.xpText = Kit.label("", { Parent = bar, Size = UDim2.fromScale(1, 1), TextSize = 11, FontFace = T.bold, TextColor3 = T.wood, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 2 })
-
-	-- free gift for minutes played (Screens/Gifts): countdown, then "claim!"
-	refs.gift = pill({ Name = "Gift", Position = UDim2.fromOffset(10, 82), Size = UDim2.fromOffset(150, 34), Visible = false, Parent = top }, function()
-		Core.C.UI.toggle("Gifts")
+	-- top-centre: level, yen, sakura
+	local money = Kit.new("Frame", { Name = "Money", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(520, 56), Parent = top }, {
+		Kit.list(Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
+	})
+	refs.money = money
+	local level = Kit.new("Frame", { Name = "Level", BackgroundTransparency = 1, Size = UDim2.fromOffset(92, 56), LayoutOrder = 1, Parent = money })
+	local star = Kit.new("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = T.purple, Parent = level }, { Kit.corner(23), Kit.stroke(T.navy, 3), Kit.sheen(0.8) })
+	refs.levelBadge = star
+	refs.level = words(star, "1", 22, { Size = UDim2.fromScale(1, 1), outline = 2.5 })
+	fitting(refs.level, 22, 10)
+	local xpBar, xpFill = Kit.bar(0, T.purple, { Name = "Xp", Parent = level, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 40, 0.5, 0), Size = UDim2.new(1, -40, 0, 16) })
+	Kit.stroke(T.navy, 2.5).Parent = xpBar
+	xpBar.BackgroundColor3 = T.white
+	refs.xpBar, refs.xpFill = xpBar, xpFill
+	refs.xpText = words(xpBar, "", 11, { Size = UDim2.fromScale(1, 1), ZIndex = 2, outline = 1.5 })
+	refs.yenPill = moneyPill(money, "Wallet", T.gold, "¥", 2, function()
+		Core.C.UI.open("Premium")
 	end)
-	refs.giftLabel = pillLabel(refs.gift, 16)
+	refs.yen = refs.yenPill.amount
+	refs.yenPill.glyph.FontFace = T.title
+	refs.yenPill.glyph.TextColor3 = Kit.accent("gold"):Lerp(T.navy, 0.35)
+	refs.sakuraPill = moneyPill(money, "Sakura", T.pink, "🌸", 3, function()
+		Core.C.UI.open("Premium")
+	end)
+	refs.sakura = refs.sakuraPill.amount
 
-	-- clock and day (tap: the summary of the last day)
-	refs.day = pill({ Name = "Clock", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(214, 36), Parent = top }, function()
+	-- under the money: clock, day, rating (tap: the summary of the last day)
+	refs.day = pill({ Name = "Clock", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(330, 32), Parent = top }, function()
 		local report = Core.C.Data.day and Core.C.Data.day.report
 		if report then
 			Core.C.UI.open("DayReport", report)
 		end
-	end)
-	refs.clock = pillLabel(refs.day, 17)
+	end, T.navy)
+	refs.day:FindFirstChildOfClass("UIStroke").Color = T.white
+	refs.day:FindFirstChildOfClass("UIStroke").Transparency = 0.4
+	refs.day.BackgroundTransparency = 0.25
+	refs.clock = words(refs.day, "", 16, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0) })
+	fitting(refs.clock, 16, 9)
+	-- someone else's restaurant: like it, or go home
+	refs.visit = Kit.new("Frame", { Name = "Visit", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(300, 40), Visible = false, Parent = top }, { Kit.list(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center) })
+	refs.like = Kit.button("❤️ " .. t("ui.like"), { parent = refs.visit, size = UDim2.fromOffset(150, 38), style = "pink", textSize = 16, order = 1, onClick = function()
+		NetDef.event("Like"):FireServer()
+	end })
+	refs.home = Kit.button("🏠 " .. t("ui.home"), { parent = refs.visit, size = UDim2.fromOffset(130, 38), style = "plain", textSize = 16, order = 2, onClick = function()
+		NetDef.event("GoHome"):FireServer()
+	end })
 
-	-- today's objective (first daily quest not claimed yet): tap to claim it or see all of them
-	refs.goal = pill({ Name = "Goal", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 50), Size = UDim2.fromOffset(360, 32), Visible = false, Parent = top }, function()
-		local q = HUD.currentGoal and HUD.currentGoal()
-		if q and q.progress >= q.target then
-			NetDef.event("ClaimQuest"):FireServer(q.id)
+	-- left column
+	refs.dock = Kit.new("Frame", { Name = "Dock", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(80, 520), Parent = top }, {
+		Kit.list(Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
+	})
+	refs.buttons = {}
+	for i, def in ipairs(SIDE) do
+		refs.buttons[def.id] = sideButton(refs.dock, def, i)
+	end
+
+	-- top-right row
+	refs.corner = Kit.new("Frame", { Name = "Corner", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6), Size = UDim2.fromOffset(330, 76), Parent = top }, {
+		Kit.list(Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Top),
+	})
+	refs.cornerButtons = {}
+	for i, def in ipairs(CORNER_BUTTONS) do
+		refs.cornerButtons[def.id] = cornerButton(refs.corner, def, i)
+	end
+
+	-- dishes: shown when some are dirty
+	refs.dishes = pill({ Name = "Dishes", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 88), Size = UDim2.fromOffset(150, 32), Visible = false, Parent = top })
+	refs.dishesLabel = Kit.label("", { Parent = refs.dishes, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), TextSize = 16, FontFace = T.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	fitting(refs.dishesLabel, 16, 9)
+
+	-- the orders, oldest first (tap one for the step-by-step guide)
+	refs.tickets = Kit.new("Frame", { Name = "Tickets", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 88), Size = UDim2.fromOffset(236, 420), Parent = top }, { Kit.list(Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Right) })
+
+	-- bottom: the goal, and what you hold above it
+	refs.goal = Kit.new("TextButton", { Name = "Goal", Text = "", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(520, 52), BackgroundColor3 = T.white, AutoButtonColor = true, Visible = false, Parent = top }, {
+		Kit.corner(26), Kit.stroke(T.navy, 3), Kit.sheen(0.92),
+	})
+	Kit.press(refs.goal)
+	refs.goal.MouseButton1Click:Connect(function()
+		sound("ui")
+		local g = HUD.currentGoal()
+		if g and g.done and g.claim then
+			g.claim()
 		else
 			Core.C.UI.toggle("Goals")
 		end
 	end)
-	refs.goalLabel = pillLabel(refs.goal, 15)
+	local target = Kit.new("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -6, 0.5, 0), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = T.green, Parent = refs.goal }, { Kit.corner(29), Kit.stroke(T.navy, 3), Kit.sheen(0.82) })
+	refs.goalIcon = Kit.label("🎯", { Parent = target, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -20), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
+	refs.goalText = Kit.label("", { Name = "Text", Parent = refs.goal, Position = UDim2.new(0, 60, 0, 4), Size = UDim2.new(1, -200, 0.5, -2), FontFace = T.title, TextColor3 = T.navy, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	fitting(refs.goalText, 18, 10)
+	local gbar, gfill = Kit.bar(0, T.green, { Name = "Bar", Parent = refs.goal, Position = UDim2.new(0, 60, 0.5, 3), Size = UDim2.new(1, -200, 0.5, -10) })
+	Kit.stroke(T.navy, 2).Parent = gbar
+	refs.goalBar, refs.goalFill = gbar, gfill
+	refs.goalCount = words(gbar, "", 13, { Size = UDim2.fromScale(1, 1), ZIndex = 2, outline = 1.5 })
+	fitting(refs.goalCount, 13, 8)
+	local reward = Kit.new("Frame", { Name = "Reward", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(126, 36), BackgroundColor3 = T.gold, Parent = refs.goal }, { Kit.corner(18), Kit.stroke(T.navy, 2.5), Kit.sheen(0.85) })
+	refs.goalReward = reward
+	refs.goalRewardText = words(reward, "", 16, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0) })
+	fitting(refs.goalRewardText, 16, 8)
 
-	-- the restaurant you stand in (top-right)
-	refs.place = pill({ Name = "Place", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(176, 36), Parent = top })
-	refs.placeLabel = pillLabel(refs.place, 16)
-	refs.visit = Kit.new("Frame", { Name = "Visit", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 50), Size = UDim2.fromOffset(300, 38), Visible = false, Parent = top }, { Kit.list(Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right) })
-	refs.like = Kit.button("❤️ " .. t("ui.like"), { parent = refs.visit, size = UDim2.fromOffset(140, 36), style = "reward", textSize = 15, order = 1, onClick = function()
-		NetDef.event("Like"):FireServer()
-	end })
-	refs.home = Kit.button("🏠 " .. t("ui.home"), { parent = refs.visit, size = UDim2.fromOffset(120, 36), style = "plain", textSize = 15, order = 2, onClick = function()
-		NetDef.event("GoHome"):FireServer()
-	end })
-	-- dishes: shown when some are dirty
-	refs.dishes = pill({ Name = "Dishes", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 50), Size = UDim2.fromOffset(150, 32), Visible = false, Parent = top })
-	refs.dishesLabel = pillLabel(refs.dishes, 15)
-
-	-- the orders, oldest first (tap one for the step-by-step guide)
-	refs.tickets = Kit.new("Frame", { Name = "Tickets", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 52), Size = UDim2.fromOffset(236, 420), Parent = top }, { Kit.list(Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Right) })
-
-	-- what you are holding, with a put-down button
-	refs.hands = pill({ Name = "Hands", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -88), Size = UDim2.fromOffset(380, 40), Visible = false, Parent = top })
-	refs.handsLabel = Kit.label("", { Parent = refs.hands, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -140, 1, 0), TextSize = 16, FontFace = T.bold, TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	refs.hands = pill({ Name = "Hands", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.fromOffset(400, 42), Visible = false, Parent = top }, nil, T.navy)
+	refs.hands.BackgroundTransparency = 0.2
+	refs.hands:FindFirstChildOfClass("UIStroke").Color = T.white
+	refs.handsLabel = words(refs.hands, "", 17, { Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -150, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 	refs.drop = Kit.button("⬇ " .. t("ui.drop") .. (keyboard() and " [G]" or ""), {
-		parent = refs.hands, size = UDim2.fromOffset(118, 32), position = UDim2.new(1, -122, 0, 4), style = "plain", textSize = 14, radius = 16,
+		parent = refs.hands, size = UDim2.fromOffset(124, 32), position = UDim2.new(1, -129, 0, 5), style = "plain", textSize = 15, radius = 16,
 		onClick = function()
 			NetDef.event("DropHands"):FireServer()
 		end,
 	})
-
-	-- the four big buttons
-	refs.dock = Kit.new("Frame", { Name = "Dock", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(310, 74), Parent = top }, { Kit.list(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Bottom) })
-	refs.buttons = {}
-	for i, b in ipairs(BUTTONS) do
-		local btn = Kit.new("TextButton", { Name = b.id, Size = UDim2.fromOffset(70, 70), BackgroundColor3 = T.paper, Text = "", LayoutOrder = i, AutoButtonColor = true, Parent = refs.dock }, { Kit.corner(18), Kit.stroke(T.wood, 2.5, 0.05), Kit.sheen(0.88) })
-		local icon = Kit.label(b.icon, { Parent = btn, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.new(1, -16, 0.52, 0), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
-		local lbl = Kit.label("", { Parent = btn, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -6, 0, 17), TextSize = 13, FontFace = T.bold, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
-		if b.hotkey and keyboard() then
-			local key = Kit.new("Frame", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(-5, -5), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = T.wood, Parent = btn }, { Kit.corner(6) })
-			Kit.label(b.hotkey, { Parent = key, Size = UDim2.fromScale(1, 1), TextSize = 13, FontFace = T.bold, TextColor3 = T.white, TextXAlignment = Enum.TextXAlignment.Center })
-		end
-		Kit.press(btn)
-		btn.MouseButton1Click:Connect(function()
-			if Core.C.Audio then
-				Core.C.Audio.play("ui")
-			end
-			open(b.id)
-		end)
-		refs.buttons[b.id] = { button = btn, label = lbl, icon = icon, def = b, badge = Kit.badge(btn, 24) }
-	end
 
 	player:GetAttributeChangedSignal("Hands"):Connect(HUD.refreshHands)
 	player:GetAttributeChangedSignal("HandsKind"):Connect(HUD.refreshHands)
@@ -207,6 +334,7 @@ function HUD.create(root)
 	Core.C.UI.ProfileChanged:Connect(function()
 		HUD.layout()
 		HUD.refreshTickets()
+		HUD.refresh()
 	end)
 	task.spawn(function()
 		while true do
@@ -216,55 +344,124 @@ function HUD.create(root)
 			HUD.day()
 			HUD.refreshGift()
 			HUD.refreshGoal()
+			HUD.refreshBadges()
 		end
 	end)
 	Core.C.Data.TicketsChanged:Connect(HUD.refreshTickets)
 end
 
--- positions and sizes for the kind of screen
+------------------------------------------------------------------ layout per screen
 function HUD.layout()
 	local l = L()
-	refs.dock.Position = UDim2.new(l.dockX, 0, 1, -8)
-	refs.dock.Size = UDim2.fromOffset(4 * l.dockW + 3 * 8, l.dockH + 4)
+	local phone = Kit.profile == "phone"
+	-- left column
+	local n = #SIDE
+	refs.dock.Size = UDim2.fromOffset(l.side + 4, n * l.side + (n - 1) * l.sideGap)
+	refs.dock:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, l.sideGap)
+	refs.dock.Position = phone and UDim2.new(0, 8, 0, 6) or UDim2.new(0, 12, 0.5, 0)
+	refs.dock.AnchorPoint = phone and Vector2.new(0, 0) or Vector2.new(0, 0.5)
 	for _, b in pairs(refs.buttons) do
-		b.button.Size = UDim2.fromOffset(l.dockW, l.dockH)
+		b.button.Size = UDim2.fromOffset(l.side, l.side)
+		local c = b.label:FindFirstChildOfClass("UITextSizeConstraint")
+		if c then
+			c.MaxTextSize = l.sideLabel
+		end
 	end
-	refs.hands.Position = UDim2.new(l.dockX, 0, 1, -(l.dockH + 20))
-	refs.xpText.Visible = Kit.profile ~= "phone"
+	-- money row
+	local h = l.money
+	refs.money.Size = UDim2.fromOffset(560, h + 6)
+	refs.money.Position = UDim2.new(0.5, 0, 0, phone and 4 or 6)
+	for _, p in ipairs({ refs.yenPill, refs.sakuraPill }) do
+		p.box.Size = UDim2.fromOffset(p == refs.yenPill and (phone and 168 or 200) or (phone and 120 or 140), h)
+		p.coin.Size = UDim2.fromOffset(h, h)
+		p.coin:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, h / 2)
+		p.body.Position = UDim2.new(0, h * 0.4, 0.5, 0)
+		p.body.Size = UDim2.new(1, -h * 0.4, 1, -6)
+		p.amount.Position = UDim2.fromOffset(h * 0.66, 0)
+		p.amount.Size = UDim2.new(1, -h * 0.66 - 34, 1, 0)
+		p.amount:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = l.moneyText
+	end
+	local levelW = phone and 82 or 104
+	refs.money.Level.Size = UDim2.fromOffset(levelW, h)
+	refs.levelBadge.Size = UDim2.fromOffset(h - 4, h - 4)
+	refs.levelBadge:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, (h - 4) / 2)
+	refs.xpBar.Position = UDim2.new(0, h - 10, 0.5, 0)
+	refs.xpBar.Size = UDim2.new(1, -(h - 10), 0, phone and 14 or 17)
+	refs.xpText.Visible = not phone
+	-- clock under the money
+	refs.day.Position = UDim2.new(0.5, 0, 0, h + (phone and 10 or 14))
+	refs.day.Size = UDim2.fromOffset(phone and 280 or 340, l.info)
+	refs.visit.Position = UDim2.new(0.5, 0, 0, h + l.info + (phone and 16 or 22))
+	-- corner buttons
+	local cw = l.corner
+	local labelH = l.cornerLabels and 18 or 0
+	local cornerGap = l.cornerLabels and 12 or 6
+	refs.corner.Size = UDim2.fromOffset(#CORNER_BUTTONS * (cw + cornerGap), cw + labelH + 4)
+	refs.corner:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, cornerGap)
+	for _, b in pairs(refs.cornerButtons) do
+		local size = b.def.small and l.cornerSmall or cw
+		b.cell.Size = UDim2.fromOffset(cw, cw + labelH + (b.def.id == "Gifts" and not l.cornerLabels and 16 or 0))
+		b.button.Size = UDim2.fromOffset(size, size)
+		b.button.Position = UDim2.new(0.5, 0, 0, (cw - size) / 2)
+		b.button:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, size / 2)
+		-- on phones only the gift keeps a word under it: its timer
+		b.label.Visible = l.cornerLabels or b.def.id == "Gifts"
+	end
+	local below = cw + labelH + (l.cornerLabels and 12 or 24)
+	refs.dishes.Position = UDim2.new(1, -10, 0, below)
 	refs.tickets.Size = UDim2.fromOffset(l.ticketW, (l.ticketH + 6) * (l.tickets + 1))
+	refs.belowCorner = below
+	-- bottom bar
+	refs.goal.Size = UDim2.fromOffset(l.goalW, l.goalH)
+	refs.goal.Position = UDim2.new(l.goalX, 0, 1, -10)
+	refs.goal.Icon.Size = UDim2.fromOffset(l.goalH + 6, l.goalH + 6)
+	refs.goal.Icon:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, (l.goalH + 6) / 2)
+	refs.goalText.Position = UDim2.new(0, l.goalH + 6, 0, 4)
+	refs.goalText.Size = UDim2.new(1, -(l.goalH + 6) - 140, 0.5, -2)
+	refs.goalBar.Position = UDim2.new(0, l.goalH + 6, 0.5, 3)
+	refs.goalBar.Size = UDim2.new(1, -(l.goalH + 6) - 140, 0.5, -10)
+	refs.goalReward.Size = UDim2.fromOffset(phone and 118 or 126, l.goalH - 14)
+	HUD.placeHands()
+	refs.hands.Size = UDim2.fromOffset(phone and 380 or 420, phone and 38 or 42)
+	refs.drop.Size = UDim2.fromOffset(124, phone and 28 or 32)
+	refs.drop.Position = UDim2.new(1, -129, 0.5, 0)
+	refs.drop.AnchorPoint = Vector2.new(0, 0.5)
 end
 
+------------------------------------------------------------------ money
 -- where flying coins land (screen pixels, without the top bar inset)
 function HUD.walletPoint()
-	local l = refs.yen
-	if not l then
+	local c = refs.yenPill and refs.yenPill.coin
+	if not c then
 		return nil
 	end
-	return l.AbsolutePosition + Vector2.new(30, l.AbsoluteSize.Y / 2)
+	return c.AbsolutePosition + c.AbsoluteSize / 2
 end
 
 -- the wallet pops a little when a coin lands
 local bumping = false
 function HUD.bumpWallet()
-	local l = refs.yen
-	if not l or bumping then
+	if not refs.yenPill or bumping then
 		return
 	end
 	bumping = true
-	Kit.bump(l, 1.18)
+	Kit.bump(refs.yenPill.box, 1.12)
+	Kit.bump(refs.yenPill.coin, 1.25)
 	task.delay(0.3, function()
 		bumping = false
 	end)
 end
 
--- the yen counter runs up to the new amount instead of jumping
+-- the yen counter runs up to the new amount instead of jumping, and pulses when it goes up
 local shownYen = nil
 local yenTween = nil
+local function yenText(v)
+	return Format.yenShort(v, lang(), UiTheme.ShortFrom)
+end
 local function showYen(amount)
-	local Lg = Locale.get()
 	if not shownYen or amount < shownYen or amount - shownYen > 1e7 then
 		shownYen = amount
-		refs.yen.Text = Format.yen(amount, Lg)
+		refs.yen.Text = yenText(amount)
 		return
 	end
 	if amount == shownYen then
@@ -273,73 +470,195 @@ local function showYen(amount)
 	local value = Instance.new("NumberValue")
 	value.Value = shownYen
 	value.Changed:Connect(function(v)
-		refs.yen.Text = Format.yen(math.floor(v + 0.5), Lg)
+		refs.yen.Text = yenText(math.floor(v + 0.5))
 	end)
 	if yenTween then
 		yenTween:Cancel()
 	end
-	yenTween = game:GetService("TweenService"):Create(value, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Value = amount })
+	yenTween = TweenService:Create(value, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Value = amount })
 	yenTween:Play()
+	Kit.bump(refs.yenPill.box, 1.1)
 	shownYen = amount
 end
 
--- first daily quest that is not claimed yet
+local shownSakura = nil
+local function showSakura(n)
+	refs.sakura.Text = Format.short(n, lang(), UiTheme.ShortFrom)
+	if shownSakura and n > shownSakura then
+		Kit.bump(refs.sakuraPill.box, 1.12)
+	end
+	shownSakura = n
+end
+
+------------------------------------------------------------------ the goal at the bottom
+-- The goal shown at the bottom: the first daily quest not claimed yet (Services/Meta), with its
+-- reward. Returns { text, progress, target, done, reward, claim } or nil.
 function HUD.currentGoal()
-	local meta = Core.C.Data.m("meta") or {}
+	local Data = Core.C.Data
+	local meta = Data.m("meta") or {}
 	for _, q in ipairs(meta.quests or {}) do
 		if not q.claimed then
-			return q
+			local level = Data.w("level") or 1
+			return {
+				id = q.id,
+				text = t("quest." .. q.id, { n = q.target }),
+				progress = math.min(q.progress, q.target),
+				target = q.target,
+				done = q.progress >= q.target,
+				reward = "¥" .. Format.short(Quests.RewardYenPerLevel * level, lang()) .. " 🌸" .. Quests.RewardSakura,
+				claim = function()
+					NetDef.event("ClaimQuest"):FireServer(q.id)
+				end,
+			}
 		end
 	end
 	return nil
 end
 
+local goalDone = false
 function HUD.refreshGoal()
-	local q = HUD.currentGoal()
-	-- the tutorial uses the top of the screen while it runs (Controllers/Tutorial)
+	local g = HUD.currentGoal()
+	-- the tutorial uses the screen while it runs (Controllers/Tutorial); building hides it too
 	local tut = Core.C.Tutorial
-	if not q or (tut and tut.active and tut.active()) then
+	if not g or (tut and tut.active and tut.active()) or (Core.C.Build and Core.C.Build.active) then
 		refs.goal.Visible = false
+		Kit.attention(refs.goal, false)
 		return
 	end
 	refs.goal.Visible = true
-	local text = t("quest." .. q.id, { n = q.target })
-	if q.progress >= q.target then
-		refs.goalLabel.Text = "🎯 " .. text .. "  ·  ✅ " .. t("ui.objective_claim")
-		refs.goal.BackgroundColor3 = T.gold
+	refs.goalFill.Size = UDim2.fromScale(math.clamp(g.progress / math.max(1, g.target), 0, 1), 1)
+	if g.done then
+		refs.goalText.Text = "🎁 " .. t("ui.objective_claim")
+		refs.goalCount.Text = g.text
+		refs.goal.BackgroundColor3 = Kit.tint("gold", 0.55)
+		refs.goalIcon.Text = "🎁"
+		refs.goal.Icon.BackgroundColor3 = T.gold
+		if not goalDone then
+			goalDone = true
+			Kit.bump(refs.goal, 1.1)
+			sound("gift")
+		end
 	else
-		refs.goalLabel.Text = "🎯 " .. text .. "  ·  " .. math.floor(q.progress) .. "/" .. q.target
-		refs.goal.BackgroundColor3 = T.paper
+		refs.goalText.Text = g.text
+		refs.goalCount.Text = Format.number(g.progress, lang()) .. " / " .. Format.number(g.target, lang())
+		refs.goal.BackgroundColor3 = T.white
+		refs.goalIcon.Text = "🎯"
+		refs.goal.Icon.BackgroundColor3 = T.green
+		goalDone = false
 	end
+	Kit.attention(refs.goal, g.done)
+	refs.goalRewardText.Text = g.reward
 end
 
+------------------------------------------------------------------ gifts, badges
 local giftToasted = {}
 function HUD.refreshGift()
+	local b = refs.cornerButtons and refs.cornerButtons.Gifts
+	if not b then
+		return
+	end
 	local screen = Core.C.UI and Core.C.UI.screens.Gifts
 	local idx, left = nil, nil
 	if screen and screen.nextGift then
 		idx, left = screen.nextGift()
 	end
 	if not idx then
-		refs.gift.Visible = false
+		b.label.Text = t("ui.gifts")
+		b.badge(0)
 		return
 	end
-	refs.gift.Visible = true
 	if left <= 0 then
-		refs.giftLabel.Text = "🎁 " .. t("ui.gift_ready") .. (keyboard() and " [R]" or "")
-		refs.gift.BackgroundColor3 = T.gold
+		b.label.Text = t("ui.gift_ready")
+		b.badge(1)
 		if not giftToasted[idx] then
 			giftToasted[idx] = true
-			Kit.bump(refs.gift, 1.2)
 			Core.C.UI.toast("🎁 " .. t("msg.gift_ready"), "success")
-			if Core.C.Audio then
-				Core.C.Audio.play("gift")
-			end
+			sound("gift")
 		end
 	else
-		refs.giftLabel.Text = "🎁 " .. Format.duration(left)
-		refs.gift.BackgroundColor3 = T.paper
+		b.label.Text = Format.duration(left)
+		b.badge(0)
 	end
+end
+
+-- ingredients the dishes on the menu use that are running out (the dot on the ingredients button)
+local function lowIngredients(w)
+	local stock = {}
+	for _, slots in pairs(w.shelves or {}) do
+		for _, s in pairs(slots) do
+			if s.g then
+				stock[s.g] = (stock[s.g] or 0) + (s.n or 0)
+			end
+		end
+	end
+	local low, seen = 0, {}
+	for id, m in pairs(w.menu or {}) do
+		local r = Recipes.byId[id]
+		if r and m.on and w.licenses and w.licenses[r.license] then
+			for _, g in ipairs(r.ing) do
+				if not seen[g] then
+					seen[g] = true
+					if (stock[g] or 0) <= GameConfig.LowStock then
+						low += 1
+					end
+				end
+			end
+		end
+	end
+	return low
+end
+
+-- the red dots: what can be bought now, gifts waiting, a rebirth that is ready
+local lastShop = 0
+function HUD.refreshBadges()
+	local Data = Core.C.Data
+	if not refs.buttons or not Data.ready then
+		return
+	end
+	local can = Data.canBuild() and (Data.world or Data.me)
+	if can then
+		local rating = Data.plotAttr("Rating") or 3
+		local w = Data.restaurant()
+		local _, tabs = ShopLogic.buyable(w, SHOP_CFG, rating)
+		local shop = tabs.upgrades + tabs.rooms + tabs.reno
+		if shop > lastShop then
+			Kit.bump(refs.buttons.Shop.button, 1.12)
+		end
+		lastShop = shop
+		refs.buttons.Shop.badge(shop)
+		refs.buttons.Recipes.badge(tabs.recipes)
+		refs.buttons.Staff.badge(tabs.staff)
+		refs.buttons.Supplier.badge(lowIngredients(w))
+	else
+		for _, id in ipairs({ "Shop", "Recipes", "Staff", "Supplier" }) do
+			refs.buttons[id].badge(0)
+		end
+	end
+	local franchise = Core.C.UI.screens.Franchise
+	refs.buttons.Franchise.badge((franchise and franchise.ready and franchise.ready()) and 1 or 0)
+	local daily = Core.C.UI.screens.Daily
+	refs.cornerButtons.Daily.badge((daily and daily.claimable and daily.claimable()) and 1 or 0)
+end
+
+------------------------------------------------------------------ hands, clock, restaurant
+-- where the left column ends and the space under the clock begins (the recipe guide opens there)
+function HUD.contentTopLeft()
+	local l = L()
+	local phone = Kit.profile == "phone"
+	local x = (phone and 8 or 12) + l.side + 10
+	local y = (phone and 4 or 6) + l.money + (phone and 10 or 14) + l.info + 8
+	return x, y
+end
+
+-- what you hold sits above the bar at the bottom: the goal, or the tutorial card while it runs
+function HUD.placeHands()
+	local l = L()
+	local tut = Core.C.Tutorial
+	local bottom = l.goalH
+	if tut and tut.active and tut.active() and tut.height then
+		bottom = math.max(bottom, tut.height())
+	end
+	refs.hands.Position = UDim2.new(l.goalX, 0, 1, -(bottom + 22))
 end
 
 function HUD.refreshHands()
@@ -362,17 +681,27 @@ function HUD.refreshHands()
 		end
 	end
 	refs.handsLabel.Text = t("ui.holding") .. " " .. table.concat(parts, "  ")
+	HUD.placeHands()
 	refs.hands.Visible = not (Core.C.Build and Core.C.Build.active)
 end
 
 local lastDay = nil
+local function clockText(state, hours)
+	local closed = Core.C.Data.plotAttr("Open") == false
+	local text = (state.night and "🌙 " or "🕒 ") .. Format.clock(hours) .. "  ·  " .. t("ui.day_n", { n = state.day or 1 })
+	if refs.placeText and refs.placeText ~= "" then
+		text ..= "  ·  " .. refs.placeText
+	end
+	if closed then
+		text ..= "  ·  🔴 " .. t("ui.closed")
+	end
+	return text
+end
+
 function HUD.day(state)
 	lastDay = state or lastDay or {}
 	state = lastDay
-	-- closed with the sign by the door: said next to the clock
-	local closed = Core.C.Data.plotAttr("Open") == false
-	refs.clock.Text = (state.night and "🌙 " or "🕒 ") .. Format.clock(state.clock or 10) .. "  ·  " .. t("ui.day_n", { n = state.day or 1 }) .. (closed and ("  ·  🔴 " .. t("ui.closed")) or "")
-	refs.day.Size = UDim2.fromOffset(closed and 320 or 214, 36)
+	refs.clock.Text = clockText(state, game:GetService("Lighting").ClockTime)
 end
 
 -- the restaurant the player stands in: own (rating and likes) or someone else's (like, go home)
@@ -388,42 +717,34 @@ function HUD.refreshInfo()
 	local likes = folder and folder:GetAttribute("Likes") or 0
 	local rating = (folder and folder:GetAttribute("Rating")) or Data.plotAttr("Rating") or 3
 	local visiting = here ~= nil and here.ownerId ~= 0 and here.ownerId ~= player.UserId
-	local text = "★ " .. Format.decimal(rating, 1, lang()) .. "   ❤️ " .. likes
+	local text = "★ " .. Format.decimal(rating, 1, lang()) .. "  ❤️ " .. likes
 	if visiting then
-		text = "🏮 " .. (here.ownerName or "") .. "  ·  ★ " .. Format.decimal(rating, 1, lang())
+		text = "🏮 " .. (here.ownerName or "") .. "  ★ " .. Format.decimal(rating, 1, lang())
 	end
 	-- friends working together: the restaurant earns more (Plots, GameConfig.Coop)
 	local coop = folder and folder:GetAttribute("CoopBonus") or 0
 	if coop > 0 then
-		text ..= "   🤝 +" .. math.floor(coop * 100 + 0.5) .. "%"
+		text ..= "  🤝 +" .. math.floor(coop * 100 + 0.5) .. "%"
 	end
-	refs.placeLabel.Text = text
-	refs.place.Size = UDim2.fromOffset((visiting and 260 or 176) + (coop > 0 and 84 or 0), 36)
+	refs.placeText = text
 	refs.visit.Visible = visiting
 	refs.like.Text = "❤️ " .. t("ui.like") .. "  " .. likes
 	-- dishes: only when there is washing to do (or few clean ones are left)
 	local d = Data.w("dishes")
 	local pile = Data.plotAttr("SinkPile") or 0
 	local showDishes = not visiting and d ~= nil and (pile > 0 or d.clean < d.total)
-	refs.dishes.Visible = showDishes
+	refs.dishes.Visible = showDishes and not (Core.C.Build and Core.C.Build.active)
+	local below = refs.belowCorner or 88
 	if showDishes then
 		refs.dishesLabel.Text = "🍽️ " .. d.clean .. "/" .. d.total .. (pile > 0 and ("   🧽 " .. pile) or "")
-		refs.dishes.BackgroundColor3 = (d.clean <= math.max(2, d.total * 0.2)) and T.gold or T.paper
-	end
-	local below = 50
-	if visiting then
-		below = 94
-	elseif showDishes then
-		below = 90
+		refs.dishes.BackgroundColor3 = (d.clean <= math.max(2, d.total * 0.2)) and T.gold or T.card
+		below += 40
 	end
 	refs.tickets.Position = UDim2.new(1, -10, 0, below)
-	local day = Data.day
-	if day then
-		local Lighting = game:GetService("Lighting")
-		refs.clock.Text = (day.night and "🌙 " or "🕒 ") .. Format.clock(Lighting.ClockTime) .. "  ·  " .. t("ui.day_n", { n = day.day or 1 })
-	end
+	HUD.day()
 end
 
+------------------------------------------------------------------ orders
 -- patience (0..1) of the customer who ordered, read from their model
 local function patienceOf(customerUid)
 	for _, m in ipairs(CollectionService:GetTagged("Interactable")) do
@@ -448,20 +769,21 @@ function HUD.refreshTickets()
 	local tickets = Core.C.Data.tickets or {}
 	for i, tk in ipairs(tickets) do
 		if i > l.tickets then
-			local more = pill({ Size = UDim2.fromOffset(84, 28), LayoutOrder = i, Parent = holder })
-			pillLabel(more, 15).Text = "+" .. (#tickets - l.tickets)
+			local more = pill({ Size = UDim2.fromOffset(84, 30), LayoutOrder = i, Parent = holder })
+			Kit.label("+" .. (#tickets - l.tickets), { Parent = more, Size = UDim2.fromScale(1, 1), TextSize = 16, FontFace = T.title, TextXAlignment = Enum.TextXAlignment.Center })
 			break
 		end
 		local r = Recipes.byId[tk.recipe]
 		local p = patienceOf(tk.customer) or 1
 		local barColor = p > 0.5 and T.green or (p > 0.25 and T.gold or T.red)
-		local edge = selected == tk.recipe and T.red or (i == 1 and T.gold or (p <= 0.25 and T.red or T.wood))
-		local card = Kit.new("TextButton", { Name = "Ticket", Text = "", Size = UDim2.fromOffset(l.ticketW, l.ticketH), BackgroundColor3 = Color3.fromRGB(255, 251, 242), LayoutOrder = i, AutoButtonColor = true, Parent = holder }, {
-			Kit.corner(12), Kit.stroke(edge, (i == 1 or selected == tk.recipe) and 3 or 2),
+		local first = i == 1
+		local edge = selected == tk.recipe and T.orange or (first and T.gold or (p <= 0.25 and T.red or T.navy))
+		local card = Kit.new("TextButton", { Name = "Ticket", Text = "", Size = UDim2.fromOffset(l.ticketW, l.ticketH), BackgroundColor3 = T.card, LayoutOrder = i, AutoButtonColor = true, Parent = holder }, {
+			Kit.corner(14), Kit.stroke(edge, (first or selected == tk.recipe) and 3.5 or 2.5, (first or selected == tk.recipe or p <= 0.25) and 0 or 0.3),
 		})
 		Kit.label((r and r.icon or "🍽️"), { Parent = card, Size = UDim2.fromOffset(l.ticketH - 18, l.ticketH - 18), Position = UDim2.fromOffset(8, 5), TextScaled = true })
-		Kit.label(t("rec." .. tk.recipe), { Parent = card, Position = UDim2.fromOffset(l.ticketH - 4, 4), Size = UDim2.new(1, -(l.ticketH + 22), 0, 22), TextSize = 17, FontFace = T.bold, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
-		Kit.label("#" .. i, { Parent = card, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 5), Size = UDim2.fromOffset(26, 18), TextSize = 13, FontFace = T.bold, TextColor3 = T.muted, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+		Kit.label(t("rec." .. tk.recipe), { Parent = card, Position = UDim2.fromOffset(l.ticketH - 4, 4), Size = UDim2.new(1, -(l.ticketH + 22), 0, 22), TextSize = 17, FontFace = T.title, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+		Kit.label("#" .. i, { Parent = card, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 5), Size = UDim2.fromOffset(26, 18), TextSize = 13, FontFace = T.title, TextColor3 = T.muted, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 		-- what goes into it: ingredients, plus broth / rice
 		local need = {}
 		for _, g in ipairs(r and r.ing or {}) do
@@ -475,8 +797,8 @@ function HUD.refreshTickets()
 			table.insert(need, "🍚")
 		end
 		Kit.label(table.concat(need, " ") .. (tk.claimed and "   👨‍🍳" or ""), { Parent = card, Position = UDim2.fromOffset(l.ticketH - 4, 26), Size = UDim2.new(1, -(l.ticketH + 2), 0, 18), TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
-		local bar = Kit.new("Frame", { Position = UDim2.new(0, 10, 1, -11), Size = UDim2.new(1, -20, 0, 6), BackgroundColor3 = Color3.fromRGB(216, 200, 174), Parent = card }, { Kit.corner(3) })
-		Kit.new("Frame", { Size = UDim2.fromScale(math.clamp(p, 0, 1), 1), BackgroundColor3 = barColor, Parent = bar }, { Kit.corner(3) })
+		local bar = Kit.new("Frame", { Position = UDim2.new(0, 10, 1, -12), Size = UDim2.new(1, -20, 0, 7), BackgroundColor3 = T.paperDark, Parent = card }, { Kit.corner(4) })
+		Kit.new("Frame", { Size = UDim2.fromScale(math.clamp(p, 0, 1), 1), BackgroundColor3 = barColor, Parent = bar }, { Kit.corner(4) })
 		Kit.press(card)
 		card.MouseButton1Click:Connect(function()
 			if Core.C.UI.screens.Guide then
@@ -490,65 +812,58 @@ function HUD.refreshTickets()
 	holder.Visible = not (Core.C.Build and Core.C.Build.active)
 end
 
--- how many things the restaurant can buy right now (the shop button's badge)
-local lastBuyable = 0
-local function refreshShopBadge()
-	local Data = Core.C.Data
-	local b = refs.buttons.Shop
-	if not b then
-		return
-	end
-	if not Data.canBuild() or not (Data.world or Data.me) then
-		b.badge(0)
-		return
-	end
-	local rating = Data.plotAttr("Rating") or 3
-	local w = Data.restaurant()
-	local total = ShopLogic.buyable(w, SHOP_CFG, rating)
-	if total > lastBuyable then
-		Kit.bump(b.button, 1.12)
-	end
-	lastBuyable = total
-	b.badge(total)
-end
-
+------------------------------------------------------------------ refresh
 function HUD.refresh()
 	local Data = Core.C.Data
 	if not Data.ready then
 		return
 	end
 	showYen(Data.wallet())
-	refs.sakura.Text = Format.sakura(Data.m("sakura") or 0, lang())
+	showSakura(Data.m("sakura") or 0)
 	local level = Data.w("level") or 1
 	local xp = Data.w("xp") or 0
 	local need = Formulas.xpForLevel(level)
 	refs.level.Text = tostring(level)
-	refs.xpText.Text = Format.number(xp, lang()) .. " / " .. Format.number(need, lang()) .. " XP"
+	refs.xpText.Text = Format.short(xp, lang()) .. " / " .. Format.short(need, lang()) .. " XP"
 	refs.xpFill.Size = UDim2.fromScale(math.clamp(xp / need, 0, 1), 1)
+	local can = Data.canBuild()
 	for _, b in pairs(refs.buttons) do
 		b.label.Text = t(b.def.key)
-		b.button.BackgroundColor3 = (b.def.build and not Data.canBuild()) and T.locked or T.paper
+		-- helpers in someone else's restaurant cannot buy: the buttons are grey there
+		b.button.BackgroundColor3 = (b.def.build and not can) and T.locked or Kit.accent(b.def.color)
 	end
-	refreshShopBadge()
+	for id, b in pairs(refs.cornerButtons) do
+		if id ~= "Gifts" then
+			b.label.Text = t(b.def.key)
+		end
+	end
+	HUD.refreshBadges()
 	-- texts made before the language was known
 	refs.home.Text = "🏠 " .. t("ui.home")
 	refs.drop.Text = "⬇ " .. t("ui.drop") .. (keyboard() and " [G]" or "")
-	HUD.day(Data.day)
 	HUD.refreshHands()
 	HUD.refreshInfo()
+	HUD.refreshGift()
+	HUD.refreshGoal()
 end
 
--- While building, the dock, the orders and the hands bar step aside for the catalog
+-- While building, the side buttons, the orders and the bottom bar step aside for the catalog
 function HUD.setBuilding(on)
 	if not HUD.frame then
 		return
 	end
 	refs.dock.Visible = not on
+	refs.corner.Visible = not on
 	refs.tickets.Visible = not on
+	refs.dishes.Visible = false
+	refs.day.Visible = not on
 	if on then
 		refs.hands.Visible = false
+		refs.goal.Visible = false
 	else
 		HUD.refreshHands()
+		HUD.refreshInfo()
+		HUD.refreshGoal()
 	end
 end
 

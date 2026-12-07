@@ -18,4 +18,4 @@ return Base.make("Offline", "ui.offline", UDim2.fromScale(0.36, 0.4), function(c
 		NetDef.event("ClaimOffline"):FireServer()
 		Core.C.UI.close("Offline")
 	end })
-end)
+end, { accent = "gold", icon = "🌙" })

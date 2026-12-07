@@ -3,7 +3,8 @@
 --   restock  an ingredient of the menu is running out on the shelves -> the supplier button
 --   dishes   dirty dishes pile up in the sink -> the sink (done when it is empty)
 --   shop     something in the shop can be bought -> the shop button
---   staff    the first member of staff can be hired -> the shop button
+--   recipes  a new recipe can be unlocked -> the recipes button
+--   staff    the first member of staff can be hired -> the staff button
 -- A tip is a small card above the buttons with an arrow (Pointer); it goes away after a few
 -- seconds or when the thing is done, and never comes back (meta.hints, saved by the server).
 -- Only one tip at a time, never during the tutorial or while a window is open.
@@ -68,10 +69,14 @@ local function lowestOnMenu()
 	return low
 end
 
-local function shopBadge()
-	local b = dockButton("Shop")
+local function badgeOn(id)
+	local b = dockButton(id)
 	local badge = b and b:FindFirstChild("Badge")
 	return badge ~= nil and badge.Visible
+end
+
+local function shopBadge()
+	return badgeOn("Shop")
 end
 
 -- each tip: when it shows, where it points, when it is done
@@ -103,9 +108,16 @@ local TIPS = {
 		end
 		return (w.level or 1) >= math.max(CFG.staff.level, cheapest) and #(w.staff or {}) == 0
 	end, gui = function()
-		return dockButton("Shop")
+		return dockButton("Staff")
 	end, done = function()
-		return Core.C.UI.current == "Shop"
+		return Core.C.UI.current == "Staff"
+	end },
+	{ id = "recipes", key = "hint.first_recipes", when = function()
+		return badgeOn("Recipes")
+	end, gui = function()
+		return dockButton("Recipes")
+	end, done = function()
+		return Core.C.UI.current == "Menu"
 	end },
 	-- the OPEN / CLOSED sign by the door, once a few dishes are served
 	{ id = "opensign", key = "hint.first_opensign", when = function()
@@ -176,14 +188,14 @@ end
 function Hints.Init()
 	local root = Core.C.UI.root()
 	-- above the dock, in the middle
-	card = Kit.panel({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -140), Size = UDim2.fromOffset(420, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 6, Parent = root })
+	card = Kit.panel({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -140), Size = UDim2.fromOffset(420, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Kit.tint("blue", 0.86), Visible = false, ZIndex = 6, Parent = root })
 	local stroke = card:FindFirstChildOfClass("UIStroke")
 	if stroke then
-		stroke.Color = T.gold
+		stroke.Color = T.navy
 		stroke.Thickness = 3
 	end
 	Kit.padding(14, 10).Parent = card
-	cardText = Kit.label("", { Parent = card, Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 17, FontFace = T.bold })
+	cardText = Kit.label("", { Parent = card, Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 17, FontFace = T.title, TextColor3 = T.navy })
 	Kit.button("✕", { parent = card, size = UDim2.fromOffset(32, 32), position = UDim2.new(1, -30, 0, -4), style = "close", textSize = 14, radius = 16, onClick = close })
 	pointer = Pointer.new("#7FE0FF")
 end

@@ -1,13 +1,12 @@
 --!nonstrict
--- Phone ("More"): the screens that are not needed every minute, as apps. Opens from the 📱 button
--- of the HUD and closes when an app is opened. Everything bought with yen is in the shop.
+-- Phone ("More"): the screens that are not needed every minute, as apps. Opens with the P key
+-- (the same apps are buttons in Settings, for touch screens) and closes when an app is opened.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 local Format = require(Shared.Util.Format)
-local Color = require(Shared.Util.Color)
 local Kit = require(script.Parent.Parent.Kit)
 local Core = require(script.Parent.Parent.Parent.Core)
 
@@ -15,17 +14,18 @@ local T = Kit.Theme
 local t = Locale.t
 local player = Players.LocalPlayer
 
+-- the apps take the colours of the HUD buttons that open the same windows
 local APPS = {
-	{ id = "Menu", icon = "📜", key = "ui.menu", color = "#B3262E" },
-	{ id = "Goals", icon = "🎯", key = "ui.goals", color = "#F27A2E" },
-	{ id = "Gifts", icon = "🎁", key = "ui.gifts", color = "#E0405A" },
-	{ id = "Invite", icon = "👋", key = "ui.invite", color = "#7F3AB3" },
-	{ id = "Premium", icon = "💎", key = "ui.premium", color = "#2E5A8C" },
-	{ id = "Codes", icon = "🎟️", key = "ui.codes", color = "#3A8F8A" },
-	{ id = "Help", icon = "❓", key = "ui.howto", color = "#2EA3B3" },
-	{ id = "Sign", icon = "🏮", key = "ui.sign", color = "#C8462E" },
-	{ id = "Settings", icon = "⚙️", key = "ui.settings", color = "#5A5A64" },
-	{ id = "Dev", icon = "🛠️", key = "ui.dev", color = "#1E1E22", dev = true },
+	{ id = "Menu", icon = "🍜", key = "ui.recipes", color = "orange" },
+	{ id = "Goals", icon = "🎯", key = "ui.goals", color = "green" },
+	{ id = "Gifts", icon = "🎁", key = "ui.gifts", color = "pink" },
+	{ id = "Invite", icon = "👋", key = "ui.invite", color = "blue" },
+	{ id = "Premium", icon = "💎", key = "ui.premium", color = "purple" },
+	{ id = "Codes", icon = "🎟️", key = "ui.codes", color = "gold" },
+	{ id = "Help", icon = "❓", key = "ui.howto", color = "blue" },
+	{ id = "Sign", icon = "🏮", key = "ui.sign", color = "red" },
+	{ id = "Settings", icon = "⚙️", key = "ui.settings", color = "navy" },
+	{ id = "Dev", icon = "🛠️", key = "ui.dev", color = "navy", dev = true },
 }
 
 local Phone = {}
@@ -48,19 +48,19 @@ end
 function Phone.create(root)
 	frame = Kit.new("Frame", {
 		Name = "Phone", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -92), Size = UDim2.fromOffset(300, 400),
-		BackgroundColor3 = Color3.fromRGB(28, 26, 30), Visible = false, ZIndex = 9, Parent = root,
-	}, { Kit.corner(30), Kit.stroke(Color3.fromRGB(70, 66, 72), 3) })
+		BackgroundColor3 = T.navy, Visible = false, ZIndex = 9, Parent = root,
+	}, { Kit.corner(30), Kit.stroke(T.white, 3, 0.3) })
 	-- screen
-	local screen = Kit.new("Frame", { Position = UDim2.fromOffset(10, 12), Size = UDim2.new(1, -20, 1, -34), BackgroundColor3 = T.paper, Parent = frame }, { Kit.corner(22) })
-	Kit.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 240, 244), Color3.fromRGB(244, 235, 221)), Rotation = 90, Parent = screen })
+	local screen = Kit.new("Frame", { Position = UDim2.fromOffset(10, 12), Size = UDim2.new(1, -20, 1, -34), BackgroundColor3 = T.white, Parent = frame }, { Kit.corner(22) })
+	Kit.new("UIGradient", { Color = ColorSequence.new(Kit.tint("pink", 0.9), Kit.tint("blue", 0.9)), Rotation = 90, Parent = screen })
 	-- status bar with the time and a little notch
 	clock = Kit.label("", { Parent = screen, Position = UDim2.fromOffset(16, 6), Size = UDim2.fromOffset(80, 18), TextSize = 13, FontFace = T.bold })
 	Kit.label("📶 🔋", { Parent = screen, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 6), Size = UDim2.fromOffset(60, 18), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right })
-	Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(70, 14), BackgroundColor3 = Color3.fromRGB(28, 26, 30), Parent = screen }, { Kit.corner(7) })
+	Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(70, 14), BackgroundColor3 = T.navy, Parent = screen }, { Kit.corner(7) })
 	Kit.title("🌸 Sakura", { Parent = screen, Position = UDim2.fromOffset(16, 30), Size = UDim2.new(1, -32, 0, 28), TextSize = 22 })
 	grid = Kit.new("Frame", { Position = UDim2.fromOffset(10, 66), Size = UDim2.new(1, -20, 1, -76), BackgroundTransparency = 1, Parent = screen }, { Kit.grid(82, 92, 4) })
 	-- home bar
-	Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(90, 5), BackgroundColor3 = Color3.fromRGB(120, 116, 124), Parent = frame }, { Kit.corner(3) })
+	Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(90, 5), BackgroundColor3 = T.white, BackgroundTransparency = 0.4, Parent = frame }, { Kit.corner(3) })
 end
 
 function Phone.refresh()
@@ -75,9 +75,9 @@ function Phone.refresh()
 		if visible then
 			order += 1
 			local cell = Kit.new("TextButton", { Text = "", BackgroundTransparency = 1, LayoutOrder = order, Parent = grid })
-			local icon = Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = Color.hex(app.color), Parent = cell }, { Kit.corner(16), Kit.sheen(0.75) })
+			local icon = Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = Kit.accent(app.color), Parent = cell }, { Kit.corner(16), Kit.stroke(T.navy, 2.5), Kit.sheen(0.75) })
 			Kit.label(app.icon, { Parent = icon, Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
-			local name = Kit.label(t(app.key), { Parent = cell, Position = UDim2.fromOffset(0, 65), Size = UDim2.new(1, 0, 0, 20), TextScaled = true, FontFace = T.bold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+			local name = Kit.label(t(app.key), { Parent = cell, Position = UDim2.fromOffset(0, 65), Size = UDim2.new(1, 0, 0, 20), TextScaled = true, FontFace = T.title, TextColor3 = T.navy, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
 			Kit.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9, Parent = name })
 			Kit.press(cell)
 			cell.MouseButton1Click:Connect(function()

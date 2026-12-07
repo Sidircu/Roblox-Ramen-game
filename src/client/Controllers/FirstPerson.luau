@@ -210,6 +210,16 @@ local function shortcut(key)
 			return
 		end
 		UI.toggle("Shop")
+	elseif key == Enum.KeyCode.M then
+		if Core.C.Build and Core.C.Build.active then
+			return
+		end
+		UI.toggle("Menu")
+	elseif key == Enum.KeyCode.K then
+		if Core.C.Build and Core.C.Build.active then
+			return
+		end
+		UI.toggle("Staff")
 	elseif key == Enum.KeyCode.P then
 		if Core.C.Build and Core.C.Build.active then
 			return

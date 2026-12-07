@@ -112,16 +112,19 @@ for _, part in ipairs(CS:GetTagged("Floor")) do
 	end
 end
 Sim.check("wood in the dining room, tiles in the kitchen, concrete in the storage room", floors.base_dining == Enum.Material.WoodPlanks and floors.base_kitchen == Enum.Material.CeramicTiles and floors.base_storage == Enum.Material.Concrete, tostring(floors.base_kitchen))
+-- the ceilings take the warm sand tone of Config/Building: lighter than the old dark wood
 local light = 0
+local want = Sim.shared("Config.Building").Ceiling.Color
 for _, part in ipairs(CS:GetTagged("Ceiling")) do
 	if part:IsDescendantOf(workspace) and math.abs(part.Position.X - O.X) < 120 then
 		local c = part.Color
-		if (c.R + c.G + c.B) / 3 > 0.75 then
+		local avg = (c.R + c.G + c.B) / 3
+		if c:ToHex():upper() == want:sub(2):upper() and avg > 0.6 then
 			light += 1
 		end
 	end
 end
-Sim.check("light ceilings", light >= 3, light)
+Sim.check("warm sand ceilings", light >= 3, light)
 
 -- placing decorations: never over the glass, fine above it
 Sim.fire(p, "PlaceItem", { i = "noren_red", x = mid4, y = 6, z = 0.55, r = 180, f = 0, s = "w" }, true)

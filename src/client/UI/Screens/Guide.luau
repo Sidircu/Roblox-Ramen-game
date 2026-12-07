@@ -107,9 +107,12 @@ local function line(order, state, text, sub)
 		sub = nil
 	end
 	local icon = state == "done" and "✅" or (state == "now" and "👉" or "▫️")
-	local row = Kit.new("Frame", { BackgroundColor3 = state == "now" and Color.hex("#FFF4D6") or T.paper, BackgroundTransparency = state == "now" and 0 or 1, Size = UDim2.new(1, 0, 0, sub and 46 or 28), LayoutOrder = order, Parent = list }, { Kit.corner(8) })
+	local row = Kit.new("Frame", { BackgroundColor3 = state == "now" and Kit.tint("gold", 0.7) or T.white, BackgroundTransparency = state == "now" and 0 or 1, Size = UDim2.new(1, 0, 0, sub and 46 or 28), LayoutOrder = order, Parent = list }, { Kit.corner(10) })
+	if state == "now" then
+		Kit.stroke(T.navy, 2, 0.5).Parent = row
+	end
 	Kit.label(icon, { Parent = row, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(22, 22), TextScaled = true })
-	Kit.label(text, { Parent = row, Position = UDim2.fromOffset(30, 3), Size = UDim2.new(1, -34, 0, 22), TextSize = 15, FontFace = state == "now" and T.bold or T.body, TextColor3 = state == "done" and T.muted or T.ink, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	Kit.label(text, { Parent = row, Position = UDim2.fromOffset(30, 3), Size = UDim2.new(1, -34, 0, 22), TextSize = 15, FontFace = state == "now" and T.title or T.bold, TextColor3 = state == "done" and T.muted or T.navy, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
 	if sub then
 		Kit.label(sub, { Parent = row, Position = UDim2.fromOffset(30, 24), Size = UDim2.new(1, -34, 0, 18), TextSize = 13, TextColor3 = T.muted, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
 	end
@@ -247,22 +250,32 @@ local function update()
 		add("todo", t("guide.serve"))
 	end
 	pointAt(target)
-	local h = 50
+	local h = 54
 	for _, c in ipairs(list:GetChildren()) do
 		if c:IsA("Frame") then
 			h += c.Size.Y.Offset + 3
 		end
 	end
-	frame.Size = UDim2.fromOffset(Kit.profile == "phone" and 290 or 320, h + 8)
+	frame.Size = UDim2.fromOffset(Kit.profile == "phone" and 270 or 320, h + 8)
+	-- right of the HUD's left column, under the clock
+	local hud = Core.C.UI.screens and Core.C.UI.screens.HUD
+	if hud and hud.contentTopLeft then
+		local x, y = hud.contentTopLeft()
+		frame.Position = UDim2.fromOffset(x, y)
+	end
 end
 
 function Guide.create(root)
-	frame = Kit.panel({ Name = "Guide", Position = UDim2.fromOffset(10, 124), Size = UDim2.fromOffset(320, 300), Visible = false, ZIndex = 5, Parent = root })
-	title = Kit.title("", { Parent = frame, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -54, 0, 30), TextSize = 18, TextTruncate = Enum.TextTruncate.AtEnd })
-	Kit.button("✕", { parent = frame, size = UDim2.fromOffset(32, 32), position = UDim2.new(1, -40, 0, 6), style = "close", textSize = 14, radius = 16, onClick = function()
+	frame = Kit.panel({ Name = "Guide", Position = UDim2.fromOffset(100, 112), Size = UDim2.fromOffset(320, 300), BackgroundColor3 = T.white, Visible = false, ZIndex = 5, Parent = root })
+	-- an orange header band, like the Recipes window
+	Kit.new("Frame", { Name = "Header", BackgroundColor3 = Kit.accent("orange"), Size = UDim2.new(1, 0, 0, 40), Parent = frame }, { Kit.corner(14), Kit.sheen(0.82) })
+	Kit.new("Frame", { Name = "Square", BackgroundColor3 = Kit.accent("orange"), BorderSizePixel = 0, Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 0, 14), Parent = frame })
+	title = Kit.title("", { Parent = frame, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -54, 0, 30), TextSize = 18, TextColor3 = T.white, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2 })
+	Kit.outline(title, 2)
+	Kit.button("✕", { parent = frame, size = UDim2.fromOffset(32, 32), position = UDim2.new(1, -38, 0, 4), style = "close", textSize = 14, radius = 16, onClick = function()
 		Guide.hide()
 	end })
-	list = Kit.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 42), Size = UDim2.new(1, -20, 1, -48), Parent = frame }, { Kit.list(Enum.FillDirection.Vertical, 3) })
+	list = Kit.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 46), Size = UDim2.new(1, -20, 1, -52), Parent = frame }, { Kit.list(Enum.FillDirection.Vertical, 3) })
 	-- glowing arrow from the player to the next thing to click
 	a0 = Instance.new("Attachment")
 	a1 = Instance.new("Attachment")

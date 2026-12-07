@@ -28,13 +28,14 @@ return {
 		Glass = { color = "#D9EEF6", transparency = 0.72, reflectance = 0.12 },
 	},
 	Doors = { Height = 9, LoadingHeight = 10 },
-	-- Ceilings: light and warm so the rooms feel tall (a dark ceiling makes them feel low).
-	-- Dining rooms get thin wooden slats (every SlatStep studs) and paper lanterns every
-	-- LanternStep studs; kitchens and storage rooms get bright work lights.
+	-- Ceilings: a warm sand tone, darker than the walls so the room feels cosy, still light enough
+	-- that it does not feel low (the old dark wood did). Dining rooms get thin wooden slats (every
+	-- SlatStep studs) and paper lanterns every LanternStep studs; kitchens and storage rooms get
+	-- bright work lights.
 	Ceiling = {
-		Color = "#EDE2CF",
+		Color = "#D4BD9A",
 		Material = "Plaster",
-		Slat = "#C9A27A",
+		Slat = "#A87C52",
 		SlatStep = 3,
 		LanternStep = 14,
 		LanternDrop = 2.9, -- the lantern hangs this far below the ceiling

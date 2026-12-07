@@ -71,4 +71,4 @@ return Base.make("Invite", "ui.invite", UDim2.fromScale(0.5, 0.7), function(cont
 			end
 		end
 	end
-end)
+end, { accent = "blue", icon = "👋" })

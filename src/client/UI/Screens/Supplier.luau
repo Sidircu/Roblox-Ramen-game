@@ -150,6 +150,6 @@ screen = Base.make("Supplier", "ui.supplier", UDim2.fromScale(0.72, 0.78), funct
 			screen.refresh()
 		end,
 	})
-end)
+end, { accent = "green", icon = "📦" })
 
 return screen

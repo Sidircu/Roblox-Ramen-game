@@ -209,4 +209,10 @@ Ogni fase si chiude solo quando l'ho provata in Studio e mi va bene.
   - Luce con ora d'oro lunga e colori più vivi (`Config/Lighting`, `Logic/DayLight`).
   - Salvataggi: migrazione alla versione 13 dei dati.
   - Commenti nel codice: in inglese, come chiede `CLAUDE.md`.
-- **Fasi 2–7**: da fare, una alla volta, dopo la prova in Studio della fase precedente.
+- **Fase 2 – Interfaccia**: fatta, da provare in Studio (l'utente ha chiesto di fare tutte le fasi e provare alla fine).
+  - Palette accesa e regole grafiche in `Config/UiTheme` (colori, angoli, bordi, rimbalzi).
+  - `UI/Kit` rifatto: pulsanti colorati con contorno blu notte e Fredoka, finestre con barra colorata e X rossa, schede, pallini rossi che fanno saltellare il pulsante, rimbalzo al clic.
+  - HUD nuova: soldi in alto al centro con numeri corti, colonna a sinistra (Ingredienti, Negozio, Ricette, Personale, Decora, Rinascita), pulsanti tondi a destra (Regali, Giornaliero, Premium, Amici, Opzioni), barra dell'obiettivo in basso con il premio, layout per telefono.
+  - Il vecchio negozio a cinque schede diviso in Negozio, Ricette e Personale; la rinascita ha una finestra sua.
+  - Opzioni con i pulsanti di tutto ciò che prima stava solo nel telefono; tasti M (ricette) e K (personale).
+- **Fasi 3–7**: in corso.

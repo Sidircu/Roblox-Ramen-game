@@ -241,6 +241,36 @@ local function comboBanner(n, bonus)
 	end)
 end
 
+-- little stars burst out of a GUI object (a card just bought, a reward claimed)
+function Effects.sparkleGui(obj, count)
+	local root = Core.C.UI and Core.C.UI.root()
+	if not root or not obj or not obj.Parent then
+		return
+	end
+	local scale = root:FindFirstChildOfClass("UIScale")
+	local k = scale and scale.Scale or 1
+	local centre = (obj.AbsolutePosition + obj.AbsoluteSize / 2) / k
+	local n = count or 10
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2 + math.random() * 0.5
+		local star = Instance.new("TextLabel")
+		star.BackgroundTransparency = 1
+		star.Text = (i % 3 == 0) and "⭐" or "✨"
+		star.TextScaled = true
+		star.AutoLocalize = false
+		star.AnchorPoint = Vector2.new(0.5, 0.5)
+		star.Size = UDim2.fromOffset(22, 22)
+		star.Position = UDim2.fromOffset(centre.X, centre.Y)
+		star.ZIndex = 60
+		star.Parent = root
+		local goal = centre + Vector2.new(math.cos(a), math.sin(a)) * (60 + math.random() * 50)
+		TweenService:Create(star, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(goal.X, goal.Y), Rotation = math.random(-90, 90), TextTransparency = 1 }):Play()
+		task.delay(0.6, function()
+			star:Destroy()
+		end)
+	end
+end
+
 function Effects.Init()
 	NetDef.event("Fx").OnClientEvent:Connect(function(kind, data)
 		data = data or {}

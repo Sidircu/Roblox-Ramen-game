@@ -1,4 +1,5 @@
--- The franchise tab of the goals: what the next city asks for, ticked off one by one.
+-- The rebirth window (🌟 on the HUD): the bonus so far, what the next city asks for, ticked off
+-- one by one, the button and the cities.
 Sim.startServer()
 task.wait(1)
 local S = Sim.core().S
@@ -15,8 +16,6 @@ S.Data.changed(p, "zones")
 S.Data.changed(p, "meta")
 task.wait(4)
 local C = Sim.clientRequire(p.PlayerScripts.Client.Core).C
-C.UI.open("Goals")
-task.wait(0.5)
-Sim.click(Sim.findText("Franchise", { button = true }))
+C.UI.open("Franchise")
 task.wait(0.6)
 Sim.snapshot("franchise")

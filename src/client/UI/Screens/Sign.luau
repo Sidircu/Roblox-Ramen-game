@@ -180,7 +180,7 @@ screen = Base.make("Sign", "ui.sign", UDim2.fromScale(0.62, 0.86), function(cont
 		save.Name = "Save"
 	end
 	paintPreview()
-end)
+end, { accent = "pink", icon = "🏮" })
 
 -- a fresh start from the sign as it is every time the editor opens
 local baseOpen = screen.open

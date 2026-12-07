@@ -36,6 +36,46 @@ function Format.yen(n, lang)
 	return "¥" .. Format.number(n, lang)
 end
 
+-- Short numbers for the HUD: 9.850, 12.3K, 4.56M, 7.8B, 1.2T (12,3K in Italian). Numbers under
+-- `from` (default 1000) keep every digit; the rest are cut down, never rounded up, so a counter
+-- never shows more than there is.
+local UNITS = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+function Format.short(n, lang, from)
+	n = tonumber(n) or 0
+	local abs = math.abs(n)
+	if abs < (from or 1000) then
+		return Format.number(n, lang)
+	end
+	local sign = n < 0 and "-" or ""
+	for _, u in ipairs(UNITS) do
+		if abs >= u[1] then
+			-- (a hair added before cutting, so 4.56 stored as 4.5599999 still reads 4.56)
+			local v = abs / u[1] + 1e-9
+			local s
+			if v >= 100 then
+				s = tostring(math.floor(v))
+			elseif v >= 10 then
+				s = string.format("%.1f", math.floor(v * 10) / 10)
+			else
+				s = string.format("%.2f", math.floor(v * 100) / 100)
+			end
+			if string.find(s, ".", 1, true) then
+				s = string.gsub(s, "0+$", "")
+				s = string.gsub(s, "%.$", "")
+			end
+			if lang == "it" then
+				s = string.gsub(s, "%.", ",")
+			end
+			return sign .. s .. u[2]
+		end
+	end
+	return Format.number(n, lang)
+end
+
+function Format.yenShort(n, lang, from)
+	return "¥" .. Format.short(n, lang, from)
+end
+
 function Format.sakura(n, lang)
 	return "🌸" .. Format.number(n, lang)
 end

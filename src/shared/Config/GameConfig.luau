@@ -6,6 +6,10 @@ return {
 	-- seconds after joining before a one-time notice (e.g. what a save update changed) shows
 	NoticeDelay = 8,
 
+	-- the ingredients button of the HUD shows a red dot for every ingredient of the menu with this
+	-- many portions or fewer left on the shelves
+	LowStock = 2,
+
 	-- Interaction
 	InteractRange = 11, -- studs between character and object
 	IngredientHandCapacity = 6,

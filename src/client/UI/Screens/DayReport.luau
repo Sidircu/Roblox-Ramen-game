@@ -41,6 +41,6 @@ screen = Base.make("DayReport", "ui.report", UDim2.fromScale(0.42, 0.74), functi
 	Kit.button("✓ " .. t("ui.ok"), { parent = content, size = UDim2.new(1, 0, 0, 50), position = UDim2.new(0, 0, 1, -52), style = "green", onClick = function()
 		Core.C.UI.close("DayReport")
 	end })
-end)
+end, { accent = "gold", icon = "📊" })
 
 return screen

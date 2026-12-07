@@ -69,10 +69,11 @@ REVAMP += [
 ("tut.skipped","Tutorial skipped: you find it again in More → How to play.","Tutorial saltato: lo ritrovi in Altro → Come si gioca."),
 ("msg.tutorial_gift","🎁 +¥{yen}: spend it in the shop!","🎁 +¥{yen}: spendili nel negozio!"),
 ("msg.tutorial_done","🎉 Tutorial done! +🌸 {n}","🎉 Tutorial completato! +🌸 {n}"),
-("hint.first_restock","The shelves are running out: order boxes from the 📦 supplier and put them on the shelves.","Gli scaffali si svuotano: ordina scatole dal 📦 fornitore e mettile sugli scaffali."),
+("hint.first_restock","The shelves are running out: order boxes from 📦 Ingredients and put them on the shelves.","Gli scaffali si svuotano: ordina scatole da 📦 Ingredienti e mettile sugli scaffali."),
 ("hint.first_dishes","Dirty dishes are piling up: wash them at the sink 🧽, or customers will have no bowls.","I piatti sporchi si accumulano: lavali al lavello 🧽, o i clienti resteranno senza ciotole."),
 ("hint.first_shop","You can buy something new in the 🛒 shop!","Puoi comprare qualcosa di nuovo nel 🛒 negozio!"),
-("hint.first_staff","You can hire your first helper: 🛒 shop → 👥 Staff.","Puoi assumere il tuo primo aiutante: 🛒 negozio → 👥 Personale."),
+("hint.first_staff","You can hire your first helper in 👥 Staff!","Puoi assumere il tuo primo aiutante in 👥 Personale!"),
+("hint.first_recipes","A new recipe can be unlocked in 🍜 Recipes!","Puoi sbloccare una nuova ricetta in 🍜 Ricette!"),
 ]
 
 # Phase 6: franchise requirements grow with each city

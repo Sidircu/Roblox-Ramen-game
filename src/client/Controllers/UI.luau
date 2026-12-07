@@ -156,16 +156,14 @@ function UI.refreshAll()
 	end
 end
 
-local KIND_COLOR = { info = T.wood, success = T.green, error = T.red, warning = T.gold, level = T.gold }
+local KIND_COLOR = { info = "blue", success = "green", error = "red", warning = "gold", level = "purple" }
 
--- messages and pop-ups are smaller on a phone, so the game stays in view (the words still read
--- well: 15 / 16 points); under the tutorial banner while it is on screen
+-- messages and pop-ups sit under the clock pill (the HUD keeps the money and the clock above
+-- them); smaller on a phone, so the game stays in view (the words still read well: 15 / 16 points)
 local function placeHolder()
 	local phone = Kit.profile == "phone"
-	local tut = Core.C.Tutorial
-	local below = tut and tut.active and tut.active()
 	toastHolder.Size = UDim2.fromOffset(phone and 340 or 460, 300)
-	toastHolder.Position = UDim2.new(0.5, 0, 0, below and (phone and 130 or 134) or (phone and 86 or 92))
+	toastHolder.Position = UDim2.new(0.5, 0, 0, phone and 96 or 116)
 	return phone
 end
 
@@ -174,10 +172,16 @@ function UI.toast(text, kind)
 		return
 	end
 	local phone = placeHolder()
-	local f = Kit.panel({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.paper, Parent = toastHolder })
-	f:FindFirstChildOfClass("UIStroke").Color = KIND_COLOR[kind] or T.wood
-	Kit.padding(phone and 10 or 12, phone and 5 or 8).Parent = f
-	Kit.label(text, { Parent = f, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = phone and 15 or 18, FontFace = T.bold, TextColor3 = kind == "error" and T.red or T.ink })
+	local accent = KIND_COLOR[kind] or "blue"
+	local f = Kit.panel({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Kit.tint(accent, 0.86), Parent = toastHolder })
+	local stroke = f:FindFirstChildOfClass("UIStroke")
+	stroke.Color = T.navy
+	stroke.Thickness = phone and 2.5 or 3
+	f:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, phone and 12 or 14)
+	-- a coloured strip on the left says what kind of message it is
+	Kit.new("Frame", { Name = "Strip", BackgroundColor3 = Kit.accent(accent), Position = UDim2.fromOffset(phone and -6 or -8, 0), Size = UDim2.new(0, 6, 1, 0), BorderSizePixel = 0, Parent = f }, { Kit.corner(3) })
+	Kit.padding(phone and 12 or 14, phone and 6 or 8).Parent = f
+	Kit.label(text, { Parent = f, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = phone and 16 or 19, FontFace = T.title, TextColor3 = kind == "error" and T.redDark or T.navy, TextXAlignment = Enum.TextXAlignment.Center })
 	Kit.popIn(f, 0.7)
 	task.delay(kind == "level" and 5 or 3.2, function()
 		if f.Parent then
@@ -187,6 +191,8 @@ function UI.toast(text, kind)
 					TweenService:Create(d, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
 				elseif d:IsA("UIStroke") then
 					TweenService:Create(d, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+				elseif d:IsA("Frame") then
+					TweenService:Create(d, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 				end
 			end
 			task.wait(0.35)
@@ -213,19 +219,22 @@ function UI.popup(icon, title, sub, opts)
 	opts = opts or {}
 	local phone = placeHolder()
 	-- (phone: 54 tall, a 40-point icon, 16 / 14 point words)
-	local h, tileSize = phone and 54 or 74, phone and 40 or 56
+	local h, tileSize = phone and 56 or 76, phone and 42 or 58
 	local pad = (h - tileSize) / 2
 	local textX = pad + tileSize + (phone and 8 or 11)
-	local f = Kit.panel({ Name = "Popup", Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = T.paper, Parent = toastHolder })
+	local accent = opts.color or T.gold
+	local f = Kit.panel({ Name = "Popup", Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = T.white, Parent = toastHolder })
 	local stroke = f:FindFirstChildOfClass("UIStroke")
 	if stroke then
-		stroke.Color = opts.color or T.gold
+		stroke.Color = T.navy
 		stroke.Thickness = phone and 2.5 or 3
 	end
-	local tile = Kit.new("Frame", { Position = UDim2.fromOffset(pad, pad), Size = UDim2.fromOffset(tileSize, tileSize), BackgroundColor3 = Color3.fromRGB(255, 236, 196), Parent = f }, { Kit.corner(tileSize / 2) })
+	f:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, phone and 14 or 16)
+	Kit.sheen(0.9).Parent = f
+	local tile = Kit.new("Frame", { Position = UDim2.fromOffset(pad, pad), Size = UDim2.fromOffset(tileSize, tileSize), BackgroundColor3 = Kit.accent(accent), Parent = f }, { Kit.corner(tileSize / 2), Kit.stroke(T.navy, phone and 2 or 2.5), Kit.sheen(0.8) })
 	Kit.label(icon, { Parent = tile, Position = UDim2.fromOffset(tileSize / 7, tileSize / 7), Size = UDim2.new(1, -tileSize * 2 / 7, 1, -tileSize * 2 / 7), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
-	Kit.label(title, { Name = "Title", Parent = f, Position = UDim2.fromOffset(textX, phone and 5 or 8), Size = UDim2.new(1, -textX - 8, 0, phone and 24 or 30), TextSize = phone and 16 or 21, FontFace = T.bold, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-	Kit.label(sub or "", { Name = "Sub", Parent = f, Position = UDim2.fromOffset(textX, phone and 29 or 38), Size = UDim2.new(1, -textX - 8, 0, phone and 20 or 28), TextSize = phone and 14 or 16, TextColor3 = T.muted, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	Kit.label(title, { Name = "Title", Parent = f, Position = UDim2.fromOffset(textX, phone and 5 or 8), Size = UDim2.new(1, -textX - 8, 0, phone and 24 or 30), TextSize = phone and 17 or 22, FontFace = T.title, TextColor3 = T.navy, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	Kit.label(sub or "", { Name = "Sub", Parent = f, Position = UDim2.fromOffset(textX, phone and 29 or 38), Size = UDim2.new(1, -textX - 8, 0, phone and 20 or 28), TextSize = phone and 14 or 16, FontFace = T.bold, TextColor3 = T.muted, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	Kit.popIn(f, 0.6)
 	if opts.sound and Core.C.Audio then
 		Core.C.Audio.play(opts.sound)

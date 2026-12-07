@@ -408,7 +408,7 @@ Il locale iniziale è spoglio. Ogni ristrutturazione si compra una volta; l'atmo
 
 Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà partita). Anche `sign_rooftop` e `facade_deluxe` stanno nella scheda Ristrutturazioni. Traguardo *Completa {n} ristrutturazioni*: 3 / 8 / 15 → 🌸5 / 15 / 40.
 
-**Si parte con il magazzino vuoto** (¥500 per il primo ordine: gli ingredienti del ramen costano ¥281), ma con il **pentolone già pieno di brodo shoyu** e il **cuociriso pieno**. Oggetti iniziali: bancone (12 moduli da 3 stud + 2 terminali, 40 stud, alto 3 e profondo 3,8), 12 sgabelli allineati ai moduli, postazioni sushi e ramen, 2 mensole, cucina componibile (cuociriso, fornello con pentolone, 2 piani di lavoro, lavello), scaffale del magazzino, **tre lanterne di carta sopra il bancone** (rossa, bianca, rossa) e **quattro bambù in vaso** negli angoli della sala (+18 atmosfera): tutte le altre decorazioni si comprano. Il soffitto delle sale è chiaro (`#EDE2CF`) con listelli di legno chiaro ogni 3 stud e lanterne di carta con luce calda ogni 14 stud (`Config/Building.Ceiling`), anche nei locali già aperti.
+**Si parte con il magazzino vuoto** (¥500 per il primo ordine: gli ingredienti del ramen costano ¥281), ma con il **pentolone già pieno di brodo shoyu** e il **cuociriso pieno**. Oggetti iniziali: bancone (12 moduli da 3 stud + 2 terminali, 40 stud, alto 3 e profondo 3,8), 12 sgabelli allineati ai moduli, postazioni sushi e ramen, 2 mensole, cucina componibile (cuociriso, fornello con pentolone, 2 piani di lavoro, lavello), scaffale del magazzino, **tre lanterne di carta sopra il bancone** (rossa, bianca, rossa) e **quattro bambù in vaso** negli angoli della sala (+18 atmosfera): tutte le altre decorazioni si comprano. Il soffitto delle sale è color sabbia calda (`#D4BD9A`, più scuro delle pareti ma non basso come il vecchio legno scuro) con listelli di legno ogni 3 stud e lanterne di carta con luce calda ogni 14 stud (`Config/Building.Ceiling`), anche nei locali già aperti.
 
 ### 8.2 Proporzioni, vetrate, telecamera e luce (Fase 1 del rilancio)
 
@@ -428,6 +428,19 @@ Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà 
 | Effetti | saturazione 0,2, contrasto 0,1, bloom 0,5 (soglia 1,4), raggi del sole 0,06 | `Config/Lighting` |
 
 ---
+
+### 8.3 Interfaccia (Fase 2 del rilancio, `Config/UiTheme.luau`)
+
+| Valore | Numero | Effetto |
+|---|---|---|
+| Colori | verde `#3DDC84`, oro `#FFD23F`, arancio `#FF9F1C`, azzurro `#3AB0FF`, rosa `#FF5DA2`, viola `#9B5DE5`, rosso `#FF4D4D`, blu notte `#2B2D42` | uno per tipo di azione (comprare, soldi/negozio, ricette, personale, decorare, rinascita/premium, chiudere, contorni) |
+| `Tint` | 0,88 | quanto il corpo di una finestra è schiarito verso il bianco rispetto alla sua barra |
+| Angoli | pulsanti 12, carte 12, pannelli 14, finestre 18 | |
+| Bordi | pulsanti 3, pannelli 3, finestre 4, scritte 2 (titoli 2,5) | |
+| Rimbalzo | sotto il mouse ×1,06, premuto ×0,9, al rilascio ×1,05 → 1 | |
+| Saltello del pallino | ogni 4 s, ×1,12 e 6° di rotazione | |
+| `ShortFrom` | 10.000 | da qui gli yen dell'HUD si accorciano (12,3K · 4,56M) |
+| `GameConfig.LowStock` | 2 porzioni | sotto questa scorta un ingrediente del menu accende il pallino di 📦 Ingredienti |
 
 ## 9. Clienti
 

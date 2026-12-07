@@ -232,6 +232,14 @@ local function paintDots()
 	dots.Text = table.concat(parts, " ")
 end
 
+-- the HUD keeps what you hold above the card (Screens/HUD.placeHands)
+local function hudHands()
+	local hud = Core.C.UI.screens and Core.C.UI.screens.HUD
+	if hud and hud.placeHands then
+		hud.placeHands()
+	end
+end
+
 local function hide()
 	if panel then
 		panel.Visible = false
@@ -239,6 +247,7 @@ local function hide()
 	if pointer then
 		pointer:hide()
 	end
+	hudHands()
 end
 
 local function show()
@@ -249,6 +258,7 @@ local function show()
 	end
 	panel.Visible = true
 	Tutorial.layout()
+	hudHands()
 	iconLabel.Text = st.icon
 	text.Text = stepText(st)
 	nextButton.Visible = st.skippable == true or st.timer ~= nil
@@ -300,10 +310,13 @@ function Tutorial.layout()
 	end
 	local phone = Kit.profile == "phone"
 	-- on a phone the two buttons are big enough for a thumb
-	local w, h = phone and 380 or 460, phone and 80 or 76
+	local w, h = phone and 380 or 480, phone and 80 or 78
 	local iconSize, bw = phone and 44 or 56, phone and 84 or 76
 	local textX = phone and 60 or 76
 	panel.Size = UDim2.fromOffset(w, h)
+	-- at the bottom, where today's objective is shown after the tutorial (right of the middle on
+	-- touch screens, past the thumbstick)
+	panel.Position = UDim2.new(phone and 0.57 or (Kit.profile == "tablet" and 0.55 or 0.5), 0, 1, -10)
 	tile.Position = UDim2.fromOffset(phone and 8 or 10, (h - iconSize) / 2)
 	tile.Size = UDim2.fromOffset(iconSize, iconSize)
 	text.Position = UDim2.fromOffset(textX, 4)
@@ -353,18 +366,24 @@ function Tutorial.restart()
 	show()
 end
 
+-- how tall the card is (units): the HUD keeps what you hold above it
+function Tutorial.height()
+	return panel and panel.Size.Y.Offset or 0
+end
+
 function Tutorial.Init()
 	local gui = Core.C.UI.root()
-	-- banner at the top in the middle, where today's objective is shown after the tutorial
-	panel = Kit.panel({ Name = "Tutorial", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 50), Size = UDim2.fromOffset(460, 76), Visible = false, ZIndex = 7, Parent = gui })
+	-- the card at the bottom in the middle, where today's objective is shown after the tutorial
+	panel = Kit.panel({ Name = "Tutorial", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(480, 78), BackgroundColor3 = T.white, Visible = false, ZIndex = 7, Parent = gui })
 	local stroke = panel:FindFirstChildOfClass("UIStroke")
 	if stroke then
-		stroke.Color = T.gold
+		stroke.Color = T.navy
 		stroke.Thickness = 4
 	end
-	tile = Kit.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.fromRGB(255, 236, 196), Parent = panel }, { Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	panel:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 18)
+	tile = Kit.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Kit.accent("gold"), Parent = panel }, { Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Kit.stroke(T.navy, 2.5), Kit.sheen(0.8) })
 	iconLabel = Kit.label("", { Parent = tile, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
-	text = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -164, 0, 44), TextSize = 17, TextScaled = true, FontFace = T.bold, TextYAlignment = Enum.TextYAlignment.Center })
+	text = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -164, 0, 44), TextSize = 17, TextScaled = true, FontFace = T.title, TextColor3 = T.navy, TextYAlignment = Enum.TextYAlignment.Center })
 	-- 17 points, a little smaller when a longer text needs three lines
 	Kit.new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12, Parent = text })
 	-- the banner follows the screen (phone, tablet, computer)
@@ -376,7 +395,7 @@ function Tutorial.Init()
 			text.Text = stepText(st)
 		end
 	end)
-	dots = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(76, 50), Size = UDim2.new(1, -164, 0, 18), TextSize = 12, TextColor3 = T.gold, FontFace = T.bold, TextWrapped = false })
+	dots = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(76, 50), Size = UDim2.new(1, -164, 0, 18), TextSize = 12, TextColor3 = Kit.accent("orange"), FontFace = T.bold, TextWrapped = false })
 	buttons = Kit.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(76, 66), Parent = panel }, { Kit.list(Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	nextButton = Kit.button("▶", { parent = buttons, size = UDim2.fromOffset(76, 30), style = "buy", textSize = 15, order = 1, onClick = function()
 		local st = STEPS[index]

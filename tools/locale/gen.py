@@ -5,7 +5,8 @@ from data2 import ITEMS, DYN
 from data3 import UI, MSG, HINT, TUT, TUT_FIRST_DAY
 from data4 import NEW
 from data5 import REVAMP
-rows = list(NAMES) + [("item."+i, e, it) for i, e, it in ITEMS] + list(DYN) + list(UI) + list(MSG) + list(HINT) + list(TUT) + list(TUT_FIRST_DAY) + list(NEW) + list(REVAMP)
+from data6 import RELAUNCH
+rows = list(NAMES) + [("item."+i, e, it) for i, e, it in ITEMS] + list(DYN) + list(UI) + list(MSG) + list(HINT) + list(TUT) + list(TUT_FIRST_DAY) + list(NEW) + list(REVAMP) + list(RELAUNCH)
 seen = {}
 for k, e, it in rows:
     if k in seen:

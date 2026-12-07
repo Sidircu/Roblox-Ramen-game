@@ -624,3 +624,18 @@ test("time of day: a long golden afternoon, the lanterns lit for the evening", f
   end
   expect(L.Grading.Saturation > 0.12, "livelier colours than before")
 end)
+
+test("short numbers for the HUD", function()
+  local Format = require(Shared.Util.Format)
+  expect(Format.short(999, "en") == "999", "small numbers keep every digit")
+  expect(Format.short(9850, "en", 10000) == "9,850", "under the threshold: grouped digits, " .. Format.short(9850, "en", 10000))
+  expect(Format.short(1200, "en") == "1.2K", "1.2K, " .. Format.short(1200, "en"))
+  expect(Format.short(1000, "en") == "1K", "no trailing zeros, " .. Format.short(1000, "en"))
+  expect(Format.short(3400000, "en") == "3.4M", "3.4M, " .. Format.short(3400000, "en"))
+  expect(Format.short(5600000000, "en") == "5.6B", "5.6B, " .. Format.short(5600000000, "en"))
+  expect(Format.short(12345, "it") == "12,3K", "Italian comma, " .. Format.short(12345, "it"))
+  expect(Format.short(19999, "en") == "19.9K", "never rounded up, " .. Format.short(19999, "en"))
+  expect(Format.short(999999, "en") == "999K", "999K, " .. Format.short(999999, "en"))
+  expect(Format.short(-2500, "en") == "-2.5K", "negative, " .. Format.short(-2500, "en"))
+  expect(Format.yenShort(4560000, "en") == "¥4.56M", "yen, " .. Format.yenShort(4560000, "en"))
+end)

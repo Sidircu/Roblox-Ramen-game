@@ -1,19 +1,28 @@
 --!nonstrict
--- Helper to build standard modal screens: Base.make(name, titleKey, size, render)
--- render(content, screen) rebuilds the content each refresh.
+-- Helper to build standard modal screens: Base.make(name, titleKey, size, render, opts)
+-- render(content, screen) rebuilds the content each refresh. opts = { accent = palette colour of
+-- the window (Config/UiTheme), icon = emoji before the title }.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 local Kit = require(script.Parent.Kit)
 
 local Base = {}
 
-function Base.make(name, titleKey, size, render)
-	local s = { name = name }
+local function titleOf(titleKey, opts)
+	local text = Locale.t(titleKey)
+	if opts and opts.icon then
+		text = opts.icon .. " " .. text
+	end
+	return text
+end
+
+function Base.make(name, titleKey, size, render, opts)
+	local s = { name = name, accent = opts and opts.accent or "gold" }
 	function s.create(root)
-		s.win = Kit.window(root, size, Locale.t(titleKey), function()
+		s.win = Kit.window(root, size, titleOf(titleKey, opts), function()
 			local Core = require(script.Parent.Parent.Core)
 			Core.C.UI.close(name)
-		end)
+		end, opts)
 	end
 	function s.visible()
 		return s.win ~= nil and s.win.frame.Visible
@@ -40,7 +49,7 @@ function Base.make(name, titleKey, size, render)
 			return
 		end
 		last = now
-		s.win.title.Text = Locale.t(titleKey)
+		s.win.title.Text = titleOf(titleKey, opts)
 		local scrolls = {}
 		for _, d in ipairs(s.win.content:GetDescendants()) do
 			if d:IsA("ScrollingFrame") then

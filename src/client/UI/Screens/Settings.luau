@@ -1,4 +1,5 @@
 --!nonstrict
+local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
 local Locale = require(Shared.Locale)
@@ -18,7 +19,7 @@ return Base.make("Settings", "ui.settings", UDim2.fromScale(0.5, 0.72), function
 	local scroll = Kit.scroll({ Parent = content })
 	local function choice(order, label, options, current, key)
 		local row = Kit.card({ Size = UDim2.new(1, -8, 0, 60), LayoutOrder = order, Parent = scroll })
-		Kit.label(label, { Parent = row, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.4, 0, 1, 0), FontFace = Kit.Theme.bold })
+		Kit.label(label, { Parent = row, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.4, 0, 1, 0), FontFace = Kit.Theme.title, TextColor3 = Kit.Theme.navy })
 		local holder = Kit.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.4, 0), Size = UDim2.new(0.6, -10, 1, 0), Parent = row }, { Kit.list(Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 		for i, o in ipairs(options) do
 			Kit.button(o.label, { parent = holder, size = UDim2.fromOffset(o.width or 86, 38), style = (current == o.value) and "selected" or "secondary", order = i, textSize = 15, onClick = function()
@@ -46,11 +47,35 @@ return Base.make("Settings", "ui.settings", UDim2.fromScale(0.5, 0.72), function
 	choice(8, "🖥️ " .. t("ui.low_graphics"), { { label = t("ui.on"), value = true }, { label = t("ui.off"), value = false } }, s.lowGfx == true, "lowGfx")
 	-- the other restaurants of the street: everything, or only the building from outside (lighter)
 	choice(9, "🏘️ " .. t("ui.others_detail"), { { label = t("ui.others_show"), value = "show", width = 124 }, { label = t("ui.others_hide"), value = "hide", width = 124 } }, s.others or "show", "others")
-	Kit.button("🎓 " .. t("ui.restart_tutorial"), { parent = scroll, size = UDim2.new(1, -8, 0, 44), style = "plain", order = 10, onClick = function()
+	-- everything that is not on the HUD, so it can be reached by touch too (the 📱 phone, key P, has
+	-- the same apps)
+	Kit.title(t("ui.more"), { Parent = scroll, Size = UDim2.new(1, -8, 0, 30), TextSize = 22, LayoutOrder = 20 })
+	local more = Kit.new("Frame", { Name = "More", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 21, Parent = scroll }, {
+		Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(Kit.profile == "phone" and 150 or 168, 46), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local function go(order, label, style, action)
+		local b = Kit.button(label, { parent = more, size = UDim2.fromOffset(160, 46), style = style, order = order, textSize = 16, onClick = action })
+		return b
+	end
+	go(1, "🎓 " .. t("ui.restart_tutorial"), "blue", function()
 		NetDef.event("TutorialStep"):FireServer(0)
 		Core.C.UI.close("Settings")
 		if Core.C.Tutorial then
 			Core.C.Tutorial.restart()
 		end
-	end })
-end)
+	end).Name = "Tutorial"
+	go(2, "🎯 " .. t("ui.goals"), "green", function()
+		Core.C.UI.open("Goals")
+	end).Name = "Goals"
+	go(3, "🎟️ " .. t("ui.codes"), "gold", function()
+		Core.C.UI.open("Codes")
+	end).Name = "Codes"
+	go(4, "🏮 " .. t("ui.sign"), "red", function()
+		Core.C.UI.open("Sign")
+	end).Name = "Sign"
+	if Players.LocalPlayer:GetAttribute("Dev") == true then
+		go(5, "🛠️ " .. t("ui.dev"), "navy", function()
+			Core.C.UI.open("Dev")
+		end).Name = "Dev"
+	end
+end, { accent = "navy", icon = "⚙️" })

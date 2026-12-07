@@ -1,7 +1,7 @@
 # First person, gifts, codes, combo (texts added with the Roblox-style update)
 NEW = [
 ("ui.cam_first","First person","Prima persona"),
-("ui.fp_keys","Click / E: use · Right click: put the box down · G: put down · Shift: run · Q: mouse · U shop · B build · O supplier · P more · R gifts","Clic / E: usa · Tasto destro: posa la scatola · G: posa · Shift: corri · Q: mouse · U negozio · B costruisci · O fornitore · P altro · R regali"),
+("ui.fp_keys","Click / E: use · Right click: put the box down · G: put down · Shift: run · Q: mouse · O ingredients · U shop · M recipes · K staff · B decorate · R gifts · P more","Clic / E: usa · Tasto destro: posa la scatola · G: posa · Shift: corri · Q: mouse · O ingredienti · U negozio · M ricette · K personale · B decora · R regali · P altro"),
 ("ui.combo","🔥 COMBO x{n}!  +{pct}% tips","🔥 COMBO x{n}!  +{pct}% mance"),
 ("ui.gifts","Gifts","Regali"),
 ("ui.gifts_hint","Free gifts for playing: a new one every few minutes!","Regali gratis mentre giochi: uno nuovo ogni pochi minuti!"),

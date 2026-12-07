@@ -29,4 +29,4 @@ return Base.make("Dev", "ui.dev", UDim2.fromScale(0.5, 0.6), function(content)
 			end
 		end })
 	end
-end)
+end, { accent = "navy", icon = "🛠️" })

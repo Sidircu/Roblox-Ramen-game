@@ -1,4 +1,5 @@
--- The shop of a restaurant a little way in: enough yen for some upgrades, not for others.
+-- The shop, recipes and staff windows of a restaurant a little way in: enough yen for some
+-- upgrades, not for others; then the phone with every app.
 Sim.startServer()
 task.wait(1)
 local S = Sim.core().S
@@ -17,13 +18,19 @@ local C = Sim.clientRequire(p.PlayerScripts.Client.Core).C
 C.UI.open("Shop", "upgrades")
 task.wait(1)
 Sim.snapshot("shop_upgrades")
-Sim.click(Sim.findText("Ricette", { button = true }) or Sim.findText("Recipes", { button = true }))
+C.UI.open("Shop", "rooms")
+task.wait(0.5)
+Sim.snapshot("shop_rooms")
+C.UI.open("Menu", "unlock")
 task.wait(0.5)
 Sim.snapshot("shop_recipes")
-Sim.click(Sim.findText("Personale", { button = true }) or Sim.findText("Staff", { button = true }))
+C.UI.open("Menu", "menu")
+task.wait(0.5)
+Sim.snapshot("recipes_menu")
+C.UI.open("Staff")
 task.wait(0.5)
 Sim.snapshot("shop_staff")
-C.UI.close("Shop")
+C.UI.close("Staff")
 C.UI.open("Phone")
 task.wait(0.5)
 Sim.snapshot("phone_apps")
