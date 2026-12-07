@@ -196,6 +196,8 @@ local PARTICLES = {
 	bubbles = { tex = "rbxasset://textures/particles/sparkles_main.dds", color = "#FFF4D6", rate = 5, life = { 0.4, 0.8 }, speed = { 0.5, 1 }, size = { 0.15, 0.05 }, transp = { 0.3, 1 }, spread = 30, accel = Vector3.new(0, 1, 0) },
 	water = { tex = "rbxasset://textures/particles/smoke_main.dds", color = "#CFE8F5", rate = 12, life = { 0.6, 1 }, speed = { 3, 5 }, size = { 0.3, 0.8 }, transp = { 0.5, 1 }, spread = 8, accel = Vector3.new(0, -10, 0) },
 	snow = { tex = "rbxasset://textures/particles/sparkles_main.dds", color = "#FFFFFF", rate = 20, life = { 6, 9 }, speed = { 1, 2 }, size = { 0.25, 0.2 }, transp = { 0, 0.3 }, spread = 40, accel = Vector3.new(0.2, -1, 0) },
+	-- a lick of flame under the pan (Controllers/Effects, frying steps)
+	flame = { tex = "rbxasset://textures/particles/fire_main.dds", color = "#FF9F1C", rate = 0, life = { 0.25, 0.5 }, speed = { 2, 4 }, size = { 0.7, 0.1 }, transp = { 0.1, 1 }, spread = 25, accel = Vector3.new(0, 5, 0) },
 }
 
 function Kit.particles(part, preset, overrides)

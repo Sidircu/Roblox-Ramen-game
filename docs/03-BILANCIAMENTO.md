@@ -441,6 +441,10 @@ Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà 
 | Saltello del pallino | ogni 4 s, ×1,12 e 6° di rotazione | |
 | `ShortFrom` | 10.000 | da qui gli yen dell'HUD si accorciano (12,3K · 4,56M) |
 | `GameConfig.LowStock` | 2 porzioni | sotto questa scorta un ingrediente del menu accende il pallino di 📦 Ingredienti |
+| `LevelUpSeconds` | 5 s | la schermata del livello si chiude da sola |
+| `Feel.CookFxRange` | 70 stud | oltre questa distanza dalla telecamera gli effetti di cucina non si disegnano |
+| `Feel.BowlFlight` / `BowlArc` | 0,42 s / 2,2 stud | volo della ciotola servita e altezza dell'arco |
+| `Feel.Hearts` | 3 | cuori del cliente servito |
 
 ## 9. Clienti
 

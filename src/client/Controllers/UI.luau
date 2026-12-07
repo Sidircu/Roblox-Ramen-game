@@ -284,6 +284,10 @@ function UI.Init()
 		UI.register(name, s)
 	end
 	NetDef.event("Notify").OnClientEvent:Connect(function(key, params, kind)
+		-- a new level has its own big screen (UI/Celebrate), no message needed
+		if key == "msg.level_up" then
+			return
+		end
 		UI.toast(Locale.t(key, params), kind)
 		if kind == "error" and Core.C.Audio then
 			Core.C.Audio.play("error")

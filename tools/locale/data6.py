@@ -15,4 +15,8 @@ RELAUNCH = [
 ("ui.rebirth_sure","Sure? Tap again to start over","Sicuro? Tocca di nuovo per ricominciare"),
 ("ui.rebirth_go","Rebirth in {city}","Rinasci a {city}"),
 ("ui.cities","Cities","Città"),
+    ("ui.level_up", "LEVEL UP!", "LIVELLO SUPERIORE!"),
+    ("ui.level_great", "Great!", "Fantastico!"),
+    ("ui.unlock_recipes", "New recipes: {names}", "Nuove ricette: {names}"),
+    ("ui.unlock_staff", "New helper: {name}", "Nuovo aiutante: {name}"),
 ]

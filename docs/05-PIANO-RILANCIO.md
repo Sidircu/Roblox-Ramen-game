@@ -215,4 +215,9 @@ Ogni fase si chiude solo quando l'ho provata in Studio e mi va bene.
   - HUD nuova: soldi in alto al centro con numeri corti, colonna a sinistra (Ingredienti, Negozio, Ricette, Personale, Decora, Rinascita), pulsanti tondi a destra (Regali, Giornaliero, Premium, Amici, Opzioni), barra dell'obiettivo in basso con il premio, layout per telefono.
   - Il vecchio negozio a cinque schede diviso in Negozio, Ricette e Personale; la rinascita ha una finestra sua.
   - Opzioni con i pulsanti di tutto ciò che prima stava solo nel telefono; tasti M (ricette) e K (personale).
-- **Fasi 3–7**: in corso.
+- **Fase 3 – Game feel**: fatta, da provare in Studio.
+  - Cucina: ingredienti che cadono nella ciotola, brodo a gocce, vapore e bolle, fiammate con luce, pezzetti dal tagliere (`Controllers/Effects`, ricetta nel `Fx("step")`).
+  - Servizio: la ciotola vola dalle mani al tavolo, 😋, tre cuori e «ding»; monete al portafoglio solo del ristorante giusto, con tintinnio; spesa in rosso sotto il portafoglio.
+  - Livello: schermata di festa con bagliore, raggi, coriandoli, fanfara e cosa si sblocca (`UI/Celebrate`).
+  - Audio in tre gruppi (musica, effetti, ambiente) legati ai cursori delle Opzioni.
+- **Fasi 4–7**: in corso.

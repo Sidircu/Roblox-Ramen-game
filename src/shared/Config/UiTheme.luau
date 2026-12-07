@@ -34,4 +34,9 @@ return {
 	Attention = { Every = 4, Hop = 1.12, Tilt = 6 },
 	-- numbers in the HUD are short past this (12.3K, 4.5M, 6.7B)
 	ShortFrom = 10000,
+	-- the level up screen closes by itself after this many seconds (UI/Celebrate)
+	LevelUpSeconds = 5,
+	-- game feel (Controllers/Effects): how far away cooking and serving effects are still drawn,
+	-- how long the served bowl flies, how many hearts the customer sends
+	Feel = { CookFxRange = 70, BowlFlight = 0.42, BowlArc = 2.2, Hearts = 3 },
 }

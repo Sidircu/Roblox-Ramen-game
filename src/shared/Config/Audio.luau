@@ -62,6 +62,7 @@ return {
 		wash = { ids = { a(9125619398) }, volume = 0.45, len = 3, range = 40 },
 		beep = { ids = { a(9118776841) }, volume = 0.4, range = 40 }, -- appliance ready
 		bell = { ids = { a(9114058445), a(9114058446) }, volume = 0.5, len = 2.5, range = 80 }, -- dish ready / day opens
+		ding = { ids = { a(9114058445), a(9114058446) }, volume = 0.42, len = 1.2, pitch = { 1.2, 1.3 } }, -- a served bowl lands: a bright little ding
 		-- storage
 		box = { ids = { a(9113720101) }, volume = 0.55, range = 40 }, -- cardboard box picked up / put down
 		restock = { ids = { a(9113578540), a(9113579415) }, volume = 0.5, range = 40 }, -- box slid onto a shelf

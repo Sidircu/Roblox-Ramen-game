@@ -2,7 +2,8 @@
 -- Sound: one-shot effects (2D or positional, random take and pitch), the sound patterns of the
 -- cooking steps (knife chops in rhythm, broth pouring, noodles drained...), ambience loops mixed
 -- from where you are (street outside, chatter that grows with the customers, bubbling pots, the
--- train) and a day / evening music playlist.
+-- train) and a day / evening music playlist, in three sound groups (music, effects, ambience)
+-- whose volumes follow the settings.
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local ContentProvider = game:GetService("ContentProvider")
@@ -22,14 +23,39 @@ local function settings()
 	return Core.C.Data and Core.C.Data.m and Core.C.Data.m("settings") or {}
 end
 
-local function volume(kind)
-	local s = settings() or {}
-	if kind == "music" then
-		return (s.music or 0.5) * AudioCfg.Volume.music
-	elseif kind == "ambience" then
-		return (s.sfx or 0.8) * AudioCfg.Volume.ambience
+-- three sound groups in SoundService: Music, Effects and Ambience. The settings (music, sfx) set
+-- the group volumes, so moving a slider changes every sound already playing at once; each sound
+-- keeps only its own mix (Config/Audio)
+local groups = {}
+local function group(name)
+	local g = groups[name]
+	if not g then
+		g = SoundService:FindFirstChild(name)
+		if not (g and g:IsA("SoundGroup")) then
+			g = Instance.new("SoundGroup")
+			g.Name = name
+			g.Parent = SoundService
+		end
+		groups[name] = g
 	end
-	return (s.sfx or 0.8) * AudioCfg.Volume.sfx
+	return g
+end
+
+local function applyGroups()
+	local s = settings() or {}
+	group("Music").Volume = s.music or 0.5
+	group("Effects").Volume = s.sfx or 0.8
+	group("Ambience").Volume = s.sfx or 0.8
+end
+Audio.applyGroups = applyGroups
+
+local function volume(kind)
+	if kind == "music" then
+		return AudioCfg.Volume.music
+	elseif kind == "ambience" then
+		return AudioCfg.Volume.ambience
+	end
+	return AudioCfg.Volume.sfx
 end
 
 local function pick(list)
@@ -53,12 +79,13 @@ function Audio.play(name, pos, opts)
 		return
 	end
 	local vol = volume("sfx") * (cfg.volume or 1) * (opts and opts.volume or 1)
-	if vol <= 0 then
+	if vol <= 0 or group("Effects").Volume <= 0 then
 		return
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = pick(cfg.ids)
 	s.Volume = vol
+	s.SoundGroup = group("Effects")
 	local p = cfg.pitch or { 0.96, 1.05 }
 	s.PlaybackSpeed = (opts and opts.pitch) or (p[1] + (p[2] - p[1]) * rng:NextNumber())
 	if cfg.start then
@@ -139,6 +166,7 @@ local function loop2d(name)
 		s.SoundId = cfg.id
 		s.Looped = true
 		s.Volume = 0
+		s.SoundGroup = group("Ambience")
 		s.Parent = SoundService
 		s:Play()
 		loops[name] = s
@@ -191,6 +219,7 @@ local function updateAttached()
 					s.RollOffMaxDistance = cfg.range or 24
 					s.TimePosition = rng:NextNumber() * 8
 					s.Volume = 0
+					s.SoundGroup = group("Ambience")
 					s.Parent = m.PrimaryPart
 					s:Play()
 					attached[m] = s
@@ -238,6 +267,7 @@ function Audio.attachTrain(part)
 	s.RollOffMinDistance = 30
 	s.RollOffMaxDistance = cfg.range or 300
 	s.Volume = 0
+	s.SoundGroup = group("Ambience")
 	s.Parent = part
 	return s
 end
@@ -293,9 +323,11 @@ end
 function Audio.Start()
 	task.spawn(preload)
 	task.spawn(ambienceLoop)
+	applyGroups()
 	music = Instance.new("Sound")
 	music.Name = "Music"
 	music.Looped = false
+	music.SoundGroup = group("Music")
 	music.Parent = SoundService
 	music.Ended:Connect(function()
 		task.wait(2)
@@ -314,6 +346,7 @@ function Audio.Start()
 		end
 		wasNight = night
 		music.Volume = volume("music")
+		applyGroups()
 		task.wait(2)
 	end
 end

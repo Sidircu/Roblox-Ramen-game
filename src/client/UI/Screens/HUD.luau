@@ -458,8 +458,34 @@ local yenTween = nil
 local function yenText(v)
 	return Format.yenShort(v, lang(), UiTheme.ShortFrom)
 end
+-- spending: the number flashes red and what was spent floats down from the wallet
+local function spentFx(spent)
+	refs.yen.TextColor3 = Kit.accent("red")
+	TweenService:Create(refs.yen, TweenInfo.new(0.6), { TextColor3 = T.white }):Play()
+	local minus = words(refs.yenPill.box, "-" .. yenText(spent), 18, { Name = "Spent", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.6, 0, 1, 0), Size = UDim2.fromOffset(150, 24), ZIndex = 4 })
+	minus.TextColor3 = Kit.accent("red")
+	TweenService:Create(minus, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { Position = UDim2.new(0.6, 0, 1, 26), TextTransparency = 1 }):Play()
+	local stroke = minus:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		TweenService:Create(stroke, TweenInfo.new(0.9), { Transparency = 1 }):Play()
+	end
+	task.delay(1, function()
+		minus:Destroy()
+	end)
+end
+
 local function showYen(amount)
-	if not shownYen or amount < shownYen or amount - shownYen > 1e7 then
+	if shownYen and amount < shownYen then
+		local spent = shownYen - amount
+		shownYen = amount
+		if yenTween then
+			yenTween:Cancel()
+		end
+		refs.yen.Text = yenText(amount)
+		spentFx(spent)
+		return
+	end
+	if not shownYen or amount - shownYen > 1e7 then
 		shownYen = amount
 		refs.yen.Text = yenText(amount)
 		return

@@ -323,7 +323,7 @@ local function pay(c, recipe)
 	if (d.stats.customers or 0) >= 10 then
 		Core.S.Analytics.step(owner, "served_10")
 	end
-	Core.S.Net.fx("money", { amount = got + gotTip, tip = gotTip, pos = (c.npc and c.npc.root and c.npc.root.Position or c.seat.dish) + Vector3.new(0, 3, 0) })
+	Core.S.Net.fx("money", { amount = got + gotTip, tip = gotTip, pos = (c.npc and c.npc.root and c.npc.root.Position or c.seat.dish) + Vector3.new(0, 3, 0), plot = plot.id })
 	Core.S.Net.fx("sfx", { name = "coin", pos = c.seat.dish })
 	if gotTip > 0 then
 		task.delay(0.35, function()
@@ -728,7 +728,14 @@ function Service.serve(c, dish, actor)
 	-- paid on the spot: price and tip fly to the wallet the moment the dish lands
 	pay(c, recipe)
 	if c.npc and c.npc.root then
-		Core.S.Net.fx("served", { pos = c.npc.root.Position + Vector3.new(0, 3.5, 0) })
+		-- the bowl flies from whoever served it (Effects draws the arc, the hearts and the ding)
+		local from = nil
+		local actor = c.servedBy
+		if typeof(actor) == "Instance" and actor:IsA("Player") and actor.Character then
+			local root = actor.Character:FindFirstChild("HumanoidRootPart")
+			from = root and (root.Position + Vector3.new(0, 1, 0)) or nil
+		end
+		Core.S.Net.fx("served", { pos = c.npc.root.Position + Vector3.new(0, 3.5, 0), from = from, to = c.seat and c.seat.dish or nil, recipe = recipe.id, plot = c.plot.id })
 	end
 end
 

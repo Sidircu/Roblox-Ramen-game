@@ -1,6 +1,8 @@
 --!nonstrict
--- Visual feedback for server events: money popups, review stars, level up confetti,
--- dish ready sparkles, construction dust, sounds.
+-- Visual feedback for server events: money popups and coins flying to the wallet, review stars,
+-- the level up screen (UI/Celebrate), the cooking steps (ingredients dropping into the bowl, steam,
+-- broth, flames), the served bowl flying to the customer with hearts and a ding, dish ready
+-- sparkles, construction dust, sounds.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -11,7 +13,11 @@ local Format = require(Shared.Util.Format)
 local Color = require(Shared.Util.Color)
 local Kit = require(Shared.Models.Kit)
 local Registry = require(Shared.Models.Registry)
+local Recipes = require(Shared.Config.Recipes)
+local Ingredients = require(Shared.Config.Ingredients)
+local UiTheme = require(Shared.Config.UiTheme)
 local Core = require(script.Parent.Parent.Core)
+local Celebrate = require(script.Parent.Parent.UI.Celebrate)
 local RunService = game:GetService("RunService")
 
 local Effects = {}
@@ -87,6 +93,10 @@ local function coinsToWallet(pos, amount)
 				coin:Destroy()
 				if hud.bumpWallet then
 					hud.bumpWallet()
+				end
+				-- the first and the last coin clink into the wallet
+				if (i == 1 or i == n) and Core.C.Audio then
+					Core.C.Audio.play("tip", nil, { volume = 0.55, pitch = i == 1 and 1.25 or 1.4 })
 				end
 			end)
 		end)
@@ -242,6 +252,233 @@ local function comboBanner(n, bonus)
 end
 
 -- little stars burst out of a GUI object (a card just bought, a reward claimed)
+------------------------------------------------------------------ cooking and serving
+local FEEL = UiTheme.Feel
+
+-- effects far from the camera are not worth drawing
+local function near(pos, range)
+	local cam = workspace.CurrentCamera
+	return cam ~= nil and (cam.CFrame.Position - pos).Magnitude <= (range or FEEL.CookFxRange)
+end
+
+local function ingredientColors(recipeId)
+	local r = Recipes.byId[recipeId or ""]
+	local list = {}
+	for _, id in ipairs(r and r.ing or {}) do
+		local ing = Ingredients.byId[id]
+		if ing and ing.color then
+			table.insert(list, ing.color)
+		end
+	end
+	if #list == 0 then
+		list = { "#F2D27A", "#4E8A3A", "#F7F5F0" }
+	end
+	return list
+end
+
+-- little pieces drop from above into the bowl (or the board) and melt away
+local function bits(pos, colors, n, height)
+	for i = 1, n do
+		task.delay((i - 1) * 0.07, function()
+			local b = Instance.new("Part")
+			b.Anchored = true
+			b.CanCollide = false
+			b.CanQuery = false
+			b.CanTouch = false
+			b.CastShadow = false
+			b.Material = Enum.Material.SmoothPlastic
+			b.Shape = (i % 3 == 0) and Enum.PartType.Ball or Enum.PartType.Block
+			local size = 0.12 + math.random() * 0.1
+			b.Size = Vector3.new(size * 1.6, size, size * 1.2)
+			b.Color = Color.hex(colors[(i - 1) % #colors + 1])
+			local spin = CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+			b.CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.6, height, (math.random() - 0.5) * 0.6)) * spin
+			b.Parent = workspace.CurrentCamera
+			local land = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.35, 0.12, (math.random() - 0.5) * 0.35)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+			local fall = TweenService:Create(b, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = land })
+			fall:Play()
+			fall.Completed:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.45), { Transparency = 1, Size = b.Size * 0.4 }):Play()
+				task.delay(0.5, function()
+					b:Destroy()
+				end)
+			end)
+		end)
+	end
+end
+
+-- a short warm flash under the pan
+local function flash(pos, color, dur)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.Transparency = 1
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.Position = pos
+	p.Parent = workspace.CurrentCamera
+	local light = Instance.new("PointLight")
+	light.Color = Color.hex(color)
+	light.Range = 7
+	light.Brightness = 2.2
+	light.Parent = p
+	TweenService:Create(light, TweenInfo.new(dur or 0.6), { Brightness = 0 }):Play()
+	task.delay((dur or 0.6) + 0.1, function()
+		p:Destroy()
+	end)
+end
+
+-- what each cooking step shows, spread over its duration
+local STEP_LOOK = { top = "drop", combine = "drop", mold = "drop", roll = "drop", batter = "drop", pour = "pour", boil = "boil", fry = "flame", flip = "flame", cut = "chips" }
+
+local function stepFx(data)
+	local look = STEP_LOOK[data.name or ""]
+	if not look or not data.pos or not near(data.pos) then
+		return
+	end
+	local pos = data.pos
+	local dur = math.clamp(data.dur or 1, 0.3, 4)
+	local colors = ingredientColors(data.recipe)
+	if look == "drop" then
+		-- the toppings land one after the other, with a soft pop
+		bits(pos, colors, math.min(#colors * 2, 8), 1.6)
+		if Core.C.Audio then
+			task.delay(0.35, function()
+				Core.C.Audio.play("pop", pos)
+			end)
+		end
+	elseif look == "pour" then
+		bits(pos, { "#C8893A", "#B5762E", "#E0A458" }, 7, 1.3)
+		burst(pos + Vector3.new(0, 0.4, 0), "steam", 6)
+	elseif look == "boil" then
+		local puffs = math.max(2, math.floor(dur / 0.5))
+		for i = 0, puffs - 1 do
+			task.delay(i * dur / puffs, function()
+				burst(pos + Vector3.new(0, 0.6, 0), "steam", 5)
+				burst(pos + Vector3.new(0, 0.3, 0), "bubbles", 6)
+			end)
+		end
+	elseif look == "flame" then
+		local licks = math.max(2, math.floor(dur / 0.45))
+		for i = 0, licks - 1 do
+			task.delay(i * dur / licks, function()
+				burst(pos + Vector3.new(0, -0.1, 0), "flame", 10, "#FF9F1C")
+				burst(pos + Vector3.new(0, -0.1, 0), "flame", 5, "#FFD23F")
+				flash(pos, "#FF9F1C", 0.5)
+			end)
+		end
+		task.delay(dur * 0.5, function()
+			burst(pos + Vector3.new(0, 0.5, 0), "smoke", 4)
+		end)
+	elseif look == "chips" then
+		local chops = 4
+		for i = 0, chops - 1 do
+			task.delay(i * dur / chops, function()
+				bits(pos + Vector3.new(0, 0.05, 0), colors, 2, 0.5)
+			end)
+		end
+	end
+end
+
+-- the real bowl the server put on the table (hidden while the copy flies)
+local function realDish(plotId, at)
+	local f = Core.C.Data.plotFolder(plotId)
+	local dyn = f and f:FindFirstChild("Dynamic")
+	if not dyn then
+		return nil
+	end
+	local best, bestD = nil, 1.6
+	for _, m in ipairs(dyn:GetChildren()) do
+		if m:IsA("Model") then
+			local d = (m:GetPivot().Position - at).Magnitude
+			if d < bestD then
+				best, bestD = m, d
+			end
+		end
+	end
+	return best
+end
+
+local function hideModel(m, on)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = on and 1 or 0
+		end
+	end
+end
+
+-- a light copy of the dish (no lights, labels or sounds), built once per recipe
+local bowlCache = {}
+local function bowlCopy(recipeId)
+	local m = bowlCache[recipeId]
+	if m == nil then
+		local ok, built = pcall(Registry.food, "dish", recipeId, false)
+		if ok and built then
+			for _, d in ipairs(built:GetDescendants()) do
+				if d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Sound") then
+					d:Destroy()
+				elseif d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.CastShadow = false
+				end
+			end
+			m = built
+		else
+			m = false
+		end
+		bowlCache[recipeId] = m
+	end
+	return m and m:Clone() or nil
+end
+
+local function hearts(pos)
+	for i = 1, FEEL.Hearts do
+		task.delay((i - 1) * 0.12, function()
+			popup(pos + Vector3.new((i - (FEEL.Hearts + 1) / 2) * 0.8, 0, 0), "❤️", Color.hex("#FF5DA2"), 2.2 + i * 0.35)
+		end)
+	end
+end
+
+-- the customer gets the bowl: it flies from the server's hands to the table, then hearts, a smile
+-- and a bright ding
+local function served(data)
+	local function delight()
+		popup(data.pos, "😋", nil, 2)
+		hearts(data.pos + Vector3.new(0, 0.6, 0))
+		burst(data.pos, "sparkle", 10, "#FF5DA2")
+		if Core.C.Audio then
+			Core.C.Audio.play("ding")
+		end
+	end
+	local to = data.to and (data.to + Vector3.new(0, 0.5, 0)) or nil
+	if not (data.from and to and data.recipe and near(to, 90)) then
+		delight()
+		return
+	end
+	local copy = bowlCopy(data.recipe)
+	if not copy then
+		delight()
+		return
+	end
+	local real = realDish(data.plot, to)
+	if real then
+		hideModel(real, true)
+	end
+	copy.Parent = workspace.CurrentCamera
+	arc(copy, CFrame.new(data.from), CFrame.new(to), FEEL.BowlFlight, FEEL.BowlArc, function()
+		copy:Destroy()
+		real = real or realDish(data.plot, to)
+		if real and real.Parent then
+			hideModel(real, false)
+		end
+		burst(to, "sparkle", 8, "#FFD23F")
+		delight()
+	end)
+end
+
 function Effects.sparkleGui(obj, count)
 	local root = Core.C.UI and Core.C.UI.root()
 	if not root or not obj or not obj.Parent then
@@ -277,24 +514,28 @@ function Effects.Init()
 		local Audio = Core.C.Audio
 		if kind == "money" and data.pos then
 			popup(data.pos, "+" .. Format.yen(data.amount or 0, Locale.get()), Color.hex("#FFD23B"))
-			coinsToWallet(data.pos, data.amount)
+			-- the coins fly only into the wallet of the restaurant that earned them
+			if data.plot == nil or data.plot == Core.C.Data.plotId() then
+				coinsToWallet(data.pos, data.amount)
+			end
 			burst(data.pos, "sparkle", 12, "#FFD23B")
 		elseif kind == "served" and data.pos then
-			-- the customer is delighted: a smile and hearts
-			popup(data.pos, "😋", nil, 2)
-			burst(data.pos, "sparkle", 10, "#FF7A9A")
+			served(data)
 		elseif kind == "review" and data.pos then
 			local stars = data.stars or 3
 			popup(data.pos + Vector3.new(0, 1.2, 0), string.rep("★", math.floor(stars)) .. (stars % 1 >= 0.5 and "½" or ""), stars >= 4 and Color.hex("#FFD23B") or Color.hex("#FF8A5A"), 2)
 		elseif kind == "levelup" then
-			if data.userId == player.UserId or true then
+			if data.userId == player.UserId then
+				-- your level: the big screen, and confetti around you
 				confetti()
-			end
-			if Audio then
-				Audio.play("level")
-				task.delay(0.4, function()
-					Audio.play("sparkle")
-				end)
+				Celebrate.levelUp(data.level or (Core.C.Data.w("level") or 1))
+			else
+				-- someone else on the street: a burst of sparkles over their head
+				local other = Players:GetPlayerByUserId(data.userId or 0)
+				local root = other and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				if root and near(root.Position, 80) then
+					burst(root.Position + Vector3.new(0, 4, 0), "sparkle", 24, "#FFD23F")
+				end
 			end
 		elseif kind == "dishReady" and data.pos then
 			burst(data.pos, "sparkle", 14)
@@ -335,8 +576,11 @@ function Effects.Init()
 			if Core.C.Sink then
 				Core.C.Sink.washed(data.uid)
 			end
-		elseif kind == "step" and Audio then
-			Audio.step(data.name, data.dur, data.pos)
+		elseif kind == "step" then
+			if Audio then
+				Audio.step(data.name, data.dur, data.pos)
+			end
+			stepFx(data)
 		elseif kind == "combo" then
 			comboBanner(data.n or 2, data.bonus)
 			if data.pos then

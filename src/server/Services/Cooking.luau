@@ -355,7 +355,7 @@ local function stepDuration(e, stepName, recipe, speed)
 	return math.max(0.25, t / (speed or 1))
 end
 
-local function animateStep(e, stepName, duration)
+local function animateStep(e, stepName, duration, recipeId)
 	local st = station(e)
 	local toolAtt = attachment(e, "Tool")
 	local boardAtt = attachment(e, "Board")
@@ -374,7 +374,8 @@ local function animateStep(e, stepName, duration)
 	local low = boardAtt.WorldCFrame * CFrame.new(0, 0.45, 0)
 	local steps = math.max(8, math.floor(duration / 0.04))
 	local pos = boardAtt.WorldPosition
-	Core.S.Net.fx("step", { name = stepName, dur = duration, pos = pos })
+	-- (the recipe lets the clients drop its ingredients into the bowl, Controllers/Effects)
+	Core.S.Net.fx("step", { name = stepName, dur = duration, pos = pos, recipe = recipeId })
 	local startScales = {}
 	for i, mdl in ipairs(st.boardModels) do
 		startScales[i] = mdl:GetPivot()
@@ -477,7 +478,7 @@ function Cooking.step(e, speed, actor)
 		st.timing = { player = actor, start = os.clock(), dur = duration }
 		Core.S.Net.fxTo(actor, "timing", { uid = e.uid, dur = duration, a = NT.From, b = NT.To })
 	end
-	animateStep(e, stepName, duration)
+	animateStep(e, stepName, duration, recipe.id)
 	st.timing = nil
 	st.step += 1
 	st.busy = false

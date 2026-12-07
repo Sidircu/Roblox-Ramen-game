@@ -8,6 +8,7 @@ local NetDef = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local Locale = require(Shared.Locale)
 local PlotsCfg = require(Shared.Config.Plots)
+local Core = require(script.Parent.Parent.Core)
 
 local Data = {}
 Data.me = nil
@@ -112,6 +113,11 @@ function Data.Init()
 			Data.me[key] = value
 			if key == "settings" then
 				Data.applyLanguage()
+				-- music and effects volumes change at once (Controllers/Audio sound groups)
+				local Audio = Core.C.Audio
+				if Audio and Audio.applyGroups then
+					Audio.applyGroups()
+				end
 			end
 		else
 			Data.world = Data.world or {}
