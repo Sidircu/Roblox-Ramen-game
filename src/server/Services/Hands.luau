@@ -110,7 +110,7 @@ local function buildVisual(kind, item)
 	elseif kind == "ing" then
 		return Registry.food("ingredient", item.g)
 	elseif kind == "dish" then
-		return Registry.food("dish", item.recipe)
+		return Registry.food("dish", item.recipe, item.rarity)
 	elseif kind == "dirty" then
 		return Registry.food("dirty", item.dish)
 	end

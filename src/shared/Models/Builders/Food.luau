@@ -61,6 +61,11 @@ local BROTH = {
 	broth_tonkotsu = "#F1E4C8",
 }
 
+-- rare dishes (GameConfig.RareBowls): while one is built (see dish) its bowl or plate is gold
+-- leaf, or striped in the colours of the rainbow
+local RAINBOW = { "#FF4D4D", "#FF9F1C", "#FFD23F", "#3DDC84", "#3AB0FF", "#9B5DE5" }
+local rareVessel = nil
+
 -- Bowl look per recipe (outer, inner, band)
 local BOWLS = {
 	shoyu_ramen = { P.porcelain, F.porcelain, F.lacquerRed },
@@ -122,18 +127,26 @@ end
 -- Ramen bowl (donburi): curved wall from stacked rings, foot ring, glazed band and rim. Returns the
 -- liquid level y. The inner glaze shows as a ring around the broth.
 local function donburi(m, d, h, outer, inner, band)
+	local mat, shine = M.smooth, 0.06
+	if rareVessel == "gold" then
+		outer, band, mat, shine = P.gold, lerp(P.gold, P.white, 0.5), M.foil, 0.22
+	elseif rareVessel == "rainbow" then
+		outer, band, shine = P.white, P.white, 0.12
+	end
 	local foot = d * 0.42
-	Kit.cyl(m, foot, 0.08, 0, 0.04, 0, outer, M.smooth, nc())
+	Kit.cyl(m, foot, 0.08, 0, 0.04, 0, outer, mat, nc())
 	local n = 6
 	for i = 1, n do
 		local t = i / n
 		local dd = foot + (d - foot) * math.sin(t * math.pi / 2)
 		local hh = (h - 0.08) / n + 0.012
 		local y0 = 0.08 + (h - 0.08) * (i - 1) / n
-		Kit.cyl(m, dd, hh, 0, y0 + hh / 2, 0, outer, M.smooth, nc({ reflectance = 0.06 }))
+		-- a rainbow bowl is striped from the foot to the rim
+		local col = rareVessel == "rainbow" and Color.hex(RAINBOW[i]) or outer
+		Kit.cyl(m, dd, hh, 0, y0 + hh / 2, 0, col, mat, nc({ reflectance = shine }))
 	end
 	if band then
-		Kit.cyl(m, d + 0.012, 0.08, 0, h - 0.11, 0, band, M.smooth, nc({ reflectance = 0.06 }))
+		Kit.cyl(m, d + 0.012, 0.08, 0, h - 0.11, 0, band, mat, nc({ reflectance = shine }))
 		-- meander notches (raimon pattern) cut into the band
 		for k = 0, 15 do
 			local a = k * math.pi / 8
@@ -159,6 +172,9 @@ end
 
 -- White ceramic plate with a coloured rim line
 local function plateRound(m, d, color, rim)
+	if rareVessel then
+		color, rim = (rareVessel == "gold") and P.gold or P.white, (rareVessel == "gold") and lerp(P.gold, P.white, 0.5) or Color.hex(RAINBOW[5])
+	end
 	Kit.cyl(m, d * 0.6, 0.05, 0, 0.025, 0, color or F.porcelain, M.smooth, nc())
 	Kit.cyl(m, d, 0.05, 0, 0.07, 0, color or F.porcelain, M.smooth, nc({ reflectance = 0.06 }))
 	Kit.cyl(m, d - 0.04, 0.052, 0, 0.072, 0, rim or lerp(color or F.porcelain, P.black, 0.12), M.smooth, nc())
@@ -168,6 +184,9 @@ end
 
 -- Rectangular ceramic plate with raised edges
 local function plateRect(m, w, d, color, rim)
+	if rareVessel then
+		color, rim = (rareVessel == "gold") and P.gold or P.white, (rareVessel == "gold") and lerp(P.gold, P.white, 0.5) or Color.hex(RAINBOW[5])
+	end
 	Kit.box(m, w * 0.85, 0.04, d * 0.8, 0, 0.02, 0, color, M.smooth, nc())
 	Kit.box(m, w, 0.05, d, 0, 0.065, 0, color, M.smooth, nc({ reflectance = 0.06 }))
 	for _, s in ipairs({ -1, 1 }) do
@@ -972,13 +991,41 @@ local function dishGriddle(m, recipe)
 	end
 end
 
+-- rare bowls (GameConfig.RareBowls): a glowing ring of the rainbow, or a shining gold one
+local function rareGlow(m, color, sparkles)
+	local shine = Kit.box(m, 0.4, 0.05, 0.4, 0, 0.7, 0, P.white, M.smooth, nc({ transparency = 1, name = "RareShine" }))
+	for _, col in ipairs(sparkles) do
+		Kit.particles(shine, "sparkle", { rate = 3, color = col, glow = 0.8 })
+	end
+	local light = Instance.new("PointLight")
+	light.Color = Color.hex(color)
+	light.Range = 6
+	light.Brightness = 1.1
+	light.Shadows = false
+	light.Parent = shine
+end
+
+-- gold: true (the recipe is mastered: a gold mat), "gold" (a rare golden bowl: the mat, more
+-- sparkles and a glow) or "rainbow" (the rarest: a ring of rainbow lights)
 local function dish(recipeId, gold)
 	local recipe = Recipes.byId[recipeId]
 	local m = Kit.model("Dish")
-	if gold then
+	if gold == "rainbow" then
+		for i, col in ipairs(RAINBOW) do
+			local a = (i - 1) / #RAINBOW * math.pi * 2
+			Kit.cyl(m, 0.42, 0.05, math.cos(a) * 0.78, 0.015, math.sin(a) * 0.78, Color.hex(col), M.neon, nc())
+		end
+		Kit.cyl(m, 1.75, 0.03, 0, 0.005, 0, P.white, M.foil, nc())
+		rareGlow(m, "#FFFFFF", { "#FF5DA2", "#3AB0FF", "#FFD23F" })
+		m:SetAttribute("Rarity", "rainbow")
+	elseif gold then
 		Kit.cyl(m, 1.75, 0.04, 0, 0.01, 0, P.gold, M.foil, nc())
 		local shine = Kit.box(m, 0.3, 0.05, 0.3, 0, 0.6, 0, P.gold, M.smooth, nc({ transparency = 1 }))
 		Kit.particles(shine, "sparkle", { rate = 2, color = "#FFE08A", glow = 0.6 })
+		if gold == "gold" then
+			rareGlow(m, "#FFD23F", { "#FFD23F", "#FFF4C2" })
+			m:SetAttribute("Rarity", "gold")
+		end
 	end
 	if not recipe then
 		plateRound(m, 1.2)
@@ -986,6 +1033,7 @@ local function dish(recipeId, gold)
 		return m
 	end
 	local kind = recipe.dish
+	rareVessel = (gold == "gold" or gold == "rainbow") and gold or nil
 	if kind == "nigiri" then
 		dishNigiri(m, recipe)
 	elseif kind == "maki" then
@@ -1029,6 +1077,7 @@ local function dish(recipeId, gold)
 	else
 		plateRound(m, 1.2)
 	end
+	rareVessel = nil
 	Kit.finish(m, Vector3.new(1.6, 1, 1.2))
 	m:SetAttribute("Recipe", recipeId)
 	return m

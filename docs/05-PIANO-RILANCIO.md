@@ -220,4 +220,8 @@ Ogni fase si chiude solo quando l'ho provata in Studio e mi va bene.
   - Servizio: la ciotola vola dalle mani al tavolo, 😋, tre cuori e «ding»; monete al portafoglio solo del ristorante giusto, con tintinnio; spesa in rosso sotto il portafoglio.
   - Livello: schermata di festa con bagliore, raggi, coriandoli, fanfara e cosa si sblocca (`UI/Celebrate`).
   - Audio in tre gruppi (musica, effetti, ambiente) legati ai cursori delle Opzioni.
-- **Fasi 4–7**: in corso.
+- **Fase 4 – Decorazioni**: fatta, da provare in Studio.
+  - Già presenti dal lavoro precedente: noren, lanterne colorate che oscillano, maneki-neko che muove la zampa (+1% di mance ciascuno, fino a tre; quello d'oro +3%), bambù, insegna luminosa e insegna personalizzabile, ciotole con ingredienti visibili e vapore, clienti con fumetto (icona del piatto e barra di pazienza), catalogo di decorazioni con punti ambiente (più clienti, pazienza e mance), strada esterna con palazzi, ciliegi, distributori luminosi e treno serale.
+  - Nuovo: **ciotole rare** dorate (5%, ×1,5 il prezzo, ×2 l'esperienza) e arcobaleno (1%, ×3 e ×3) con brillantini, bagliore, annuncio e stelline; la ciotola stessa diventa d'oro o a strisce colorate, in mano, sul tavolo e in volo (`GameConfig.RareBowls`, `Logic/Rarity`, scenario `rare`).
+  - Nuovo: mentre decori, la pillola in alto mostra ambiente, prossimo traguardo, livello e bonus; le schede del catalogo mostrano punti ambiente e bonus mance.
+- **Fasi 5–7**: in corso.

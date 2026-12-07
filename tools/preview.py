@@ -164,7 +164,8 @@ function scene_signs()
 end
 
 function scene_dish(ids)
-  -- grid of dishes; "ing:<id>" ingredient, "box:<id>" supplier box, "openbox:<id>" carried box, "dirty:bowl", "tool:knife", "stack:clean"
+  -- grid of dishes; "ing:<id>" ingredient, "box:<id>" supplier box, "openbox:<id>" carried box, "dirty:bowl", "tool:knife", "stack:clean",
+  -- "gold:<id>" / "rainbow:<id>" rare bowls
   local root = Instance.new("Model")
   local cols = math.ceil(math.sqrt(#ids))
   for i, id in ipairs(ids) do
@@ -174,6 +175,7 @@ function scene_dish(ids)
     elseif kind == "box" then m = Registry.food("box", rest, 12)
     elseif kind == "openbox" then m = Registry.food("box", rest, 8, 20, true)
     elseif kind == "stack" then m = Registry.food("stack", 4, rest)
+    elseif kind == "gold" or kind == "rainbow" then m = Registry.food("dish", rest, kind)
     elseif kind then m = Registry.food(kind, rest)
     else m = Registry.food("dish", id) end
     local c, r = (i - 1) % cols, math.floor((i - 1) / cols)

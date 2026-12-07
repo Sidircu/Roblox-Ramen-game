@@ -142,6 +142,16 @@ Riso cotto: il rice cooker trasforma 1 porzione di riso crudo in 1 porzione di r
 | 4 | 2.000 | +20% | +20% |
 | 5 (oro) | 10.000 | +25% | +25%, impiattamento dorato |
 
+### Ciotole rare (`GameConfig.RareBowls`, Fase 4 del rilancio)
+Si tira una volta per ogni piatto pronto, dalla più rara; la mancia segue il prezzo maggiorato.
+
+| Rarità | Probabilità | Prezzo | Esperienza | Aspetto |
+|---|---|---|---|---|
+| 🌈 Arcobaleno | 1% | ×3 | ×3 | ciotola a strisce dei sei colori, anello di luci colorate, brillantini, bagliore bianco |
+| ✨ Oro | 5% | ×1,5 | ×2 | ciotola (o piatto) d'oro, tappetino d'oro, brillantini, bagliore dorato |
+
+In media una ciotola rara aggiunge circa +4,5% agli incassi delle vendite (0,05 × 0,5 + 0,01 × 2).
+
 ---
 
 ## 4. Licenze

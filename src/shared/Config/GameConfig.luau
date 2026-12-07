@@ -9,6 +9,12 @@ return {
 	-- the ingredients button of the HUD shows a red dot for every ingredient of the menu with this
 	-- many portions or fewer left on the shelves
 	LowStock = 2,
+	-- rare bowls (Logic/Rarity): a finished dish may come out rainbow or golden, rarest first;
+	-- pay multiplies the price (the tip follows it), xp the experience of the dish
+	RareBowls = {
+		{ id = "rainbow", chance = 0.01, pay = 3, xp = 3 },
+		{ id = "gold", chance = 0.05, pay = 1.5, xp = 2 },
+	},
 
 	-- Interaction
 	InteractRange = 11, -- studs between character and object

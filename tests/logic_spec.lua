@@ -639,3 +639,19 @@ test("short numbers for the HUD", function()
   expect(Format.short(-2500, "en") == "-2.5K", "negative, " .. Format.short(-2500, "en"))
   expect(Format.yenShort(4560000, "en") == "¥4.56M", "yen, " .. Format.yenShort(4560000, "en"))
 end)
+
+test("rare bowls roll rarest first and pay more", function()
+  local Rarity = require(Shared.Logic.Rarity)
+  local list = GameConfig.RareBowls
+  expect(#list >= 2 and list[1].chance < list[2].chance, "the rarest comes first")
+  expect(Rarity.roll(list, 0) == list[1].id, "a very low roll is the rarest")
+  expect(Rarity.roll(list, list[1].chance + 0.0001) == list[2].id, "then the next one")
+  expect(Rarity.roll(list, 0.999) == nil, "most bowls are normal")
+  local total = 0
+  for _, e in ipairs(list) do
+    total = total + e.chance
+    expect(e.pay > 1 and e.xp >= 1, e.id .. " pays more")
+  end
+  expect(total < 0.15, "rare bowls stay rare, " .. total)
+  expect(Rarity.of(list, "gold") ~= nil and Rarity.of(list, nil) == nil and Rarity.of(list, "nope") == nil, "lookup by id")
+end)

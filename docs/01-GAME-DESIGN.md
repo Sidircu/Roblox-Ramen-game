@@ -222,6 +222,7 @@ Non esistono errori né tempismo: ogni piatto riesce sempre. Il guadagno dipende
 - **Freschezza**: il pesce preso dalla vetrina refrigerata e i piatti preparati vicino al frigorifero professionale valgono di più (+10% di mancia e recensioni migliori).
 - **Attrezzi migliori** (coltelli, stuoie, scolapasta): rendono le animazioni dei passaggi più veloci.
 - **Maestria** della ricetta: aumenta il prezzo e la velocità.
+- **Ciotole rare**: ogni piatto pronto ha una piccola probabilità di uscire **dorato** (5%: ciotola d'oro, tappetino d'oro, brillantini e un bagliore; paga il prezzo ×1,5 e dà il doppio di esperienza) o **arcobaleno** (1%: ciotola a strisce dei sei colori su un anello di luci colorate; prezzo ×3 ed esperienza ×3). Si vede subito: un annuncio («✨ Una ciotola d'oro di Shoyu ramen! Vale +50%»), uno sbuffo di stelline sulla postazione e la ciotola speciale resta tale in mano, sul tavolo e mentre vola verso il cliente. Tutto in `GameConfig.RareBowls`.
 
 ### 5.6 Servire, pagare, pulire
 - Una pressione sul piatto pronto → lo prendi (anche più piatti, in base al Vassoio). Una pressione sul cliente → lo servi.
@@ -431,6 +432,7 @@ Ogni zona può avere un pavimento e uno stile di parete diversi (legno chiaro, l
 ### 9.5 Ambiente
 - Ogni decorazione ha **punti ambiente**. Più copie dello stesso oggetto valgono sempre meno (incoraggia la varietà).
 - Livelli di ambiente (Spoglio → Accogliente → Elegante → Raffinato → Leggendario): aumentano pazienza, mance e arrivo dei clienti.
+- Mentre decori, la pillola dell'orologio in alto mostra l'ambiente del locale, il traguardo del livello successivo, il livello e cosa dà («✨ Ambiente 42 / 60 · Accogliente · 💰+5% ⏳+10%»), così ogni oggetto piazzato fa vedere subito il suo effetto. Nelle schede del catalogo, sotto il prezzo, compaiono i punti ambiente dell'oggetto e, per quelli che portano fortuna (il maneki-neko), il bonus alle mance («✨ 6  💰+5%»).
 - Il comfort delle sedute aumenta pazienza e mance di chi ci si siede.
 
 ### 9.6 L'insegna del ristorante

@@ -4,6 +4,7 @@
 -- restaurant (plot.tickets).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
+local Rarity = require(Shared.Logic.Rarity)
 local Recipes = require(Shared.Config.Recipes)
 local Ingredients = require(Shared.Config.Ingredients)
 local Upgrades = require(Shared.Config.Upgrades)
@@ -401,7 +402,11 @@ local function animateStep(e, stepName, duration, recipeId)
 	tool:Destroy()
 end
 
-local function showDish(e, recipeId)
+local rareRng = Random.new()
+local RARE_MSG = { gold = "msg.rare_gold", rainbow = "msg.rare_rainbow" }
+
+-- rare: nil, "gold" or "rainbow" (a rare bowl, GameConfig.RareBowls)
+local function showDish(e, recipeId, rare)
 	local st = station(e)
 	if st.dish then
 		st.dish:Destroy()
@@ -412,7 +417,7 @@ local function showDish(e, recipeId)
 	end
 	local d = dataOf(e)
 	local gold = d ~= nil and Formulas.masteryLevel(d.mastery[recipeId] or 0) >= #Formulas.MasteryThresholds
-	local mdl = Registry.food("dish", recipeId, gold)
+	local mdl = Registry.food("dish", recipeId, rare or gold)
 	mdl:PivotTo(att.WorldCFrame * CFrame.new(0, 0.5, 0))
 	for _, d in ipairs(mdl:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -488,10 +493,16 @@ function Cooking.step(e, speed, actor)
 		clearBoardModels(st)
 		st.step = 0
 		st.recipe = nil
-		st.ready = { recipe = recipe.id, fresh = fresh, perfect = st.perfect == true }
+		-- now and then the bowl comes out golden or rainbow: it pays more (Customers)
+		local rare = Rarity.roll(GameConfig.RareBowls, rareRng:NextNumber())
+		st.ready = { recipe = recipe.id, fresh = fresh, perfect = st.perfect == true, rarity = rare }
 		Core.S.Analytics.step(e.plot.owner, "first_cook")
-		showDish(e, recipe.id)
-		Core.S.Net.fx("dishReady", { pos = e.model.PrimaryPart.Position + Vector3.new(0, 4, 0), recipe = recipe.id })
+		showDish(e, recipe.id, rare)
+		Core.S.Net.fx("dishReady", { pos = e.model.PrimaryPart.Position + Vector3.new(0, 4, 0), recipe = recipe.id, rarity = rare, plot = e.plot.id })
+		if rare then
+			local cfg = Rarity.of(GameConfig.RareBowls, rare)
+			Core.S.Plots.notify(e.plot, RARE_MSG[rare] or "msg.rare_gold", { dish = "rec." .. recipe.id, n = math.floor(((cfg and cfg.pay or 1) - 1) * 100 + 0.5) }, "level")
+		end
 	end
 	publish(e)
 	return true
@@ -600,7 +611,7 @@ function Cooking.use(actor, e, speed)
 		return true
 	elseif hands.kind == "dish" or hands.kind == nil then
 		if st.ready then
-			local ok, reason = Hands.add(actor, "dish", { recipe = st.ready.recipe, fresh = st.ready.fresh, perfect = st.ready.perfect }, e.plot)
+			local ok, reason = Hands.add(actor, "dish", { recipe = st.ready.recipe, fresh = st.ready.fresh, perfect = st.ready.perfect, rarity = st.ready.rarity }, e.plot)
 			if not ok then
 				return false, reason
 			end

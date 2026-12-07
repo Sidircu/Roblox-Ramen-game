@@ -1,17 +1,17 @@
 # Graph Report - Roblox-Ramen-game  (2026-12-07)
 
 ## Corpus Check
-- 199 files · ~290,711 words
+- 201 files · ~292,893 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
 
 ## Summary
-- 2317 nodes · 5793 edges · 157 communities (101 shown, 56 thin omitted)
-- Extraction: 79% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 1231 edges (avg confidence: 0.85)
+- 2326 nodes · 5821 edges · 156 communities (102 shown, 54 thin omitted)
+- Extraction: 79% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 1243 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1db5a6b1`
+- Built from commit: `a22dd1a4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -36,7 +36,7 @@
 - UI.luau
 - 8. Progressione
 - Sakura Ramen & Sushi Tycoon — Game Design Document
-- Services/Staff.luau
+- Cards.card
 - logic_spec.lua
 - 5. Cucina
 - Signal.luau
@@ -48,7 +48,7 @@
 - 2. Il mondo
 - 3. Ciclo di gioco
 - 6. Clienti
-- HUD.create
+- HUD.luau
 - Net/init.luau
 - Sakura Ramen & Sushi Tycoon — istruzioni per Claude
 - shared_locale
@@ -79,11 +79,11 @@
 - Controllers/Tutorial.luau
 - boot.lua
 - Controllers/Data.luau
-- Hands.luau
+- Progression.luau
 - RamenYa.luau
 - Furniture.luau
 - UI/Kit.luau
-- Tasks.luau
+- Hints.luau
 - Cooking.luau
 - Economy.luau
 - 10. Interfaccia
@@ -94,9 +94,9 @@
 - task.delay
 - Seating.luau
 - check_roblox_api.py
-- Phone.refresh
-- newInstance
-- newSignal
+- Locale/init.luau
+- Sim.waitFor
+- Screens/Franchise.luau
 - Services/Analytics.luau
 - Guide.luau
 - WorldUI.luau
@@ -104,34 +104,33 @@
 - Color.hex
 - Logic/Shop.luau
 - RateLimit.luau
-- methods.HasTag
+- sign.lua
 - runLocal
-- Sim.click
+- task.wait
 - Geometry.compute
 - Walls.luau
 - Asset da procurare — modelli, icone e suoni
-- shared_models_registry
+- shared_config_ingredients
 - Services/Signs.luau
 - shared_logic_formulas
 - 5. Catalogo oggetti piazzabili
-- shared_config_gameconfig
-- shared_config_ingredients
-- camBasis
-- Interaction.lockOf
+- Leaderboard.luau
+- Services/Interaction.luau
+- FirstPerson.luau
+- TableUtil.deepCopy
+- 7. Salvataggi
 - floors.lua
 - Ambience.compute
-- Sim.press
-- fromClient
-- 8. Espansioni (zone)
+- 3. Ricette
+- methods.RemoveTag
 - methods.GetTags
-- Icons.forItem
 
 ## God Nodes (most connected - your core abstractions)
-1. `Kit.box()` - 108 edges
+1. `Kit.box()` - 109 edges
 2. `Kit.cyl()` - 65 edges
-3. `nc()` - 54 edges
-4. `Kit.new()` - 52 edges
-5. `Color.hex()` - 48 edges
+3. `nc()` - 55 edges
+4. `Color.hex()` - 53 edges
+5. `Kit.new()` - 52 edges
 6. `Kit.blob()` - 39 edges
 7. `Scene.shell()` - 37 edges
 8. `Kit.part()` - 35 edges
@@ -139,49 +138,53 @@
 10. `Kit.label()` - 33 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `9. Modelli procedurali e grafica` --references--> `withShape()`  [INFERRED]
-  docs/02-PIANO-TECNICO.md → src/shared/Models/Kit.luau
-- `8. Costruzione del mondo` --references--> `deliver()`  [INFERRED]
-  docs/02-PIANO-TECNICO.md → src/server/Services/Supply.luau
-- `14. Prestazioni` --references--> `quiet()`  [INFERRED]
-  docs/02-PIANO-TECNICO.md → src/server/Services/World.luau
+- `Preparazione a pressioni` --references--> `pay()`  [INFERRED]
+  docs/02-PIANO-TECNICO.md → src/server/Services/Customers.luau
 - `Regole` --references--> `clearWindows()`  [INFERRED]
   docs/02-PIANO-TECNICO.md → src/server/Services/Data.luau
+- `8. Costruzione del mondo` --references--> `deliver()`  [INFERRED]
+  docs/02-PIANO-TECNICO.md → src/server/Services/Supply.luau
+- `9. Modelli procedurali e grafica` --references--> `withShape()`  [INFERRED]
+  docs/02-PIANO-TECNICO.md → src/shared/Models/Kit.luau
 - `Giornata ed economia` --references--> `finish()`  [INFERRED]
   docs/02-PIANO-TECNICO.md → src/server/Services/Day.luau
 
 ## Import Cycles
 - None detected.
 
-## Communities (157 total, 56 thin omitted)
+## Communities (156 total, 54 thin omitted)
 
 ### Community 0 - "Screens/Build.luau"
-Cohesion: 0.11
-Nodes (15): itemLocked(), renderTabs(), Screen.open(), Screen.refresh(), selectedEntry(), visibleItem(), zoneHere(), Net.on() (+7 more)
+Cohesion: 0.20
+Nodes (6): itemLocked(), renderTabs(), Screen.open(), Screen.refresh(), selectedEntry(), visibleItem()
 
 ### Community 1 - "Registry.food"
-Cohesion: 0.10
-Nodes (48): animateTruck(), autoRestockPlot(), boxModel(), cellFloor(), chooseSlot(), deliver(), deliveryLoop(), deliveryTime() (+40 more)
+Cohesion: 0.07
+Nodes (55): source(), strip(), Thumbs.add(), Thumbs.enabled(), Thumbs.later(), animateTruck(), autoRestockPlot(), boxModel() (+47 more)
+
+### Community 2 - "sim/client.lua"
+Cohesion: 0.04
+Nodes (15): camBasis(), casDispatch(), cm.Camera.ScreenPointToRay(), cm.Camera.ViewportPointToRay(), cm.Camera.WorldToScreenPoint(), cm.Camera.WorldToViewportPoint(), cm.RunService.IsClient(), cm.RunService.IsServer() (+7 more)
 
 ### Community 3 - "services.lua"
 Cohesion: 0.02
-Nodes (17): methods.RemoveTag(), cm.AnalyticsService.LogCustomEvent(), cm.AnalyticsService.LogFunnelStepEvent(), cm.AnalyticsService.LogOnboardingFunnelStepEvent(), cm.AnalyticsService.LogProgressionEvent(), cm.CollectionService.RemoveTag(), cm.DataStoreService.GetDataStore(), cm.DataStoreService.GetGlobalDataStore() (+9 more)
+Nodes (17): methods.HasTag(), cm.AnalyticsService.LogCustomEvent(), cm.AnalyticsService.LogFunnelStepEvent(), cm.AnalyticsService.LogOnboardingFunnelStepEvent(), cm.AnalyticsService.LogProgressionEvent(), cm.CollectionService.HasTag(), cm.DataStoreService.GetDataStore(), cm.DataStoreService.GetGlobalDataStore() (+9 more)
 
 ### Community 4 - "Npc.luau"
 Cohesion: 0.16
 Nodes (12): describe(), loadAnims(), moveTo(), Npc.acquireCustomer(), Npc.create(), Npc.release(), Npc.sit(), Npc.spawn() (+4 more)
 
 ### Community 5 - "Kit.box"
-Cohesion: 0.18
-Nodes (29): B.doorFrame(), B.eave(), B.entranceDetail(), B.entranceNoren(), B.facadeDetail(), B.floorSkin(), B.glazing(), B.ledSign() (+21 more)
+Cohesion: 0.13
+Nodes (34): hex(), B.doorFrame(), B.eave(), B.entranceDetail(), B.entranceNoren(), B.facadeDetail(), B.floorSkin(), B.glazing() (+26 more)
 
 ### Community 6 - "Services/Placement.luau"
-Cohesion: 0.21
+Cohesion: 0.18
 Nodes (22): Net.fxTo(), buildPlot(), canAfford(), changed(), checkVetoes(), children(), despawn(), findEntry() (+14 more)
 
 ### Community 7 - "Kit.new"
-Cohesion: 0.17
-Nodes (45): FirstPerson.Init(), Hints.Init(), actionText(), stepText(), Tutorial.Init(), placeHolder(), UI.popup(), UI.toast() (+37 more)
+Cohesion: 0.19
+Nodes (39): FirstPerson.Init(), Hints.Init(), stepText(), Tutorial.Init(), placeHolder(), UI.popup(), UI.toast(), paintSigns() (+31 more)
 
 ### Community 8 - "sys"
 Cohesion: 0.21
@@ -192,32 +195,32 @@ Cohesion: 0.07
 Nodes (19): CF.Inverse(), CF.Lerp(), children(), methods.ClearAllChildren(), methods.Destroy(), methods.FindFirstChild(), methods.FindFirstChildOfClass(), methods.FindFirstChildWhichIsA() (+11 more)
 
 ### Community 10 - "Kit.cyl"
-Cohesion: 0.25
-Nodes (20): bonsai(), chochin(), foliage(), frame(), lanternString(), maneki(), neon(), noren() (+12 more)
+Cohesion: 0.27
+Nodes (19): bonsai(), chochin(), foliage(), frame(), lanternString(), maneki(), neon(), noren() (+11 more)
 
 ### Community 11 - "Controllers/Build.luau"
-Cohesion: 0.07
-Nodes (54): Build.cancel(), Build.cycleGrid(), Build.enter(), Build.exit(), Build.geometry(), Build.place(), Build.removeSelected(), Build.rotate() (+46 more)
+Cohesion: 0.10
+Nodes (41): Build.cancel(), Build.cycleGrid(), Build.enter(), Build.exit(), Build.geometry(), Build.Init(), Build.place(), Build.removeSelected() (+33 more)
 
 ### Community 12 - "Street.luau"
-Cohesion: 0.13
-Nodes (41): makeScene(), shisa(), cushion(), acUnit(), aframe(), balcony(), lp(), NC() (+33 more)
+Cohesion: 0.14
+Nodes (37): acUnit(), aframe(), balcony(), lp(), NC(), rng(), S.bicycle(), S.bins() (+29 more)
 
 ### Community 13 - "Food.luau"
-Cohesion: 0.14
-Nodes (64): baran(), blobAt(), box(), boxContents(), boxLabel(), c(), cabbage(), chashuSlice() (+56 more)
+Cohesion: 0.13
+Nodes (68): shisa(), baran(), blobAt(), box(), boxContents(), boxLabel(), c(), cabbage() (+60 more)
 
 ### Community 14 - "Services/Data.luau"
-Cohesion: 0.16
-Nodes (23): acquire(), Data.changed(), Data.get(), Data.Init(), Data.isLoaded(), Data.newProfile(), Data.reset(), Data.save() (+15 more)
+Cohesion: 0.14
+Nodes (23): acquire(), Data.Init(), Data.isLoaded(), Data.newProfile(), Data.reset(), Data.save(), Data.saveNow(), Data.snapshot() (+15 more)
 
 ### Community 15 - "Piano tecnico — architettura e implementazione"
 Cohesion: 0.12
-Nodes (17): 11. Costruzione e griglia, 13. Rete e sicurezza, 14. Prestazioni, 15. Test e controlli, 16. Ordine di implementazione, 17. Rischi tecnici, 1. Strumenti e flusso di lavoro, 2. Struttura del progetto (+9 more)
+Nodes (16): 11. Costruzione e griglia, 13. Rete e sicurezza, 15. Test e controlli, 16. Ordine di implementazione, 17. Rischi tecnici, 1. Strumenti e flusso di lavoro, 2. Struttura del progetto, 3. Configurazione (dati) (+8 more)
 
 ### Community 16 - "Bilanciamento — numeri, prezzi e sblocchi"
-Cohesion: 0.14
-Nodes (14): 10. Ricompense e meta, 11. Monetizzazione (valori predefiniti, prezzi in Robux da decidere), 1. Formule principali, 2. Ingredienti (scatole del fornitore), 3. Ricette, 4. Licenze, 6. Miglioramenti, 7. Personale (+6 more)
+Cohesion: 0.12
+Nodes (16): 10. Ricompense e meta, 11. Monetizzazione (valori predefiniti, prezzi in Robux da decidere), 1. Formule principali, 2. Ingredienti (scatole del fornitore), 4. Licenze, 6. Miglioramenti, 7. Personale, 8.1 Ristrutturazioni (estetiche, `reno` in `Config/Expansions.luau`) (+8 more)
 
 ### Community 17 - "UI.luau"
 Cohesion: 0.25
@@ -231,13 +234,13 @@ Nodes (13): 8.10 Eventi stagionali, 8.1 Valute, 8.2 Livello del ristorante (XP),
 Cohesion: 0.20
 Nodes (10): 0. Decisioni già prese, 11. Grafica e atmosfera, 12. Monetizzazione (predisposta), 13. Priorità di realizzazione, 14. Da decidere più avanti (non blocca lo sviluppo), 1. Visione, 7. Menu e prezzi, Durata prevista (+2 more)
 
-### Community 20 - "Services/Staff.luau"
-Cohesion: 0.29
-Nodes (14): despawnActor(), despawnPlot(), fire(), hire(), homeOf(), idleAt(), managed(), managerBonus() (+6 more)
+### Community 20 - "Cards.card"
+Cohesion: 0.21
+Nodes (16): Cards.card(), Cards.effectText(), Cards.fill(), Cards.needText(), Cards.pips(), Cards.section(), Cards.size(), Cards.tabs() (+8 more)
 
 ### Community 21 - "logic_spec.lua"
-Cohesion: 0.07
-Nodes (17): Cards.effectText(), Cards.fill(), Cards.needText(), Cards.pips(), pct(), BUILD.book(), BUILD.unlock(), isUnlocked() (+9 more)
+Cohesion: 0.13
+Nodes (7): BUILD.book(), isUnlocked(), licenseOf(), cartForMenu(), lowForMenu(), stock(), unlocked()
 
 ### Community 22 - "5. Cucina"
 Cohesion: 0.22
@@ -257,11 +260,11 @@ Nodes (6): 10. Sistemi di gioco, Clienti (macchina a stati), Giornata ed economi
 
 ### Community 27 - "Formulas.luau"
 Cohesion: 0.11
-Nodes (25): dirtyNear(), review(), Economy.addSakura(), Progression.addMastery(), Progression.addReview(), Progression.addXp(), Progression.popularity(), Progression.priceOf() (+17 more)
+Nodes (23): bumpCombo(), pay(), Service.serve(), applyProduct(), Progression.addXp(), Progression.priceOf(), train(), Formulas.addXp() (+15 more)
 
 ### Community 28 - "Camera.luau"
-Cohesion: 0.07
-Nodes (46): Camera.apply(), Camera.applyRoofs(), Camera.currentFloor(), Camera.isFirstPerson(), Camera.isIndoors(), Camera.mode(), Camera.scaleTurn(), Camera.setBuildView() (+38 more)
+Cohesion: 0.23
+Nodes (20): Camera.apply(), Camera.applyRoofs(), Camera.currentFloor(), Camera.isFirstPerson(), Camera.isIndoors(), Camera.mode(), Camera.scaleTurn(), Camera.setBuildView() (+12 more)
 
 ### Community 29 - "4. Rifornimento: tablet, consegne, magazzino, mensole"
 Cohesion: 0.40
@@ -279,69 +282,69 @@ Nodes (4): 3.1 Il ciclo principale (loop), 3.2 La giornata, 3.3 Interazione: un'
 Cohesion: 0.50
 Nodes (4): 6.1 Comportamento, 6.2 Tipi di cliente, 6.3 Valutazione del ristorante, 6. Clienti
 
-### Community 33 - "HUD.create"
-Cohesion: 0.31
-Nodes (18): Cards.tabs(), Kit.badge(), Kit.bar(), Kit.outline(), Kit.press(), Kit.sheen(), Kit.tabs(), Kit.window() (+10 more)
+### Community 33 - "HUD.luau"
+Cohesion: 0.14
+Nodes (29): Kit.bar(), Kit.clear(), Kit.press(), Kit.sheen(), ambienceText(), clockText(), cornerButton(), fitting() (+21 more)
 
 ### Community 34 - "Net/init.luau"
 Cohesion: 0.83
 Nodes (3): getFolder(), Net.event(), Net.func()
 
 ### Community 36 - "shared_locale"
-Cohesion: 0.16
-Nodes (8): Data.restaurant(), screen.claimable(), screen.ready(), state(), today(), nextCityOf(), requirements(), screen.ready()
+Cohesion: 0.11
+Nodes (9): screen.claimable(), screen.ready(), state(), today(), launch(), Phone.open(), go(), hex() (+1 more)
 
 ### Community 39 - "Ramen Shop – Piano di rilancio completo"
 Cohesion: 0.11
 Nodes (17): 10. Tutorial, 11. Monetizzazione, 12. Regole tecniche per Claude Code, 13. Fasi di lavoro (in ordine), 1. Obiettivo, 2. Problemi attuali (da risolvere), 3. Giochi di riferimento (prendere i principi, non copiare la grafica), 4. Stile visivo: COLORI ACCESI (+9 more)
 
 ### Community 48 - "script_parent_parent_core"
-Cohesion: 0.15
-Nodes (6): titleOf(), Pointer:step(), shown(), Interaction.Init(), sizeMargin(), targetPosition()
+Cohesion: 0.22
+Nodes (3): titleOf(), Pointer:step(), shown()
 
 ### Community 49 - "World.luau"
-Cohesion: 0.20
-Nodes (18): buildEmptyLot(), buildStreet(), folder(), quiet(), World.clear(), World.fixedRects(), World.floorY(), World.folders() (+10 more)
+Cohesion: 0.13
+Nodes (23): 14. Prestazioni, overflowSlots(), buildEmptyLot(), buildStreet(), folder(), quiet(), World.clear(), World.ctx() (+15 more)
 
 ### Community 50 - "Services/Plots.luau"
-Cohesion: 0.19
-Nodes (23): claim(), dedupe(), friends(), Plots.at(), Plots.canBuild(), Plots.canWork(), Plots.data(), Plots.fire() (+15 more)
+Cohesion: 0.18
+Nodes (24): claim(), dedupe(), friends(), Plots.at(), Plots.canBuild(), Plots.canWork(), Plots.data(), Plots.fire() (+16 more)
 
 ### Community 61 - "Windows.luau"
-Cohesion: 0.31
-Nodes (10): point(), rectOnWall(), roomSide(), split(), subtract(), Windows.box(), Windows.compute(), Windows.covers() (+2 more)
+Cohesion: 0.27
+Nodes (11): clearWindows(), point(), rectOnWall(), roomSide(), split(), subtract(), Windows.box(), Windows.compute() (+3 more)
 
 ### Community 64 - "Scene.luau"
 Cohesion: 0.08
-Nodes (10): World.surfaceOf(), Footprint.subtractRect(), facadeColor(), floorY(), holesFor(), indoorAt(), Scene.surfaceOf(), style() (+2 more)
+Nodes (8): World.surfaceOf(), Footprint.subtractRect(), floorY(), holesFor(), indoorAt(), Scene.surfaceOf(), subtractAll(), zoneAt()
 
 ### Community 65 - "env.lua"
 Cohesion: 0.05
-Nodes (43): ancestors(), bounds(), className(), cloneTree(), inGame(), kids(), methods.AddTag(), methods.ClearAllChildren() (+35 more)
+Nodes (45): ancestors(), attrSignal(), bounds(), className(), cloneTree(), eventOf(), inGame(), kids() (+37 more)
 
 ### Community 66 - "People.luau"
 Cohesion: 0.18
 Nodes (40): apply(), Avatar.heightOf(), Avatar.normalize(), Avatar.Start(), add(), apron(), backpack(), ball() (+32 more)
 
 ### Community 67 - "gui.lua"
-Cohesion: 0.15
-Nodes (42): cm.TextService.GetTextSize(), isA(), alignOffset(), automatic(), baseSize(), charWidth(), cls(), colorStops() (+34 more)
+Cohesion: 0.16
+Nodes (41): isA(), alignOffset(), automatic(), baseSize(), charWidth(), cls(), colorStops(), constrain() (+33 more)
 
 ### Community 69 - "Celebrate.levelUp"
-Cohesion: 0.38
+Cohesion: 0.44
 Nodes (7): Celebrate.close(), Celebrate.confetti(), Celebrate.levelUp(), Celebrate.unlocksAt(), edgeGlow(), rays(), Kit.accent()
 
 ### Community 70 - "props"
-Cohesion: 0.08
-Nodes (31): applyDescription(), cm.BindableFunction.Invoke(), cm.Humanoid.AddAccessory(), cm.Humanoid.ChangeState(), cm.Humanoid.GetAccessories(), cm.Humanoid.GetAppliedDescription(), cm.Humanoid.GetState(), cm.Humanoid.GetStateEnabled() (+23 more)
+Cohesion: 0.07
+Nodes (33): defaultsFor(), newInstance(), applyDescription(), cm.BindableFunction.Invoke(), cm.DataModel.GetService(), cm.Humanoid.AddAccessory(), cm.Humanoid.ChangeState(), cm.Humanoid.GetAccessories() (+25 more)
 
 ### Community 71 - "preview.py"
 Cohesion: 0.13
 Nodes (11): clip_near(), list_dir(), luau_to_lua(), main(), part_faces(), read_module(), render(), render_eye() (+3 more)
 
 ### Community 72 - "Services/Customers.luau"
-Cohesion: 0.10
-Nodes (33): bumpCombo(), chooseOrder(), countOf(), dishKind(), eat(), entrance(), floorPos(), leaveDirty() (+25 more)
+Cohesion: 0.11
+Nodes (30): chooseOrder(), countOf(), dirtyNear(), dishKind(), eat(), entrance(), floorPos(), leaveDirty() (+22 more)
 
 ### Community 73 - "check_luau.py"
 Cohesion: 0.13
@@ -352,24 +355,24 @@ Cohesion: 0.32
 Nodes (8): cdata(), from_fs(), from_node(), item(), main(), prop_xml(), ref(), script_class()
 
 ### Community 75 - "Kitchen.luau"
-Cohesion: 0.31
-Nodes (18): backsplash(), bowlStack(), brothPot(), cabinet(), fittedBase(), hood(), knobs(), nc() (+10 more)
+Cohesion: 0.32
+Nodes (17): backsplash(), bowlStack(), brothPot(), cabinet(), fittedBase(), hood(), knobs(), nc() (+9 more)
 
 ### Community 76 - "sim.py"
 Cohesion: 0.16
 Nodes (12): luau_to_lua(), main(), make_runtime(), read(), project_entries(), run(), run_scenario(), main() (+4 more)
 
 ### Community 77 - "progression.lua"
-Cohesion: 0.08
-Nodes (38): Sim.waitFor(), Sim.trigger(), task.wait(), use(), goTo(), buy(), claim(), clearDirty() (+30 more)
+Cohesion: 0.21
+Nodes (21): buy(), claim(), clearDirty(), cook(), free(), furnish(), goTo(), hands() (+13 more)
 
 ### Community 78 - "Appliance.luau"
-Cohesion: 0.14
-Nodes (29): Appliance.addDirtyToSink(), Appliance.hasBroth(), Appliance.hasRice(), Appliance.hold(), Appliance.Init(), Appliance.needsRefill(), Appliance.sinkPile(), Appliance.Start() (+21 more)
+Cohesion: 0.05
+Nodes (93): Ambient.Start(), offset(), track(), Appliance.addDirtyToSink(), Appliance.hasBroth(), Appliance.hasRice(), Appliance.hold(), Appliance.Init() (+85 more)
 
 ### Community 79 - "Meta.luau"
-Cohesion: 0.15
-Nodes (15): checkAchievements(), claimAchievement(), claimDaily(), claimQuest(), computeOffline(), dayIndex(), daySeconds(), ensureQuests() (+7 more)
+Cohesion: 0.26
+Nodes (13): checkAchievements(), claimAchievement(), claimDaily(), claimQuest(), computeOffline(), dayIndex(), daySeconds(), ensureQuests() (+5 more)
 
 ### Community 80 - "Neighbours.luau"
 Cohesion: 0.33
@@ -380,60 +383,60 @@ Cohesion: 0.12
 Nodes (21): backdrop(), Canvas, cmap(), draw_element(), draw_text(), emoji_image(), fill_image(), font() (+13 more)
 
 ### Community 82 - "Controllers/Interaction.luau"
-Cohesion: 0.28
-Nodes (12): aimingCenter(), castAt(), findTarget(), hrp(), inRange(), Interaction.Start(), paintUseButton(), promptFor() (+4 more)
+Cohesion: 0.09
+Nodes (30): actionText(), aimingCenter(), castAt(), findTarget(), handsKind(), hrp(), inRange(), Interaction.highlightRecipe() (+22 more)
 
 ### Community 83 - "Controllers/Tutorial.luau"
-Cohesion: 0.09
-Nodes (26): 12. Interfaccia e lingue, Data.role(), aim(), badgeOn(), close(), dockButton(), Hints.Start(), open() (+18 more)
+Cohesion: 0.14
+Nodes (17): 12. Interfaccia e lingue, advance(), finish(), hide(), hudHands(), offerDaily(), orderStation(), paintDots() (+9 more)
 
 ### Community 84 - "boot.lua"
-Cohesion: 0.19
-Nodes (17): child(), joinArgs(), nodeAt(), print(), props(), relPath(), require(), runScript() (+9 more)
+Cohesion: 0.20
+Nodes (16): child(), joinArgs(), nodeAt(), print(), props(), relPath(), require(), runScript() (+8 more)
 
 ### Community 86 - "Controllers/Data.luau"
-Cohesion: 0.08
-Nodes (42): Data.applyLanguage(), Data.canBuild(), Data.Init(), Data.isMine(), Data.m(), Data.plotAttr(), Data.plotFolder(), Data.plotId() (+34 more)
+Cohesion: 0.11
+Nodes (29): Data.applyLanguage(), Data.canBuild(), Data.Init(), Data.isMine(), Data.m(), Data.plotAttr(), Data.plotFolder(), Data.plotId() (+21 more)
 
-### Community 91 - "Hands.luau"
-Cohesion: 0.20
-Nodes (22): Appliance.load(), Appliance.useDishwasher(), Service.collectDirty(), Service.use(), buildVisual(), character(), Hands.add(), Hands.capacity() (+14 more)
+### Community 91 - "Progression.luau"
+Cohesion: 0.22
+Nodes (16): Net.notify(), Placement.revalidate(), buyAd(), buyExpansion(), buyLicense(), buyUpgrade(), payer(), Progression.addMastery() (+8 more)
 
 ### Community 92 - "RamenYa.luau"
 Cohesion: 0.26
 Nodes (9): banner(), bowlArt(), high(), label(), nc(), pendant(), point(), posterRow() (+1 more)
 
 ### Community 93 - "Furniture.luau"
-Cohesion: 0.44
-Nodes (11): chair(), condiments(), counter(), ledgeProps(), nc(), placeSetting(), point(), rack() (+3 more)
+Cohesion: 0.38
+Nodes (13): chair(), condiments(), counter(), cushion(), ledgeProps(), nc(), placeSetting(), point() (+5 more)
 
 ### Community 94 - "UI/Kit.luau"
-Cohesion: 0.29
-Nodes (12): applyScale(), factorSet(), factorTo(), fitWindow(), Kit.attention(), Kit.bump(), Kit.fitWindows(), Kit.hop() (+4 more)
+Cohesion: 0.27
+Nodes (15): applyScale(), factorSet(), factorTo(), fitWindow(), Kit.attention(), Kit.badge(), Kit.fitWindows(), Kit.hop() (+7 more)
 
-### Community 95 - "Tasks.luau"
-Cohesion: 0.19
-Nodes (27): carryBoxTo(), customerEntity(), deliverDish(), doCollect(), doCook(), doOrder(), doRefill(), doRestock() (+19 more)
+### Community 95 - "Hints.luau"
+Cohesion: 0.21
+Nodes (9): Data.role(), aim(), badgeOn(), close(), dockButton(), Hints.Start(), open(), seen() (+1 more)
 
 ### Community 96 - "Cooking.luau"
-Cohesion: 0.18
-Nodes (19): broadcast(), Cooking.addTicket(), Cooking.clearTickets(), Cooking.Init(), Cooking.isRecipeInProgress(), Cooking.maxTickets(), Cooking.readyDishes(), Cooking.removeTicket() (+11 more)
+Cohesion: 0.16
+Nodes (20): broadcast(), Cooking.addTicket(), Cooking.clearTickets(), Cooking.Init(), Cooking.isRecipeInProgress(), Cooking.maxTickets(), Cooking.readyDishes(), Cooking.removeTicket() (+12 more)
 
 ### Community 97 - "Economy.luau"
-Cohesion: 0.20
-Nodes (14): drawJars(), Economy.add(), Economy.boostActive(), Economy.charge(), Economy.collectTips(), Economy.ledgerOf(), Economy.multiplier(), Economy.redrawJars() (+6 more)
+Cohesion: 0.18
+Nodes (17): Data.changed(), Data.get(), drawJars(), Economy.add(), Economy.boostActive(), Economy.charge(), Economy.collectTips(), Economy.ledgerOf() (+9 more)
 
 ### Community 98 - "10. Interfaccia"
 Cohesion: 0.40
 Nodes (5): 10. Interfaccia, Guida dell'ordine, Oggetti in mano, Telecamera e comandi, Tutorial
 
 ### Community 99 - "Net.notify"
-Cohesion: 0.14
-Nodes (16): open(), Service.check(), Net.fire(), Net.fireAll(), Net.fx(), Net.notify(), Net.notifyAll(), Net.num() (+8 more)
+Cohesion: 0.17
+Nodes (9): open(), Service.check(), Net.fire(), Net.fireAll(), Net.fx(), Net.notifyAll(), Net.num(), Net.str() (+1 more)
 
 ### Community 100 - "Placement.validate"
-Cohesion: 0.20
-Nodes (21): Placement.near(), Footprint.axes(), Footprint.bounds(), Footprint.corners(), Footprint.insideRects(), Footprint.new(), Footprint.overlaps(), Footprint.pointIn() (+13 more)
+Cohesion: 0.19
+Nodes (21): zoneHere(), Placement.near(), Footprint.axes(), Footprint.bounds(), Footprint.corners(), Footprint.insideRects(), Footprint.new(), Footprint.overlaps() (+13 more)
 
 ### Community 101 - "Day.luau"
 Cohesion: 0.12
@@ -444,28 +447,28 @@ Cohesion: 0.29
 Nodes (7): fireIf(), methods.SetAttribute(), typeof(), checkStorable(), cm.AnalyticsService.LogEconomyEvent(), cm.Player.SetAttribute(), encode()
 
 ### Community 103 - "task.delay"
-Cohesion: 0.14
-Nodes (18): toClient(), hpop(), hpush(), less(), pack(), resume(), schedule(), SignalMT:Fire() (+10 more)
+Cohesion: 0.10
+Nodes (23): Sim.runScenario(), toClient(), hpop(), hpush(), less(), methods.FindFirstChild(), methods.FindFirstDescendant(), methods.WaitForChild() (+15 more)
 
 ### Community 104 - "Seating.luau"
-Cohesion: 0.18
-Nodes (11): busy(), closestPoint(), free(), gap(), Seating.find(), Seating.freeCount(), Seating.Init(), Seating.list() (+3 more)
+Cohesion: 0.14
+Nodes (13): busy(), closestPoint(), free(), gap(), Seating.benchSpot(), Seating.find(), Seating.freeBench(), Seating.freeCount() (+5 more)
 
 ### Community 105 - "check_roblox_api.py"
 Cohesion: 0.22
 Nodes (6): defined(), main(), load(), main(), members(), table_keys()
 
-### Community 106 - "Phone.refresh"
-Cohesion: 0.38
-Nodes (4): Kit.clear(), launch(), Phone.open(), Phone.refresh()
+### Community 106 - "Locale/init.luau"
+Cohesion: 0.24
+Nodes (7): deviceKey(), Locale.has(), Locale.name(), Locale.resolve(), Locale.tFor(), translate(), Format.decimal()
 
-### Community 107 - "newInstance"
-Cohesion: 0.29
-Nodes (7): defaultsFor(), newInstance(), hiddenShare(), inside(), join(), cm.DataModel.GetService(), Sim.addPlayer()
+### Community 107 - "Sim.waitFor"
+Cohesion: 0.16
+Nodes (12): Sim.waitFor(), hiddenShare(), inside(), join(), join(), goTo(), heard(), join() (+4 more)
 
-### Community 109 - "newSignal"
-Cohesion: 0.33
-Nodes (6): attrSignal(), eventOf(), methods.GetAttributeChangedSignal(), methods.GetPropertyChangedSignal(), newSignal(), propSignal()
+### Community 109 - "Screens/Franchise.luau"
+Cohesion: 0.47
+Nodes (4): Data.restaurant(), nextCityOf(), requirements(), screen.ready()
 
 ### Community 110 - "Services/Analytics.luau"
 Cohesion: 0.38
@@ -476,32 +479,36 @@ Cohesion: 0.24
 Nodes (14): clearMarks(), distance(), Guide.close(), Guide.hide(), Guide.open(), Guide.refresh(), Guide.show(), hands() (+6 more)
 
 ### Community 116 - "WorldUI.luau"
-Cohesion: 0.38
-Nodes (8): icons(), make(), makeCustomer(), outline(), setBar(), updateEntity(), updateStaff(), WorldUI.Start()
+Cohesion: 0.21
+Nodes (13): icons(), make(), makeCustomer(), outline(), paintRankings(), rankingGui(), rankLabel(), rankRow() (+5 more)
 
 ### Community 117 - "Sakura Ramen & Sushi Tycoon (titolo provvisorio)"
 Cohesion: 0.20
 Nodes (10): Anteprima dei modelli (senza Studio), Anteprima dell'interfaccia (senza Studio), Aprire il gioco in Roblox Studio, Controlli, Documenti, Pubblicare il gioco su Roblox, Robux, suoni, modelli, Sakura Ramen & Sushi Tycoon (titolo provvisorio) (+2 more)
 
 ### Community 118 - "Color.hex"
-Cohesion: 0.06
-Nodes (54): 5. Controller del client, runTrain(), ambienceLoop(), applyGroups(), Audio.attachTrain(), Audio.play(), Audio.Start(), Audio.step() (+46 more)
+Cohesion: 0.08
+Nodes (48): 5. Controller del client, runTrain(), ambienceLoop(), applyGroups(), Audio.attachTrain(), Audio.play(), Audio.Start(), Audio.step() (+40 more)
 
 ### Community 119 - "Logic/Shop.luau"
 Cohesion: 0.47
 Nodes (9): finish(), level(), Shop.ad(), Shop.buyable(), Shop.expansion(), Shop.hire(), Shop.license(), Shop.staffSlots() (+1 more)
 
+### Community 120 - "RateLimit.luau"
+Cohesion: 0.25
+Nodes (5): Net.invoke(), Net.on(), Progression.Init(), Rewards.Init(), RateLimit.new()
+
 ### Community 123 - "runLocal"
 Cohesion: 0.53
 Nodes (6): clientRequire(), envFor(), props(), relPath(), runLocal(), Sim.startClient()
 
-### Community 125 - "Sim.click"
-Cohesion: 0.50
-Nodes (4): buttonOf(), guiOf(), Sim.click(), Sim.findText()
+### Community 125 - "task.wait"
+Cohesion: 0.14
+Nodes (11): buttonOf(), Sim.click(), Sim.trigger(), task.wait(), use(), goTo(), goTo(), use() (+3 more)
 
 ### Community 126 - "Geometry.compute"
-Cohesion: 0.15
-Nodes (10): 7. Salvataggi, Regole, Replica al client, Schema (versione 1), clearWindows(), World.ctx(), Geometry.compute(), Geometry.ctx() (+2 more)
+Cohesion: 0.29
+Nodes (3): Geometry.compute(), Geometry.stairs(), Pathgrid.check()
 
 ### Community 127 - "Walls.luau"
 Cohesion: 0.39
@@ -511,71 +518,67 @@ Nodes (8): Placement.wallSpot(), cut(), floorCells(), key(), merge(), Walls.alon
 Cohesion: 0.25
 Nodes (7): Asset da procurare — modelli, icone e suoni, Come si sostituisce un modello, Icone dell'interfaccia, Piatti, Priorità, Stile, Suoni e musica
 
-### Community 133 - "shared_models_registry"
-Cohesion: 0.13
-Nodes (14): Ambient.Start(), offset(), track(), source(), strip(), Thumbs.add(), Thumbs.enabled(), Thumbs.later() (+6 more)
+### Community 133 - "shared_config_ingredients"
+Cohesion: 0.15
+Nodes (11): claimedSet(), elapsed(), nextGift(), screen.tick(), allowed(), Dev.Init(), Dev.Start(), run() (+3 more)
 
 ### Community 134 - "Services/Signs.luau"
 Cohesion: 0.39
 Nodes (5): refilter(), Service.clean(), Service.filter(), Service.Init(), Service.set()
 
 ### Community 138 - "shared_logic_formulas"
-Cohesion: 0.21
-Nodes (9): Data.saveNow(), Data.storeAvailable(), applyProduct(), grantPass(), Monetization.has(), Monetization.Init(), Monetization.yenMultiplier(), passCfg() (+1 more)
+Cohesion: 0.36
+Nodes (5): grantPass(), Monetization.has(), Monetization.Init(), Monetization.yenMultiplier(), passCfg()
 
 ### Community 140 - "5. Catalogo oggetti piazzabili"
 Cohesion: 0.29
 Nodes (7): 5.1 Sedute, tavoli e bancone, 5.2 Cucina e magazzino, 5.3 Decorazioni, 5.4 Pavimenti e pareti (per zona), 5.5 Livelli di ambiente, 5. Catalogo oggetti piazzabili, Pacchetto Ramen-ya (ispirato ai banconi dei ramen-ya veri)
 
-### Community 143 - "shared_config_gameconfig"
-Cohesion: 0.17
-Nodes (10): go(), cartForMenu(), lowForMenu(), stock(), unlocked(), fetch(), Leaderboard.Init(), Leaderboard.Start() (+2 more)
+### Community 143 - "Leaderboard.luau"
+Cohesion: 0.53
+Nodes (5): fetch(), Leaderboard.Init(), Leaderboard.Start(), nameOf(), submit()
 
-### Community 145 - "shared_config_ingredients"
-Cohesion: 0.19
-Nodes (11): claimedSet(), elapsed(), nextGift(), screen.tick(), claimGift(), grant(), leaderstats(), onPlayer() (+3 more)
+### Community 144 - "Services/Interaction.luau"
+Cohesion: 0.60
+Nodes (3): Interaction.Init(), sizeMargin(), targetPosition()
 
-### Community 146 - "camBasis"
-Cohesion: 0.40
-Nodes (5): camBasis(), cm.Camera.ScreenPointToRay(), cm.Camera.ViewportPointToRay(), cm.Camera.WorldToScreenPoint(), cm.Camera.WorldToViewportPoint()
+### Community 145 - "FirstPerson.luau"
+Cohesion: 0.11
+Nodes (24): active(), clearViews(), FirstPerson.cursorFree(), FirstPerson.Start(), setHeldLabels(), shortcut(), supplierKey(), syncViews() (+16 more)
 
-### Community 147 - "Interaction.lockOf"
-Cohesion: 0.70
-Nodes (4): Interaction.lockOf(), firstLicense(), Locks.rice(), Locks.station()
+### Community 146 - "TableUtil.deepCopy"
+Cohesion: 0.50
+Nodes (4): TableUtil.count(), TableUtil.deepCopy(), TableUtil.reconcile(), TableUtil.shuffle()
+
+### Community 147 - "7. Salvataggi"
+Cohesion: 0.50
+Nodes (4): 7. Salvataggi, Regole, Replica al client, Schema (versione 1)
 
 ### Community 148 - "floors.lua"
 Cohesion: 0.60
 Nodes (3): railAt(), steps(), tagged()
 
-### Community 150 - "Sim.press"
+### Community 150 - "3. Ricette"
 Cohesion: 0.67
-Nodes (3): casDispatch(), inputObject(), Sim.press()
-
-### Community 151 - "fromClient"
-Cohesion: 0.67
-Nodes (3): cm.RunService.IsClient(), cm.RunService.IsServer(), fromClient()
-
-### Community 154 - "8. Espansioni (zone)"
-Cohesion: 0.50
-Nodes (4): 8.1 Ristrutturazioni (estetiche, `reno` in `Config/Expansions.luau`), 8.2 Proporzioni, vetrate, telecamera e luce (Fase 1 del rilancio), 8.3 Interfaccia (Fase 2 del rilancio, `Config/UiTheme.luau`), 8. Espansioni (zone)
+Nodes (3): 3. Ricette, Ciotole rare (`GameConfig.RareBowls`, Fase 4 del rilancio), Maestria (per ricetta)
 
 ## Knowledge Gaps
-- **56 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Piano tecnico — architettura e implementazione` connect `Piano tecnico — architettura e implementazione` to `Controllers/Tutorial.luau`, `Color.hex`, `README.md`, `10. Sistemi di gioco`, `Geometry.compute`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
-- **Are the 103 inferred relationships involving `Kit.box()` (e.g. with `makeScene()` and `B.doorFrame()`) actually correct?**
-  _`Kit.box()` has 103 INFERRED edges - model-reasoned connections that need verification._
-- **Should `Screens/Build.luau` be split into smaller, more focused modules?**
-  _Cohesion score 0.10507246376811594 - nodes in this community are weakly interconnected._
-- **Why does `Color.hex()` connect `Color.hex` to `Scene.luau`, `People.luau`, `Npc.luau`, `Kit.box`, `Kit.new`, `Controllers/Build.luau`, `Street.luau`, `Food.luau`, `Appliance.luau`, `Controllers/Interaction.luau`, `Guide.luau`, `WorldUI.luau`, `RamenYa.luau`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Why does `Piano tecnico — architettura e implementazione` connect `Piano tecnico — architettura e implementazione` to `World.luau`, `Controllers/Tutorial.luau`, `7. Salvataggi`, `Color.hex`, `README.md`, `10. Sistemi di gioco`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Are the 104 inferred relationships involving `Kit.box()` (e.g. with `makeScene()` and `B.doorFrame()`) actually correct?**
+  _`Kit.box()` has 104 INFERRED edges - model-reasoned connections that need verification._
+- **Should `Registry.food` be split into smaller, more focused modules?**
+  _Cohesion score 0.07307692307692308 - nodes in this community are weakly interconnected._
+- **Why does `Sakura Ramen & Sushi Tycoon — Game Design Document` connect `Sakura Ramen & Sushi Tycoon — Game Design Document` to `6. Clienti`, `10. Interfaccia`, `8. Progressione`, `5. Cucina`, `9. Costruzione e decorazione`, `README.md`, `4. Rifornimento: tablet, consegne, magazzino, mensole`, `2. Il mondo`, `3. Ciclo di gioco`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Are the 62 inferred relationships involving `Kit.cyl()` (e.g. with `makeScene()` and `B.entranceDetail()`) actually correct?**
   _`Kit.cyl()` has 62 INFERRED edges - model-reasoned connections that need verification._
-- **Should `Registry.food` be split into smaller, more focused modules?**
-  _Cohesion score 0.10030165912518854 - nodes in this community are weakly interconnected._
-- **Why does `Sakura Ramen & Sushi Tycoon — Game Design Document` connect `Sakura Ramen & Sushi Tycoon — Game Design Document` to `6. Clienti`, `10. Interfaccia`, `8. Progressione`, `5. Cucina`, `9. Costruzione e decorazione`, `README.md`, `4. Rifornimento: tablet, consegne, magazzino, mensole`, `2. Il mondo`, `3. Ciclo di gioco`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Should `sim/client.lua` be split into smaller, more focused modules?**
+  _Cohesion score 0.03571428571428571 - nodes in this community are weakly interconnected._
+- **Why does `12. Interfaccia e lingue` connect `Controllers/Tutorial.luau` to `Appliance.luau`, `Piano tecnico — architettura e implementazione`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._

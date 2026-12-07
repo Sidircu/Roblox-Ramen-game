@@ -455,6 +455,8 @@ return {
 	["msg.quest_bonus"] = "All quests done! +{n} 🌸",
 	["msg.quest_done"] = "🎯 Quest done: {name}",
 	["msg.rack_hint"] = "Bring a box here to put it back.",
+	["msg.rare_gold"] = "✨ A golden bowl of {dish}! It pays +{n}%",
+	["msg.rare_rainbow"] = "🌈 A RAINBOW bowl of {dish}! It pays +{n}%",
 	["msg.reno_bought"] = "🪚 Renovation done: {name}!",
 	["msg.rescue_kit"] = "🎁 The supplier saw you were out of money and ingredients: a free kit is on its way!",
 	["msg.restock_needed"] = "{name} is finished: put a box of it on the shelves (📦 Supplier).",

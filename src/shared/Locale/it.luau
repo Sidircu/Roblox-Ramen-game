@@ -455,6 +455,8 @@ return {
 	["msg.quest_bonus"] = "Tutte le missioni completate! +{n} 🌸",
 	["msg.quest_done"] = "🎯 Missione completata: {name}",
 	["msg.rack_hint"] = "Porta qui una scatola per rimetterla a posto.",
+	["msg.rare_gold"] = "✨ Una ciotola d'oro di {dish}! Vale +{n}%",
+	["msg.rare_rainbow"] = "🌈 Una ciotola ARCOBALENO di {dish}! Vale +{n}%",
 	["msg.reno_bought"] = "🪚 Ristrutturazione completata: {name}!",
 	["msg.rescue_kit"] = "🎁 Il fornitore ha visto che eri senza soldi e senza ingredienti: ti regala un kit, sta arrivando!",
 	["msg.restock_needed"] = "È finito {name}: metti una scatola sugli scaffali (📦 Fornitore).",

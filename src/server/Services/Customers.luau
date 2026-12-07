@@ -3,6 +3,7 @@
 -- themselves, wait (patience), pay when served, eat, review, leave.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
+local Rarity = require(Shared.Logic.Rarity)
 local Customers = require(Shared.Config.Customers)
 local Recipes = require(Shared.Config.Recipes)
 local Expansions = require(Shared.Config.Expansions)
@@ -297,6 +298,11 @@ local function pay(c, recipe)
 	local owner = plot.owner
 	local amb = Core.S.Placement.ambienceOf(plot)
 	local price = Core.S.Progression.priceOf(d, recipe)
+	-- golden and rainbow bowls pay more (the tip follows the price)
+	local rare = Rarity.of(GameConfig.RareBowls, c.rarity)
+	if rare then
+		price = math.floor(price * rare.pay + 0.5)
+	end
 	local tip = Formulas.tip(price, {
 		fresh = c.fresh,
 		freshBonus = GameConfig.FreshTipBonus,
@@ -693,6 +699,7 @@ function Service.serve(c, dish, actor)
 	end
 	c.fresh = dish.fresh == true
 	c.perfect = dish.perfect == true
+	c.rarity = dish.rarity
 	c.servedBy = actor
 	local plot = c.plot
 	local d = pdata(plot)
@@ -700,7 +707,7 @@ function Service.serve(c, dish, actor)
 		return
 	end
 	local served = d.mastery[dish.recipe] or 0
-	local m = Registry.food("dish", dish.recipe, Formulas.masteryLevel(served) >= #Formulas.MasteryThresholds)
+	local m = Registry.food("dish", dish.recipe, dish.rarity or (Formulas.masteryLevel(served) >= #Formulas.MasteryThresholds))
 	m:PivotTo(CFrame.new(c.seat.dish + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, math.rad(rng:NextInteger(0, 359)), 0))
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -717,7 +724,9 @@ function Service.serve(c, dish, actor)
 	L.served += 1
 	L.bestDish[recipe.id] = (L.bestDish[recipe.id] or 0) + 1
 	Core.S.Progression.addMastery(plot, recipe.id)
-	Core.S.Progression.addXp(owner, recipe.xp)
+	-- a rare bowl is worth more experience too
+	local rare = Rarity.of(GameConfig.RareBowls, c.rarity)
+	Core.S.Progression.addXp(owner, math.floor(recipe.xp * (rare and rare.xp or 1) + 0.5))
 	Core.S.Meta.event(owner, "serve", 1, { recipe = recipe.id })
 	if recipe.cat == "sushi" then
 		Core.S.Meta.event(owner, "serve_sushi", 1)
@@ -735,7 +744,7 @@ function Service.serve(c, dish, actor)
 			local root = actor.Character:FindFirstChild("HumanoidRootPart")
 			from = root and (root.Position + Vector3.new(0, 1, 0)) or nil
 		end
-		Core.S.Net.fx("served", { pos = c.npc.root.Position + Vector3.new(0, 3.5, 0), from = from, to = c.seat and c.seat.dish or nil, recipe = recipe.id, plot = c.plot.id })
+		Core.S.Net.fx("served", { pos = c.npc.root.Position + Vector3.new(0, 3.5, 0), from = from, to = c.seat and c.seat.dish or nil, recipe = recipe.id, rarity = c.rarity, plot = c.plot.id })
 	end
 end
 

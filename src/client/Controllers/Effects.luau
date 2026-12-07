@@ -409,10 +409,11 @@ end
 
 -- a light copy of the dish (no lights, labels or sounds), built once per recipe
 local bowlCache = {}
-local function bowlCopy(recipeId)
-	local m = bowlCache[recipeId]
+local function bowlCopy(recipeId, rarity)
+	local key = recipeId .. "|" .. (rarity or "")
+	local m = bowlCache[key]
 	if m == nil then
-		local ok, built = pcall(Registry.food, "dish", recipeId, false)
+		local ok, built = pcall(Registry.food, "dish", recipeId, rarity or false)
 		if ok and built then
 			for _, d in ipairs(built:GetDescendants()) do
 				if d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Sound") then
@@ -429,7 +430,7 @@ local function bowlCopy(recipeId)
 		else
 			m = false
 		end
-		bowlCache[recipeId] = m
+		bowlCache[key] = m
 	end
 	return m and m:Clone() or nil
 end
@@ -458,7 +459,7 @@ local function served(data)
 		delight()
 		return
 	end
-	local copy = bowlCopy(data.recipe)
+	local copy = bowlCopy(data.recipe, data.rarity)
 	if not copy then
 		delight()
 		return
@@ -541,6 +542,20 @@ function Effects.Init()
 			burst(data.pos, "sparkle", 14)
 			if Audio then
 				Audio.play("bell", data.pos)
+			end
+			-- a rare bowl: a shower of gold (or of every colour) and a chime
+			if data.rarity and near(data.pos, 120) then
+				local colors = data.rarity == "rainbow" and { "#FF4D4D", "#FF9F1C", "#FFD23F", "#3DDC84", "#3AB0FF", "#9B5DE5" } or { "#FFD23F", "#FFF4C2", "#FFB800" }
+				for _, col in ipairs(colors) do
+					burst(data.pos, "sparkle", 12, col)
+				end
+				popup(data.pos + Vector3.new(0, 1, 0), data.rarity == "rainbow" and "🌈" or "✨", nil, 3)
+				if Audio then
+					Audio.play("sparkle")
+					task.delay(0.2, function()
+						Audio.play("combo", nil, { pitch = data.rarity == "rainbow" and 1.5 or 1.3 })
+					end)
+				end
 			end
 		elseif kind == "ready" and data.pos then
 			popup(data.pos + Vector3.new(0, 3, 0), "✅", Color.hex("#6DDC5A"), 1.5)

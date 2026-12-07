@@ -115,7 +115,8 @@ local function itemCard(item, order, opts)
 		price = Format.yen(item.price, L)
 	end
 	Kit.label(price, { Parent = card, Position = UDim2.fromOffset(4, 74), Size = UDim2.new(1, -8, 0, 18), TextSize = 14, FontFace = T.title, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = T.wood })
-	local info = locked and why or ((item.amb or 0) > 0 and ("✨ " .. item.amb) or (item.fn and item.fn.comfort and ("🪑 " .. item.fn.comfort) or ""))
+	-- what it gives: ambience points (and the tip bonus of the lucky cats), or comfort for seats
+	local info = locked and why or ((item.amb or 0) > 0 and ("✨ " .. item.amb .. (item.tipBonus and ("  💰+" .. math.floor(item.tipBonus * 100 + 0.5) .. "%") or "")) or (item.fn and item.fn.comfort and ("🪑 " .. item.fn.comfort) or ""))
 	Kit.label(info or "", { Parent = card, Position = UDim2.fromOffset(4, 94), Size = UDim2.new(1, -8, 0, 18), TextSize = 11, TextColor3 = T.muted, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd })
 	card.MouseButton1Click:Connect(function()
 		if locked then

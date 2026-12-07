@@ -19,4 +19,6 @@ RELAUNCH = [
     ("ui.level_great", "Great!", "Fantastico!"),
     ("ui.unlock_recipes", "New recipes: {names}", "Nuove ricette: {names}"),
     ("ui.unlock_staff", "New helper: {name}", "Nuovo aiutante: {name}"),
+    ("msg.rare_gold", "✨ A golden bowl of {dish}! It pays +{n}%", "✨ Una ciotola d'oro di {dish}! Vale +{n}%"),
+    ("msg.rare_rainbow", "🌈 A RAINBOW bowl of {dish}! It pays +{n}%", "🌈 Una ciotola ARCOBALENO di {dish}! Vale +{n}%"),
 ]

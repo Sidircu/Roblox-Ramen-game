@@ -34,6 +34,7 @@ local Quests = require(Shared.Config.Quests)
 local Ads = require(Shared.Config.Ads)
 local GameConfig = require(Shared.Config.GameConfig)
 local UiTheme = require(Shared.Config.UiTheme)
+local Ambience = require(Shared.Logic.Ambience)
 local Kit = require(script.Parent.Parent.Kit)
 local Core = require(script.Parent.Parent.Parent.Core)
 
@@ -712,7 +713,24 @@ function HUD.refreshHands()
 end
 
 local lastDay = nil
+local building = false
+
+-- ✨ points / next tier · tier name · tips and patience it gives (decorations raise it)
+local function ambienceText()
+	local points = math.floor(Core.C.Data.plotAttr("Ambience") or 0)
+	local idx, tier = Ambience.tier(points)
+	local nextTier = Ambience.Tiers[idx + 2]
+	local text = "✨ " .. t("ui.ambience") .. " " .. points .. (nextTier and (" / " .. nextTier.min) or "") .. "  ·  " .. t("amb.tier" .. idx)
+	if tier and tier.tip > 0 then
+		text ..= "  ·  💰+" .. math.floor(tier.tip * 100 + 0.5) .. "%  ⏳+" .. math.floor(tier.patience * 100 + 0.5) .. "%"
+	end
+	return text
+end
+
 local function clockText(state, hours)
+	if building then
+		return ambienceText()
+	end
 	local closed = Core.C.Data.plotAttr("Open") == false
 	local text = (state.night and "🌙 " or "🕒 ") .. Format.clock(hours) .. "  ·  " .. t("ui.day_n", { n = state.day or 1 })
 	if refs.placeText and refs.placeText ~= "" then
@@ -882,7 +900,10 @@ function HUD.setBuilding(on)
 	refs.corner.Visible = not on
 	refs.tickets.Visible = not on
 	refs.dishes.Visible = false
-	refs.day.Visible = not on
+	-- while decorating, the pill under the money shows the ambience and what it gives
+	refs.day.Visible = true
+	building = on
+	HUD.day()
 	if on then
 		refs.hands.Visible = false
 		refs.goal.Visible = false
