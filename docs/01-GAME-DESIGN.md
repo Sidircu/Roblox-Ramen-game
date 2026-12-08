@@ -323,6 +323,7 @@ Il locale cresce per **zone**. Ogni espansione aggiunge una zona: muri, paviment
 | 9 | Terrazza sul tetto | vista sulla città, fuochi d'artificio negli eventi |
 | 10 | Insegna gigante sul tetto | +clienti |
 | 11 | Facciata deluxe | aspetto esterno di lusso |
+| 12 | Food truck | un furgoncino color menta parcheggiato davanti alla Sala Ovest (sportello aperto con bancone e ciotole, tendone a strisce, lanterne, vapore dal camino, il nome del ristorante sul tetto): mentre il locale è aperto vende da solo un piatto del menu ogni 15 secondi a metà prezzo |
 
 #### Ristrutturazioni
 Nella stessa schermata, scheda **Ristrutturazioni**: lavori estetici che trasformano il locale base in quello tradizionale e dettagliato. Non cambiano la pianta; danno **atmosfera** (e alcuni un po' di popolarità), quindi più clienti e mance. Si comprano una volta sola e cambiano subito l'aspetto di tutto il locale, oggetti già piazzati compresi.
@@ -352,21 +353,23 @@ Il personale sono NPC che lavorano da soli. Si assumono, si pagano a giornata e 
 |---|---|
 | Cameriere | prende gli ordini, serve i piatti pronti, raccoglie le stoviglie |
 | Lavapiatti | lava le stoviglie al lavello |
+| Cassiere | svuota il barattolo delle mance nel portafoglio (quando ha almeno ¥100, o dopo un minuto) e sparecchia i tavoli |
 | Magazziniere | porta le scatole dal magazzino alle mensole; con l'upgrade riordina da solo ciò che sta finendo |
 | Cuoco sushi | prepara gli ordini di sushi su una propria postazione |
 | Cuoco ramen | prepara gli ordini di ramen e tiene pieni i pentoloni |
 | Cuoco di linea | contorni, fritti, piastra |
 | Manager | riordino automatico, bonus a tutto il personale |
 
-Il personale diventa più veloce con l'addestramento. Il primo aiutante arriva presto: il **lavapiatti al livello 4** (¥2.000), il **cameriere al 5**, il magazziniere al 7, i cuochi dal livello 9.
+Il personale diventa più veloce con l'addestramento. Il primo aiutante arriva presto: il **lavapiatti al livello 4** (¥2.000), il **cameriere al 5**, il **cassiere al 6** (¥4.500), il magazziniere al 7, i cuochi dal livello 9.
 
 ### 8.5 bis Cartelli "in vendita"
 Come nei tycoon, dove si può costruire la prossima stanza al piano terra c'è un **cartello di legno** con lanterna: nome della stanza e prezzo (✅ se hai i soldi), oppure 🔒 e il livello che serve. Si usa come una postazione (E o tocco): un'azione e la stanza si costruisce (il server controlla livello, stanze precedenti e prezzo). Comprata la stanza, il cartello sparisce e compaiono quelli delle stanze che ora si possono costruire.
 
 ### 8.7 Guadagni offline
-**Tutti** guadagnano qualcosa anche quando non giocano: la prima ora al **5%** della media oraria (calcolata sugli ultimi giorni di servizio). La **Cassaforte** allunga il tempo e alza la percentuale: 2 ore al 10%, 4 al 15%, 8 al 20%, 12 al 25%, 24 ore al 30%. Al rientro una schermata mostra quanto hai guadagnato, con un solo pulsante per ritirarlo.
+**Tutti** guadagnano qualcosa anche quando non giocano: la prima ora al **5%** della media oraria (calcolata sugli ultimi giorni di servizio). La **Cassaforte** allunga il tempo e alza la percentuale: 2 ore al 10%, 4 al 15%, 8 al 20%, 12 al 25%, 24 ore al 30%. Al rientro, appena sparisce la schermata di caricamento, la finestra **«Bentornato!»** mostra da quanto mancavi e quanto ha guadagnato il ristorante (cifra grande in oro); un solo pulsante la ritira e le monete volano dal pulsante al portafoglio.
 
 ### 8.8 Obiettivi, missioni e collezioni
+- **Catena di missioni** sempre visibile **in basso al centro**: una missione alla volta, in ordine (55 in tutto, dalla prima ora fino al franchise): servi 5 piatti, lava 5 ciotole, compra la licenza del sashimi, metti un mobile, arriva al livello 3, costruisci la Sala Est, assumi il lavapiatti, servi un ordine urgente, servi un ospite VIP, compra il food truck… La barra mostra il numero della missione, il testo, l'avanzamento e il premio; quando è completa diventa dorata e un clic la ritira (yen che crescono con il livello della missione, ogni 5 missioni anche 🌸). Le missioni che contano qualcosa (piatti, mance, lavaggi) partono da zero quando iniziano; quelle sullo stato del locale (livello, licenze, stanze, personale, tavoli, ambiente) si controllano da sole. Il franchise riparte dalla prima missione nella nuova città; un salvataggio di prima parte dalla prima missione del suo livello. L'elenco completo è in Obiettivi → Missioni.
 - **Missioni giornaliere** (3 al giorno): "Servi 20 ramen", "Servi 10 piatti a clienti ancora sereni", "Guadagna ¥5.000 di mance".
 - **Obiettivi permanenti** (traguardi): con ricompense in gettoni e titoli.
 - **Ricettario**: collezione di tutti i piatti con il livello di maestria.
@@ -377,7 +380,7 @@ Come nei tycoon, dove si può costruire la prossima stanza al piano terra c'è u
 - **Codici**: nell'app 🎟️ Codici del telefono si scrive un codice (annunciato sui social o nel gruppo) per ricevere un premio; ogni codice vale una volta per giocatore.
 - **Combo di servizio**: servire piatti a meno di 30 secondi l'uno dall'altro fa salire la combo (scritta grande "🔥 COMBO x3!" e suono che sale): ogni passo dà +5% di mancia a quel cliente, fino a +50%.
 - **Classifica nella lista giocatori** (leaderstats): ¥ e livello ⭐ di ognuno.
-- **Bacheche delle classifiche** (番付) sul marciapiede di fronte a ogni ristorante, rivolte verso la porta: tre pannelli con i primi 10 di tutti i server per **piatti serviti**, **yen guadagnati** e **Mi piace**; la tua riga è dorata se ci sei e in fondo c'è sempre il tuo numero. I testi sono nella lingua di chi guarda; i numeri si aggiornano ogni 2 minuti. Le stesse classifiche sono in Obiettivi → Classifiche. Gli yen comprati con i Robux **non contano** nella classifica.
+- **Bacheche delle classifiche** (番付) sul marciapiede di fronte a ogni ristorante, rivolte verso la porta: quattro pannelli con i primi 10 di tutti i server per **yen guadagnati**, **stelle franchise** (le rinascite), **piatti serviti** e **Mi piace**; la tua riga è dorata se ci sei e in fondo c'è sempre il tuo numero. I testi sono nella lingua di chi guarda; i numeri si aggiornano ogni 2 minuti. Le stesse classifiche sono in Obiettivi → Classifiche. Gli yen comprati con i Robux **non contano** nella classifica.
 - **Obiettivo del giorno** sempre visibile sotto la barra del giorno (la prima missione non ancora ritirata, es. «🎯 Servi 8 ramen · 3/8»); quando è completo diventa dorato e un clic lo ritira.
 - **Barattolo delle mance** sul bancone: le mance si accumulano dentro (le monete salgono); un clic le ritira con una pioggia di monete, a fine giornata si ritirano da sole.
 - **❤️ Mi piace**: chi visita il ristorante di un amico può mettergli Mi piace (una volta al giorno); il numero si vede in alto a destra e c'è la classifica dei ristoranti più amati.
@@ -388,6 +391,12 @@ La prima volta è disponibile dopo poche ore di gioco: **livello 11, valutazione
 - Si azzerano: livello, yen, licenze, espansioni, miglioramenti, personale (e la media degli incassi usata per i guadagni offline, che riparte dalle giornate nella nuova città).
 - Si conservano: **tutte le decorazioni** (vanno nell'inventario), gettoni, ricettario, obiettivi e l'**insegna del ristorante** (§9.6).
 - Guadagni una **Stella Franchise**: +25% yen e +10% XP permanenti, e decorazioni esclusive della città.
+
+### 8.9 bis Eventi a tempo
+Mentre il locale è aperto, ogni tanto succede qualcosa che paga il **doppio**:
+- **Ordine urgente ⚡** (dal livello 3, circa ogni 2,5–4,5 minuti): l'ultimo ordine arrivato diventa urgente, passa in testa alla barra degli ordini con un'etichetta rossa e il conto alla rovescia, e sulla testa del cliente lampeggia «⚡ Urgente ×2 · 42s». Servito entro 60 secondi paga ×2 (e conta per la missione); se il tempo scade torna un ordine normale.
+- **Ospite VIP 👑** (dal livello 5, circa ogni 4–7 minuti): entra un cliente con la corona d'oro; non serve un tavolo VIP, il suo ordine ha l'etichetta dorata «👑 VIP ×2» e paga il doppio.
+Ogni ristorante ha i suoi tempi; un avviso e un suono annunciano l'evento, e servire in tempo dà «⚡×2» o «👑×2» in oro sopra il piatto.
 
 ### 8.10 Eventi stagionali
 Struttura pronta per eventi a tempo, con decorazioni limitate e clienti speciali:

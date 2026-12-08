@@ -57,23 +57,20 @@ local function popup(pos, text, color, rise)
 end
 
 -- coins fly from a point in the world to the wallet at the top of the screen, which then bounces
-local function coinsToWallet(pos, amount)
+-- coins flying from a point of the screen (GUI pixels, below the top bar) into the wallet
+local function flyCoins(from, amount, most)
 	local root = Core.C.UI and Core.C.UI.root()
 	local hud = Core.C.UI and Core.C.UI.screens.HUD
-	local cam = workspace.CurrentCamera
-	if not root or not hud or not hud.walletPoint or not cam then
+	if not root or not hud or not hud.walletPoint then
 		return
 	end
-	local screen, onScreen = cam:WorldToViewportPoint(pos)
 	local target = hud.walletPoint()
-	if not onScreen or not target then
+	if not target then
 		return
 	end
-	local inset = game:GetService("GuiService"):GetGuiInset()
-	local from = Vector2.new(screen.X, screen.Y - inset.Y)
 	local scale = root:FindFirstChildOfClass("UIScale")
 	local k = scale and scale.Scale or 1
-	local n = math.clamp(math.floor((amount or 0) / 15) + 3, 3, 8)
+	local n = math.clamp(math.floor((amount or 0) / 15) + 3, 3, most or 8)
 	for i = 1, n do
 		task.delay((i - 1) * 0.05, function()
 			local coin = Instance.new("TextLabel")
@@ -101,6 +98,27 @@ local function coinsToWallet(pos, amount)
 			end)
 		end)
 	end
+end
+
+local function coinsToWallet(pos, amount)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local screen, onScreen = cam:WorldToViewportPoint(pos)
+	if not onScreen then
+		return
+	end
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	flyCoins(Vector2.new(screen.X, screen.Y - inset.Y), amount)
+end
+
+-- a shower of coins from a button or a window into the wallet (claiming money in a window)
+function Effects.coinsFrom(gui, amount)
+	if not gui or not gui.Parent then
+		return
+	end
+	flyCoins(gui.AbsolutePosition + gui.AbsoluteSize / 2, amount, 14)
 end
 
 local function burst(pos, preset, count, color)
@@ -452,6 +470,14 @@ local function served(data)
 		burst(data.pos, "sparkle", 10, "#FF5DA2")
 		if Core.C.Audio then
 			Core.C.Audio.play("ding")
+		end
+		-- an urgent order in time or a VIP guest (timed events): the bonus in big gold letters
+		if data.event and data.pay then
+			popup(data.pos + Vector3.new(0, 1.6, 0), (data.event == "urgent" and "⚡" or "👑") .. "×" .. tostring(data.pay), Color.hex("#FFD23B"), 3)
+			burst(data.pos, "sparkle", 18, "#FFD23B")
+			if Core.C.Audio then
+				Core.C.Audio.play("combo", nil, { pitch = 1.25 })
+			end
 		end
 	end
 	local to = data.to and (data.to + Vector3.new(0, 0.5, 0)) or nil

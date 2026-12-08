@@ -437,15 +437,19 @@ function Tutorial.Start()
 		index = 1
 	end
 	skipButton.Text = t("ui.skip")
-	if index > 0 and index <= #STEPS and Data.role() == "owner" then
-		-- the first card waits until the loading screen is gone and your restaurant is built
-		starting = true
+	-- the first card and the welcome-back window wait until the loading screen is gone and your
+	-- restaurant is built
+	local function waitLoading()
 		local pg = player:WaitForChild("PlayerGui")
 		local waited = 0
 		while waited < TutorialCfg.StartWait and (pg:FindFirstChild("Loading") or not Data.plotAttr("Ready")) do
 			task.wait(0.25)
 			waited += 0.25
 		end
+	end
+	if index > 0 and index <= #STEPS and Data.role() == "owner" then
+		starting = true
+		waitLoading()
 		starting = false
 		show()
 	else
@@ -453,6 +457,9 @@ function Tutorial.Start()
 	end
 	-- offline earnings popup, then today's gift (after the offline one is closed)
 	if meta and (meta.offlinePending or 0) > 0 then
+		if index == -1 then
+			waitLoading()
+		end
 		Core.C.UI.open("Offline")
 	end
 	if index == -1 then

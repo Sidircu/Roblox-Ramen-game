@@ -655,3 +655,60 @@ test("rare bowls roll rarest first and pay more", function()
   expect(total < 0.15, "rare bowls stay rare, " .. total)
   expect(Rarity.of(list, "gold") ~= nil and Rarity.of(list, nil) == nil and Rarity.of(list, "nope") == nil, "lookup by id")
 end)
+
+test("mission chain: valid, in level order, feasible and fully translated", function()
+  local Missions = require(Shared.Config.Missions)
+  local MissionLogic = require(Shared.Logic.Missions)
+  local en = require(Shared.Locale.en)
+  local it = require(Shared.Locale.it)
+  local cfgs = { Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg }
+  local seen, lastLv = {}, 0
+  local slots, hires = StaffCfg.BaseSlots, 0
+  for i, m in ipairs(Missions.list) do
+    expect(not seen[m.id], "duplicate mission " .. m.id)
+    seen[m.id] = true
+    expect(m.lv >= lastLv, m.id .. " is out of level order")
+    lastLv = m.lv
+    expect((m.kind ~= nil) ~= (m.stat ~= nil), m.id .. " needs a kind or a stat")
+    if m.stat == "license" then expect(Licenses.byId[m.of], m.id .. ": unknown licence") end
+    if m.stat == "zone" then
+      expect(Expansions.byId[m.of], m.id .. ": unknown room")
+      slots = slots + (StaffCfg.SlotsByZone[m.of] or 0)
+    end
+    if m.stat == "hire" then
+      expect(StaffCfg.byId[m.of], m.id .. ": unknown staff role")
+      hires = hires + 1
+      -- the rooms of the earlier missions give the free place this helper needs
+      expect(hires <= slots, m.id .. ": no free staff place (" .. hires .. " helpers, " .. slots .. " places)")
+    end
+    local need = MissionLogic.needLevel(m, cfgs)
+    expect(need == nil or need <= m.lv, m.id .. " is meant for level " .. m.lv .. " but needs " .. tostring(need))
+    local key = MissionLogic.text(m, nil)
+    expect(en[key] and it[key], "missing text " .. key)
+    local yen = MissionLogic.reward(m, i, Missions)
+    expect(yen > 0, m.id .. " gives nothing")
+  end
+  -- rewards grow with the level, every fifth mission gives Sakura tokens
+  local y1 = MissionLogic.reward({ lv = 1 }, 1, Missions)
+  local y10, s10 = MissionLogic.reward({ lv = 10 }, 10, Missions)
+  expect(y1 == 40 and y10 > y1 * 20 and s10 == Missions.Sakura, "rewards " .. y1 .. " / " .. y10)
+  -- old saves start at the first mission of their level; saved ids survive a reordered list
+  expect(MissionLogic.startIndex(Missions.list, 1) == 1, "level 1 starts at the first mission")
+  local i11 = MissionLogic.startIndex(Missions.list, 11)
+  expect(Missions.list[i11].lv >= 11 and Missions.list[i11 - 1].lv < 11, "level 11 start")
+  expect(MissionLogic.startIndex(Missions.list, 99) == #Missions.list + 1, "past the end")
+  expect(MissionLogic.find(Missions.list, { id = Missions.list[5].id, i = 2 }) == 5, "found by id")
+  expect(MissionLogic.find(Missions.list, { id = "gone", i = 3 }) == 3, "falls back to the index")
+  -- progress: counted events, live state, franchise requirements
+  local serve = Missions.byId.m_serve_5
+  local p, target, done = MissionLogic.progress(serve, {}, 7)
+  expect(p == 5 and target == 5 and done, "counted mission caps at its target")
+  local w = { level = 4, licenses = { lic_base = true }, zones = { zone_base = true, zone_east = true }, roles = { staff_waiter = 1 }, items = { table = 1 }, ready = { have = 3, need = 5 } }
+  expect(select(3, MissionLogic.progress(Missions.byId.m_zone_east, w)), "room owned")
+  expect(not select(3, MissionLogic.progress(Missions.byId.m_lic_sashimi, w)), "licence missing")
+  expect(select(3, MissionLogic.progress(Missions.byId.m_hire_waiter, w)), "waiter hired")
+  expect(MissionLogic.value(Missions.byId.m_tables_2, w) == 1, "one table")
+  local fp, ft = MissionLogic.progress(Missions.byId.m_franchise_ready, w)
+  expect(fp == 3 and ft == 5, "franchise requirements 3/5")
+  expect(MissionLogic.text(Missions.byId.m_vip_1, nil) == "mission.vip_one", "one VIP reads in the singular")
+end)

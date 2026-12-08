@@ -85,6 +85,8 @@ local function open(player)
 	end
 	Core.S.Data.changed(player, "meta")
 	Core.S.Meta.event(player, "franchise", 1)
+	-- the mission chain starts again with the new city
+	Core.S.Meta.restartChain(player)
 end
 
 function Service.Init()

@@ -1,11 +1,17 @@
 --!nonstrict
--- Goals (green, the objective bar at the bottom of the HUD): daily quests, achievements, login
--- calendar and leaderboards. The franchise has a window of its own (Screens/Franchise).
+-- Goals (green, the objective bar at the bottom of the HUD): the mission chain (the current
+-- mission and the next ones), daily quests, achievements, login calendar and leaderboards. The
+-- franchise has a window of its own (Screens/Franchise).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
 local Locale = require(Shared.Locale)
 local Format = require(Shared.Util.Format)
 local Quests = require(Shared.Config.Quests)
+local Missions = require(Shared.Config.Missions)
+local MissionLogic = require(Shared.Logic.Missions)
+local Licenses = require(Shared.Config.Licenses)
+local Expansions = require(Shared.Config.Expansions)
+local StaffCfg = require(Shared.Config.Staff)
 local Achievements = require(Shared.Config.Achievements)
 local DailyRewards = require(Shared.Config.DailyRewards)
 local Kit = require(script.Parent.Parent.Kit)
@@ -15,7 +21,8 @@ local Core = require(script.Parent.Parent.Parent.Core)
 local t = Locale.t
 local T = Kit.Theme
 local ACCENT = "green"
-local tab = "quests"
+local tab = "missions"
+local MISSION_CFGS = { Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg }
 local board = nil
 local boardTime = 0
 
@@ -49,18 +56,72 @@ screen = Base.make("Goals", "ui.goals", UDim2.fromScale(0.68, 0.78), function(co
 	local me = Core.C.Data.me or {}
 	local L = Locale.get()
 	local phone = Kit.profile == "phone"
-	local w = phone and 150 or 170
+	local w = phone and 118 or 150
 	Kit.tabs(content, {
-		{ id = "quests", label = "🎯 " .. t("ui.tab_quests"), width = w },
-		{ id = "achievements", label = "🏆 " .. t("ui.tab_achievements"), width = w },
-		{ id = "daily", label = "📅 " .. t("ui.tab_daily"), width = w },
-		{ id = "leaderboard", label = "🥇 " .. t("ui.tab_leaderboard"), width = w },
+		{ id = "missions", label = "📜 " .. t("ui.tab_missions"), width = w, textSize = phone and 14 or 16 },
+		{ id = "quests", label = "🎯 " .. t("ui.tab_quests"), width = w, textSize = phone and 14 or 16 },
+		{ id = "achievements", label = "🏆 " .. t("ui.tab_achievements"), width = w, textSize = phone and 14 or 16 },
+		{ id = "daily", label = "📅 " .. t("ui.tab_daily"), width = w, textSize = phone and 14 or 16 },
+		{ id = "leaderboard", label = "🥇 " .. t("ui.tab_leaderboard"), width = w, textSize = phone and 14 or 16 },
 	}, function(id)
 		tab = id
 		screen.refresh()
 	end, tab, 46, ACCENT)
 	local scroll = Kit.scroll({ Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), Parent = content })
-	if tab == "quests" then
+	if tab == "missions" then
+		-- the chain: the current mission with its progress and reward, then the next few
+		local chain = me.meta and me.meta.chain or {}
+		local first = MissionLogic.find(Missions.list, chain)
+		local level = me.level or 1
+		if first > #Missions.list then
+			Kit.label("🎉 " .. t("ui.missions_all_done"), { Parent = scroll, Size = UDim2.new(1, 0, 0, 60), TextSize = 20, FontFace = T.title, TextColor3 = T.navy, TextXAlignment = Enum.TextXAlignment.Center })
+		else
+			Kit.label(t("ui.mission_n", { n = first, total = #Missions.list }) .. "  ·  " .. t("ui.missions_hint"), { Parent = scroll, Size = UDim2.new(1, -8, 0, 30), TextSize = 15, TextColor3 = T.muted, LayoutOrder = 0 })
+		end
+		for k = first, math.min(#Missions.list, first + Missions.Preview) do
+			local m = Missions.list[k]
+			local current = k == first
+			local target = current and (chain.t or MissionLogic.target(m, nil)) or MissionLogic.target(m, nil)
+			local progress = current and math.min(chain.p or 0, target) or 0
+			local key, params = MissionLogic.text(m, nil)
+			params.n = target
+			local yen, sakura = MissionLogic.reward(m, k, Missions)
+			local need = MissionLogic.needLevel(m, MISSION_CFGS)
+			local sub = "🎁 ¥" .. Format.number(yen, L) .. (sakura > 0 and ("  🌸" .. sakura) or "")
+			if need and level < need then
+				sub ..= "  ·  🔒 " .. t("ui.level_n", { n = need })
+			end
+			if current and target > 1 then
+				sub ..= "  ·  " .. Format.number(progress, L) .. " / " .. Format.number(target, L)
+			end
+			local card, right = Kit.row(current and "🎯" or "📜", t(key, params), sub, current and 84 or 64, current and ACCENT or "navy")
+			card.Parent = scroll
+			card.LayoutOrder = k
+			if current then
+				Kit.bar(progress / math.max(1, target), T.green, { Parent = card, Position = UDim2.new(0, 70, 1, -16), Size = UDim2.new(1, -260, 0, 8) })
+				local help = MissionLogic.help(m)
+				if progress >= target then
+					Kit.button("🎁 " .. t("ui.claim"), { parent = right, size = UDim2.fromOffset(130, 40), style = "reward", onClick = function()
+						NetDef.event("ClaimMission"):FireServer()
+					end })
+				elseif help and not (need and level < need) then
+					Kit.button("👉 " .. t("ui.mission_go"), { parent = right, size = UDim2.fromOffset(130, 40), style = "blue", onClick = function()
+						Core.C.UI.close("Goals")
+						if help == "build" then
+							if Core.C.Build and not Core.C.Build.active then
+								Core.C.Build.toggle()
+							end
+						else
+							Core.C.UI.open(help[1], help[2])
+						end
+					end })
+				end
+			else
+				-- the next missions, a little faded
+				card.BackgroundTransparency = 0.35
+			end
+		end
+	elseif tab == "quests" then
 		for i, q in ipairs(me.meta and me.meta.quests or {}) do
 			local cfg = Quests.byId[q.id]
 			local card, right = Kit.row("🎯", t("quest." .. q.id, { n = q.target }), math.floor(q.progress) .. " / " .. q.target, 76, ACCENT)
@@ -128,7 +189,7 @@ screen = Base.make("Goals", "ui.goals", UDim2.fromScale(0.68, 0.78), function(co
 				end
 			end)
 		end
-		for _, stat in ipairs({ "likes", "dishes", "earned" }) do
+		for _, stat in ipairs({ "earned", "franchise", "dishes", "likes" }) do
 			Kit.title(t("lb." .. stat), { Parent = scroll, Size = UDim2.new(1, 0, 0, 30) })
 			for _, entry in ipairs(board and board[stat] or {}) do
 				local row = Kit.card({ Size = UDim2.new(1, -8, 0, 34), Parent = scroll })

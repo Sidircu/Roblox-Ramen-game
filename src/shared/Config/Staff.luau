@@ -3,6 +3,8 @@
 local list = {
 	{ id = "staff_waiter", icon = "🧑‍🍳", lv = 5, hire = 3500, salary = 300, tasks = { "order", "serve", "collect", "wash" }, shirt = "#2E3A5C" },
 	{ id = "staff_dishwasher", icon = "🧽", lv = 4, hire = 2000, salary = 250, tasks = { "wash", "collect" }, shirt = "#4A7A8C" },
+	-- the cashier empties the tip jar on the counter (GameConfig.Cashier) and clears tables between
+	{ id = "staff_cashier", icon = "💴", lv = 6, hire = 4500, salary = 350, tasks = { "tips", "collect" }, shirt = "#B3262E" },
 	{ id = "staff_stocker", icon = "📦", lv = 7, hire = 6000, salary = 400, tasks = { "restock", "appliance" }, shirt = "#7A5A2E" },
 	{ id = "staff_sushi_chef", icon = "🍣", lv = 9, hire = 15000, salary = 900, tasks = { "cook" }, stations = { "sushi" }, shirt = "#F4F1EA" },
 	{ id = "staff_ramen_chef", icon = "🍜", lv = 10, hire = 18000, salary = 1000, tasks = { "cook", "appliance" }, stations = { "ramen" }, shirt = "#F4F1EA" },

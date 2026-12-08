@@ -1,5 +1,7 @@
 --!nonstrict
--- Global leaderboards (dishes served, yen earned, likes from visitors) with a small cache.
+-- Global leaderboards (yen earned, franchise stars, dishes served, likes from visitors) with a
+-- small cache. OrderedDataStores keyed by UserId; every player's score is submitted now and then
+-- and when they leave.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 
@@ -14,7 +16,16 @@ local stores = {}
 local cache = { t = 0, data = nil }
 local names = {}
 
-local BOARDS = { dishes = "LB_Dishes_v1", earned = "LB_Earned_v1", likes = "LB_Likes_v1" }
+local BOARDS = { dishes = "LB_Dishes_v1", earned = "LB_Earned_v1", likes = "LB_Likes_v1", franchise = "LB_Franchise_v1" }
+
+-- the score of a player on a board
+local function valueOf(d, stat)
+	if stat == "franchise" then
+		return math.floor(d.franchise and d.franchise.stars or 0)
+	end
+	return math.floor(d.stats[stat] or 0)
+end
+Leaderboard.valueOf = valueOf
 
 local function nameOf(userId)
 	if names[userId] then
@@ -33,10 +44,13 @@ local function submit(player)
 		return
 	end
 	for stat, store in pairs(stores) do
-		local value = math.floor(d.stats[stat] or 0)
-		pcall(function()
-			store:SetAsync(tostring(player.UserId), value)
-		end)
+		local value = valueOf(d, stat)
+		-- (scores only grow: a zero would just fill the bottom of the board)
+		if value > 0 then
+			pcall(function()
+				store:SetAsync(tostring(player.UserId), value)
+			end)
+		end
 	end
 end
 

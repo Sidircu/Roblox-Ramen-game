@@ -57,6 +57,8 @@ Sim.check("rooms, licences, staff and upgrades start again", d.zones.zone_east =
 Sim.check("the furniture goes to the inventory", (d.inventory.table_2 or 0) == tables + 2 and #d.placed == #StarterLayout.items, placedBefore .. " placed before")
 Sim.check("dishes and achievements are kept", d.stats.dishes == 2500)
 Sim.check("the earnings while away start again in the new city", #d.stats.dayHistory == 0 and d.stats.lastDayEarned == 0)
+Sim.check("the mission chain starts again in the new city", d.meta.chain.i == 1 and d.meta.chain.n == 0, tostring(d.meta.chain.i))
+Sim.check("the franchise score is the stars", S.Leaderboard.valueOf(d, "franchise") == 1 and S.Leaderboard.valueOf(d, "dishes") == 2500)
 Sim.check("the walking speed goes back to normal with the shoes", p:GetAttribute("WalkSpeed") == GameConfig.WalkSpeed, tostring(p:GetAttribute("WalkSpeed")))
 Sim.check("the rating starts again", #d.reviews.recent == 0)
 

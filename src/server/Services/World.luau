@@ -168,10 +168,12 @@ function World.rebuild(plot, data)
 	plot.openSign = result.openSign
 	plot.shopSign = result.shopSign
 	-- a "for sale" sign on every ground-floor room that can be built next (its rooms before it
-	-- are owned); the sign goes when the room is bought (the shell is built again)
+	-- are owned) and on the spot of the food truck; the sign goes when it is bought (the shell is
+	-- built again)
 	for _, e in ipairs(Expansions.list) do
 		local z1 = e.zones and e.zones[1]
-		if not e.reno and e.id ~= "zone_base" and z1 and (z1.floor or 0) == 0 and not data.zones[e.id] then
+		local onGround = (z1 ~= nil and (z1.floor or 0) == 0) or e.spot ~= nil
+		if not e.reno and e.id ~= "zone_base" and onGround and not data.zones[e.id] then
 			local ready = true
 			for _, req in ipairs(e.requires or {}) do
 				if not data.zones[req] then
@@ -249,12 +251,21 @@ function World.paintSign(plot)
 	old:Destroy()
 	holder:Destroy()
 	plot.shopSign = m
-	-- the giant sign on the roof shows the name too
+	-- the giant sign on the roof and the food truck's roof sign show the name too
+	local sign = d.sign
+	local named = sign and sign.shown and sign.shown ~= ""
 	local giant = f.shell:FindFirstChild("GiantName", true)
 	if giant then
-		local sign = d.sign
-		local named = sign and sign.shown and sign.shown ~= ""
 		giant.Text = named and sign.shown or "ラーメン 寿司"
+	end
+	local truck = f.shell:FindFirstChild("FoodTruck")
+	local roofSign = truck and truck:FindFirstChild("RoofSign", true)
+	if roofSign then
+		for _, label in ipairs(roofSign:GetDescendants()) do
+			if label:IsA("TextLabel") then
+				label.Text = named and sign.shown or Registry.Street.TruckSign
+			end
+		end
 	end
 end
 

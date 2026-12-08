@@ -25,6 +25,7 @@ Net.Events = {
 	"FireStaff",
 	"SetMenu", -- (recipeId, on, priceMult)
 	"ClaimQuest",
+	"ClaimMission", -- the mission of the chain at the bottom of the screen (Config/Missions)
 	"ClaimAchievement",
 	"ClaimDaily",
 	"ClaimOffline",

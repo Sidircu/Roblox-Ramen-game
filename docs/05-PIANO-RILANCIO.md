@@ -224,4 +224,12 @@ Ogni fase si chiude solo quando l'ho provata in Studio e mi va bene.
   - Già presenti dal lavoro precedente: noren, lanterne colorate che oscillano, maneki-neko che muove la zampa (+1% di mance ciascuno, fino a tre; quello d'oro +3%), bambù, insegna luminosa e insegna personalizzabile, ciotole con ingredienti visibili e vapore, clienti con fumetto (icona del piatto e barra di pazienza), catalogo di decorazioni con punti ambiente (più clienti, pazienza e mance), strada esterna con palazzi, ciliegi, distributori luminosi e treno serale.
   - Nuovo: **ciotole rare** dorate (5%, ×1,5 il prezzo, ×2 l'esperienza) e arcobaleno (1%, ×3 e ×3) con brillantini, bagliore, annuncio e stelline; la ciotola stessa diventa d'oro o a strisce colorate, in mano, sul tavolo e in volo (`GameConfig.RareBowls`, `Logic/Rarity`, scenario `rare`).
   - Nuovo: mentre decori, la pillola in alto mostra ambiente, prossimo traguardo, livello e bonus; le schede del catalogo mostrano punti ambiente e bonus mance.
-- **Fasi 5–7**: in corso.
+- **Fase 5 – Progressione**: fatta, da provare in Studio.
+  - Già presenti dal lavoro precedente: catena di ricette (licenze dal ramen shoyu ai piatti regionali), personale automatico migliorabile, espansioni (tavoli, terrazza, secondo piano…), rinascita (franchise: +25% yen e +10% XP per stella), guadagni offline, classifiche.
+  - Nuovo: **catena di missioni** sempre visibile in basso (55 missioni in ordine con premio, una alla volta; `Config/Missions`, `Logic/Missions`, `Services/Meta`); dati alla versione 14, con la migrazione che fa partire i salvataggi vecchi dalla prima missione del loro livello.
+  - Nuovo: **cassiere** (livello 6) che svuota il barattolo delle mance e sparecchia.
+  - Nuovo: **food truck** (livello 14, ¥60.000) parcheggiato davanti alla Sala Ovest, che vende da solo un piatto ogni 15 s a metà prezzo (`Services/FoodTruck`).
+  - Nuovo: **eventi a tempo** che pagano ×2: ordini urgenti con conto alla rovescia (dal livello 3) e ospiti VIP con la corona (dal livello 5) (`Services/TimedEvents`).
+  - Nuovo: classifica delle **stelle franchise** (rinascite) accanto a yen, piatti e Mi piace, sulle bacheche della strada (ora a quattro pannelli) e in Obiettivi.
+  - Finestra «Bentornato!» rifatta: si apre dopo il caricamento, cifra grande in oro, monete che volano nel portafoglio.
+- **Fasi 6–7**: in corso.

@@ -87,6 +87,29 @@ return {
 	-- the bonus grows, at most once every NotifyEvery seconds for the same bonus
 	Coop = { BonusPerHelper = 0.10, MaxBonus = 0.30, NotifyEvery = 60 },
 
+	-- how often the missions about the restaurant (Config/Missions stat ones) are checked, seconds
+	MissionCheckEvery = 1.5,
+
+	-- the food truck (Config/Expansions zone_foodtruck): while the restaurant is open and its owner
+	-- is in the game, it sells one dish of the menu (at random) every Every seconds for PriceMult
+	-- of the dish's price; the money is a sale (the income multipliers apply)
+	FoodTruck = { Every = 15, PriceMult = 0.5 },
+
+	-- Timed events of a restaurant (Services/TimedEvents), each on its own random timer (Every =
+	-- seconds between two, from..to) while the restaurant is open, its owner is in the game and
+	-- has reached MinLevel:
+	--   Urgent: the newest order on the bar turns urgent; served within Seconds it pays Pay times
+	--           its price (the tip follows), after that it is a normal order again
+	--   Vip:    a VIP guest (Config/Customers cust_guest, a crown on their head) walks in; every
+	--           dish they eat pays Pay times its price
+	-- When nothing can happen (no order waiting, no seat or queue place) it tries again Retry
+	-- seconds later.
+	TimedEvents = {
+		Urgent = { MinLevel = 3, Every = { 150, 270 }, Seconds = 60, Pay = 2 },
+		Vip = { MinLevel = 5, Every = { 240, 420 }, Pay = 2, Type = "cust_guest" },
+		Retry = 20,
+	},
+
 	-- Global leaderboards (Services/Leaderboard, the ranking boards in the street and Goals):
 	-- the server reads them at most every CacheSeconds and writes the players' numbers every
 	-- SubmitEvery seconds and when they leave
@@ -143,6 +166,9 @@ return {
 	NoodleTiming = { From = 0.5, To = 0.8, TipBonus = 0.2 },
 	DishInset = 0.85, -- studs from the edge of a counter / table to where a customer's dish goes
 	TipJarFull = 600, -- yen that fill the tip jar to the top (only the look: it never overflows)
+	-- the cashier (Config/Staff) walks to the jar when it holds MinTips yen, or anything after
+	-- MaxWait seconds
+	Cashier = { MinTips = 100, MaxWait = 60 },
 	RescueCooldown = 600, -- free kit when broke and out of ingredients, at most every 10 minutes
 	BigBoxMultiplier = 3,
 	-- A box fills at most this many shelf slots: a base slot holds 1/BoxShelfSlots of a box

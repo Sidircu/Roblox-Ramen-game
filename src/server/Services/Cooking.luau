@@ -655,7 +655,7 @@ end
 local function ticketList(plot)
 	local list = {}
 	for _, t in ipairs(Cooking.ticketsOf(plot)) do
-		table.insert(list, { id = t.id, recipe = t.recipe, created = t.created, customer = t.customer, claimed = t.claimed ~= nil })
+		table.insert(list, { id = t.id, recipe = t.recipe, created = t.created, customer = t.customer, claimed = t.claimed ~= nil, event = t.event, ends = t.ends })
 	end
 	return list
 end
@@ -683,6 +683,25 @@ function Cooking.removeTicket(plot, id)
 			table.remove(tickets, i)
 			broadcast(plot)
 			relayoutIdleBoards(plot)
+			return t
+		end
+	end
+	return nil
+end
+
+-- a timed event on an order (Services/TimedEvents): "urgent" (until `ends`, server time), "vip" or
+-- nil; an urgent order moves to the front of the bar, so it is the next one cooked
+function Cooking.markTicket(plot, id, event, ends, toFront)
+	local tickets = Cooking.ticketsOf(plot)
+	for i, t in ipairs(tickets) do
+		if t.id == id then
+			t.event = event
+			t.ends = event and ends or nil
+			if toFront and i > 1 then
+				table.remove(tickets, i)
+				table.insert(tickets, 1, t)
+			end
+			broadcast(plot)
 			return t
 		end
 	end

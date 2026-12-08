@@ -324,6 +324,11 @@ function Scene.shell(shell, geo, data)
 	end
 	-- Fixed interactables: supplier tablet and menu board
 	local S = Registry.Street
+	-- the food truck parked on the sidewalk, with the restaurant's name on its roof sign
+	local truckCfg = Expansions.byId.zone_foodtruck
+	if truckCfg and data.zones.zone_foodtruck then
+		S.foodTruck(shell, truckCfg.spot.x, -0.4, truckCfg.spot.z, 0, data.sign and data.sign.shown)
+	end
 	local tabletCfg = Expansions.Supplier
 	local tablet = S.supplierTablet(shell, tabletCfg.x, tabletCfg.y, tabletCfg.z, 0)
 	tablet:SetAttribute("Uid", "fixed_supplier")
@@ -379,11 +384,17 @@ end
 -- by every client in its own language (Controllers/WorldUI); using the sign buys the room
 -- (Controllers/Interaction -> BuyExpansion, checked by the server).
 function Scene.forSale(shell, e, plotId)
-	local rect = e.zones[1].rect
-	local x, z = (rect[1] + rect[3]) / 2, (rect[2] + rect[4]) / 2
-	-- an outdoor area in front of the door (the terrace): the sign stands at its side, not in the way
-	if e.zones[1].outdoor and rect[3] - rect[1] > 30 then
-		x = rect[1] + 6
+	local x, z
+	if e.spot then
+		-- something parked outside (the food truck): the sign stands where it will be
+		x, z = e.spot.x, e.spot.z
+	else
+		local rect = e.zones[1].rect
+		x, z = (rect[1] + rect[3]) / 2, (rect[2] + rect[4]) / 2
+		-- an outdoor area in front of the door (the terrace): the sign stands at its side, not in the way
+		if e.zones[1].outdoor and rect[3] - rect[1] > 30 then
+			x = rect[1] + 6
+		end
 	end
 	local M = P.M
 	local m = Kit.model("ForSale_" .. e.id)
@@ -508,7 +519,7 @@ function Scene.street(street, cityId, lots, reachOverride)
 	-- bicycles parked on the far sidewalk
 	for _, bx in ipairs({ -44, -42.8, -41.6, 34, 35.2, 118, 119.2, -150 }) do
 		local color = ({ P.white, P.navy, P.lacquer, P.matcha, P.sakura_dark })[r:NextInteger(1, 5)]
-		if not nearBoard(bx, 15) then
+		if not nearBoard(bx, 20) then
 			S.bicycle(street, bx, farFront + 2.2, 90, color)
 		end
 	end
@@ -563,7 +574,7 @@ function Scene.street(street, cityId, lots, reachOverride)
 	for lx = -reach + 10, reach - 10, 36 do
 		if math.abs(lx + 26) > 8 then
 			S.lamp(street, lx, curb + 1, -1, 1.5)
-			if not nearBoard(lx + 18, 15) then
+			if not nearBoard(lx + 18, 20) then
 				S.lamp(street, lx + 18, roadFar - 1, 1, 1.5)
 			end
 		end
@@ -581,7 +592,7 @@ function Scene.street(street, cityId, lots, reachOverride)
 	end
 	for tx = -reach + 40, reach - 40, 70 do
 		S.planterTree(street, tx, curb + 3, (math.floor(tx / 70) % 2 == 0) and P.sakura or P.leaf_light, 1.5)
-		if not nearBoard(tx + 35, 17) then
+		if not nearBoard(tx + 35, 22) then
 			S.planterTree(street, tx + 35, roadFar - 5, P.sakura, 1.5)
 		end
 	end

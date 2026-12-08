@@ -237,6 +237,11 @@ function Npc.release(npc)
 	npc.model:SetAttribute("Uid", nil)
 	npc.model:SetAttribute("State", nil)
 	npc.model:SetAttribute("Patience", 1)
+	npc.model:SetAttribute("Event", nil)
+	npc.model:SetAttribute("EventEnd", nil)
+	if npc.model:FindFirstChild("Crown") then
+		Registry.People.crown(npc.model, false)
+	end
 	Registry.People.setMood(npc.model, "calm")
 	active = math.max(0, active - 1)
 	if #pool < 16 and not npc.isStaff then
@@ -343,6 +348,13 @@ function Npc.stand(npc)
 		if npc.play then
 			npc.play("idle")
 		end
+	end
+end
+
+-- puts on (or takes off) the crown of a VIP guest (Customers, the timed events)
+function Npc.crown(npc, on)
+	if npc and npc.model then
+		Registry.People.crown(npc.model, on)
 	end
 end
 

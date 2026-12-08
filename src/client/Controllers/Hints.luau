@@ -211,7 +211,17 @@ function Hints.Start()
 		local busy = (tut and tut.active and tut.active()) or Data.role() ~= "owner"
 		if current then
 			local tip = current.tip
-			aim(tip)
+			if busy or Core.C.UI.current ~= nil then
+				-- a window opened over the tip: it waits, hidden, until the window is closed
+				if card.Visible then
+					card.Visible = false
+					pointer:hide()
+				end
+				current.since += 0.5
+			else
+				card.Visible = true
+				aim(tip)
+			end
 			if tip.done() or os.clock() - current.since > TutorialCfg.HintSeconds then
 				close()
 			end

@@ -197,6 +197,33 @@ local function doCollect(a)
 	return true
 end
 
+-- the cashier empties the tip jar: when it holds enough, or anything after a while
+local function doTips(a)
+	local d = Core.S.Plots.data(a.plot)
+	local tips = d and d.tipJar or 0
+	local cfg = GameConfig.Cashier
+	if tips <= 0 then
+		a.tipsSince = nil
+		return false
+	end
+	a.tipsSince = a.tipsSince or os.clock()
+	if tips < cfg.MinTips and os.clock() - a.tipsSince < cfg.MaxWait then
+		return false
+	end
+	local jar = nearestOf(a.plot, "tipjar", a.npc.root.Position)
+	if not jar or not Tasks.claim(jar, a) then
+		return false
+	end
+	walk(a, Tasks.frontOf(jar))
+	task.wait(0.5 / speed(a))
+	if a.alive then
+		Core.S.Economy.collectTips(a.plot.owner, a.plot)
+	end
+	Tasks.release(jar, a)
+	a.tipsSince = nil
+	return true
+end
+
 local function doWash(a)
 	local Appliance = Core.S.Appliance
 	if Appliance.sinkPile(a.plot) <= 0 or #Core.S.Entities.ofKind("dishwasher", a.plot) > 0 then
@@ -339,12 +366,14 @@ local JOBS = {
 	wash = doWash,
 	restock = doRestock,
 	cook = doCook,
+	tips = doTips,
 }
 
 local function think(a)
 	local priorities = {
 		staff_waiter = { "serve", "order", "collect", "wash" },
 		staff_dishwasher = { "wash", "collect" },
+		staff_cashier = { "tips", "collect" },
 		staff_stocker = { "appliance", "restock" },
 		staff_sushi_chef = { "cook", "appliance_rice" },
 		staff_ramen_chef = { "cook", "appliance_pot" },

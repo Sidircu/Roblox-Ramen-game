@@ -5,7 +5,7 @@ local Services = script.Parent.Services
 
 local ORDER = {
 	"Net", "Data", "Analytics", "Plots", "Economy", "Progression", "World", "Avatar", "Entities", "Placement", "Hands",
-	"Supply", "Appliance", "Seating", "Cooking", "Npc", "Customers", "Tasks", "Staff", "Day",
+	"Supply", "Appliance", "Seating", "Cooking", "Npc", "Customers", "Tasks", "Staff", "Day", "FoodTruck", "TimedEvents",
 	"Meta", "Rewards", "Franchise", "Monetization", "Leaderboard", "Interaction", "Signs", "SelfTest", "Dev",
 }
 

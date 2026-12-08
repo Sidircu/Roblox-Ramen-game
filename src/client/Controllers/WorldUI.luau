@@ -19,7 +19,7 @@ local t = Locale.t
 local boards = {} -- [Instance] = { gui, title, sub, bar, fill }
 
 local RANGE = 45
-local TYPE_ICON = { cust_critic = "🧐", cust_influencer = "📱", cust_vip = "💎", cust_celebrity = "⭐" }
+local TYPE_ICON = { cust_critic = "🧐", cust_influencer = "📱", cust_vip = "💎", cust_celebrity = "⭐", cust_guest = "👑" }
 
 -- a dark outline around the letters: the words read on any background without a box
 local function outline(label, thickness)
@@ -204,6 +204,19 @@ local function updateEntity(model, b)
 		else
 			b.gui.Enabled = false
 		end
+		-- timed events (Services/TimedEvents): an urgent order counts down in red and gold, a VIP
+		-- guest says they pay double
+		local event = model:GetAttribute("Event")
+		local subColor = Color.hex("#FFE7B8")
+		if event == "urgent" and (state == "order" or state == "waiting") then
+			local left = math.max(0, math.ceil((model:GetAttribute("EventEnd") or now) - now))
+			b.sub.Text = t("ui.event_urgent", { x = GameConfig.TimedEvents.Urgent.Pay, n = left })
+			subColor = (math.floor(now * 2) % 2 == 0) and Color.hex("#FF6B6B") or Color.hex("#FFD23B")
+		elseif event == "vip" and (state == "order" or state == "waiting" or state == "queue") then
+			b.sub.Text = t("ui.event_vip", { x = GameConfig.TimedEvents.Vip.Pay })
+			subColor = Color.hex("#FFD23B")
+		end
+		b.sub.TextColor3 = subColor
 		setBar(b, model:GetAttribute("Patience") or 1, state == "order" or state == "waiting")
 		-- a gentle pulse while the order waits to be taken: the words turn gold and white
 		b.title.TextColor3 = (state == "order" and math.floor(now * 2) % 2 == 0) and Color.hex("#FFD23B") or Color.hex("#FFFFFF")
@@ -319,7 +332,7 @@ end
 -- Ranking boards in the street (Models/Builders/Street rankingBoard): the top ten of every
 -- leaderboard (Services/Leaderboard) in your language, your row in gold when you are in it and
 -- your own number at the bottom
-local RANK_ICON = { dishes = "🍜 ", earned = "💴 ", likes = "" }
+local RANK_ICON = { dishes = "🍜 ", earned = "💴 ", likes = "", franchise = "" }
 local MEDAL = { "🥇", "🥈", "🥉" }
 local rankData = nil
 local BOLD = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
@@ -395,13 +408,17 @@ local function paintRankings()
 	local Format = require(Shared.Util.Format)
 	local L = Locale.get()
 	local stats = Core.C.Data.m("stats") or {}
+	local franchise = Core.C.Data.m("franchise") or {}
 	for _, board in ipairs(CollectionService:GetTagged("RankingBoard")) do
 		for _, panel in ipairs(board:GetChildren()) do
 			local stat = panel:IsA("BasePart") and panel.Name:match("^Panel_(%w+)$")
 			if stat then
 				local gui = rankingGui(panel)
 				local function value(n)
-					return stat == "earned" and Format.yen(n, L) or Format.number(n, L)
+					if stat == "earned" then
+						return Format.yen(n, L)
+					end
+					return Format.number(n, L)
 				end
 				gui.Title.Text = (RANK_ICON[stat] or "") .. t("lb." .. stat)
 				local entries = rankData and rankData[stat] or {}
@@ -417,7 +434,8 @@ local function paintRankings()
 					end
 				end
 				gui.You.Who.Text = t("ui.lb_you")
-				gui.You.Value.Text = value(math.floor(stats[stat] or 0))
+				local mine = stat == "franchise" and (franchise.stars or 0) or (stats[stat] or 0)
+				gui.You.Value.Text = value(math.floor(mine))
 			end
 		end
 	end

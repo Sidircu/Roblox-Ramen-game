@@ -64,6 +64,11 @@ local list = {
 	{ id = "zone_storage2", lv = 5, cost = 6000, requires = { "zone_base" }, zones = { { id = "storage2", rect = { 60, 24, 84, 56 }, floor = 0, area = "storage", room = "storage", floorStyle = "floor_concrete" } } },
 	{ id = "zone_west", lv = 8, cost = 12000, requires = { "zone_east" }, zones = { { id = "west_dining", rect = { -100, 0, -68, 56 }, floor = 0, area = "dining", room = "main" } } },
 	{ id = "zone_terrace", lv = 12, cost = 50000, requires = { "zone_base" }, zones = { { id = "terrace", rect = { -36, -10, 36, 0 }, floor = 0, area = "outdoor", outdoor = true, gaps = { { axis = "z", at = -10, from = -4, to = 4 } } } } },
+	-- a kitchen car parked on the sidewalk in front of the west hall (spot = the middle of the
+	-- truck, its serving hatch towards the street): it sells dishes of the menu by itself while the
+	-- restaurant is open (Services/FoodTruck, GameConfig.FoodTruck). Until it is bought a "for sale"
+	-- sign stands on the spot. The customers' paths from the street to the door pass well clear of it.
+	{ id = "zone_foodtruck", lv = 14, cost = 60000, requires = { "zone_west" }, cosmetic = true, popularity = 0.05, spot = { x = -84, z = -4.2 } },
 	{
 		id = "zone_garden", lv = 15, cost = 75000, requires = { "zone_base" },
 		zones = { { id = "garden", rect = { -36, 46, 12, 82 }, floor = 0, area = "garden", outdoor = true } },

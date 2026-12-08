@@ -24,7 +24,7 @@ return {
 	SourceFlush = 120,
 	-- what kind of transaction each yen source and sink is (Enum.AnalyticsEconomyTransactionType)
 	SourceType = {
-		sale = "Gameplay", tip = "Gameplay", helper = "Gameplay", level = "Gameplay", quest = "Gameplay",
+		sale = "Gameplay", tip = "Gameplay", truck = "Gameplay", helper = "Gameplay", level = "Gameplay", quest = "Gameplay", mission = "Gameplay",
 		gift = "TimedReward", daily = "TimedReward", offline = "TimedReward", tutorial = "Onboarding",
 		product = "IAP", refund = "Shop", code = "TimedReward",
 	},

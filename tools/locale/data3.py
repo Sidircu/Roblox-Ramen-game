@@ -22,7 +22,7 @@ UI = [
 ("ui.make_helper","Make helper","Rendi aiutante"),("ui.mastery","Mastery {level}","Maestria {level}"),("ui.menu","Menu","Menu"),("ui.move","Move","Sposta"),
 ("ui.music","Music","Musica"),("ui.next","Next","Avanti"),("ui.next_day","Start a new day","Inizia un nuovo giorno"),("ui.normal_view","Normal view","Vista normale"),
 ("ui.off","Off","No"),("ui.offline","Welcome back!","Bentornato!"),
-("ui.offline_text","While you were away ({hours} h) your restaurant earned ¥{yen}.","Mentre eri via ({hours} h) il ristorante ha guadagnato ¥{yen}."),
+("ui.offline_text","While you were away ({time}) your restaurant earned","Mentre eri via ({time}) il ristorante ha guadagnato"),
 ("ui.on","On","Sì"),("ui.open_restaurant","Open restaurant","Apri il ristorante"),("ui.order","Order","Ordina"),("ui.owned","Owned","Acquistato"),
 ("ui.pot","Broth pot","Pentolone"),("ui.quests_reward","Each quest: ¥{yen} + 🌸{sakura}. All three: +🌸{bonus}.","Ogni missione: ¥{yen} + 🌸{sakura}. Tutte e tre: +🌸{bonus}."),
 ("ui.queue","Waiting for a seat","In attesa di un posto"),("ui.r_best","Best seller","Piatto più venduto"),("ui.r_build","Purchases","Acquisti"),
@@ -37,8 +37,8 @@ UI = [
 ("ui.stand_in_zone","Stand inside a room to change its floor and walls.","Mettiti dentro una stanza per cambiarne pavimento e pareti."),("ui.store","Store","Metti via"),
 ("ui.supplier","Supplier","Fornitore"),("ui.supplier_info","Immediate delivery: the truck arrives in a few seconds · boxes: {boxes}","Consegna immediata: il furgone arriva in pochi secondi · scatole: {boxes}"),
 ("ui.surfaces","Floors & walls","Pavimenti e pareti"),("ui.tab_achievements","Achievements","Traguardi"),("ui.tab_book","Recipe book","Ricettario"),
-("ui.tab_daily","Daily","Giornaliero"),("ui.tab_franchise","Franchise","Franchise"),("ui.tab_leaderboard","Leaderboard","Classifiche"),
-("ui.tab_menu","Menu","Menu"),("ui.tab_quests","Quests","Missioni"),("ui.top_view","Top view","Vista dall'alto"),("ui.total","Total","Totale"),
+("ui.tab_daily","Calendar","Calendario"),("ui.tab_franchise","Franchise","Franchise"),("ui.tab_leaderboard","Leaderboard","Classifiche"),
+("ui.tab_menu","Menu","Menu"),("ui.tab_quests","Today","Di oggi"),("ui.top_view","Top view","Vista dall'alto"),("ui.total","Total","Totale"),
 ("ui.upgrades","Upgrades","Miglioramenti"),("ui.waiting","Waiting…","In attesa…"),("ui.wants_order","Ready to order!","Pronto a ordinare!"),("ui.washing","Washing","Lavaggio"),
 ]
 MSG = [

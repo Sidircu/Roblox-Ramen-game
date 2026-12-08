@@ -18,6 +18,8 @@ local ShelfGrid = require(Shared.Logic.ShelfGrid)
 local Geometry = require(Shared.Logic.Geometry)
 local PlacementLogic = require(Shared.Logic.Placement)
 local Windows = require(Shared.Logic.Windows)
+local Missions = require(Shared.Config.Missions)
+local MissionLogic = require(Shared.Logic.Missions)
 local TableUtil = require(Shared.Util.TableUtil)
 local Uid = require(Shared.Util.Uid)
 local Signal = require(Shared.Util.Signal)
@@ -28,7 +30,7 @@ local Data = {}
 Data.Loaded = Signal.new() -- (player, data)
 Data.Changed = Signal.new() -- (player, key)
 
-local VERSION = 13
+local VERSION = 14
 local profiles = {} -- [player] = { data, loaded, saving, released }
 local releasing = {} -- [userId] = true while the final save of a player who left is running
 local activeSaves = 0
@@ -71,7 +73,7 @@ function Data.newProfile()
 		tipJar = 0,
 		ads = {},
 		boosts = {},
-		meta = { quests = {}, questDay = 0, achievements = {}, daily = { streak = 0, last = 0 }, lastSeen = 0, tutorial = 0, tutorialGifts = {}, hints = {}, offlinePending = 0, codes = {}, onboarding = true, funnel = {} },
+		meta = { quests = {}, questDay = 0, achievements = {}, daily = { streak = 0, last = 0 }, lastSeen = 0, tutorial = 0, tutorialGifts = {}, hints = {}, offlinePending = 0, codes = {}, onboarding = true, funnel = {}, chain = { i = 1, id = Missions.list[1].id, n = 0, p = 0 } },
 		franchise = { stars = 0, city = "tokyo" },
 		-- the sign over the door (Config/Signs, Services/Signs): name typed, name shown after the
 		-- Roblox filter, style and colours
@@ -307,6 +309,15 @@ local function migrate(d)
 			d.meta.windowsMoved = moved
 		end
 		d.v = 13
+	end
+	if d.v < 14 then
+		-- v14: the mission chain at the bottom of the screen (Config/Missions); a restaurant that
+		-- is already going starts at the first mission meant for its level
+		d.meta = d.meta or {}
+		local i = MissionLogic.startIndex(Missions.list, d.level or 1)
+		local m = Missions.list[i]
+		d.meta.chain = { i = i, id = m and m.id or nil, n = 0, p = 0 }
+		d.v = 14
 	end
 	TableUtil.reconcile(d, Data.newProfile())
 	d.v = VERSION

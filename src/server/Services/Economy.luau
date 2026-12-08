@@ -8,7 +8,7 @@ local Core = require(script.Parent.Parent.Core)
 
 local Economy = {}
 
-local INCOME = { sale = true, tip = true, offline = true }
+local INCOME = { sale = true, tip = true, offline = true, truck = true }
 
 local function newLedger()
 	return { sales = 0, tips = 0, supplies = 0, salaries = 0, build = 0, other = 0, customers = 0, served = 0, walkouts = 0, stars = 0, reviews = 0, bestDish = {} }
@@ -72,7 +72,7 @@ function Economy.add(player, amount, reason, opts)
 	end
 	if own then
 		local L = Economy.ledgerOf(own)
-		if reason == "sale" then
+		if reason == "sale" or reason == "truck" then
 			L.sales += value
 		elseif reason == "tip" then
 			L.tips += value

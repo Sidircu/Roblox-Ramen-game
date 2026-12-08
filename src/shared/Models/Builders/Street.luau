@@ -379,6 +379,134 @@ function S.truck()
 	return m
 end
 
+-- The food truck of the expansion zone_foodtruck (Config/Expansions): a mint kei kitchen car with a
+-- cream kitchen box. Its serving hatch on the -Z side (the street) is propped open under a striped
+-- awning, with a noren, two swaying lanterns, a counter with bowls and a chalkboard beside it; a
+-- steaming chimney and a roof sign with the restaurant's name (ラーメン without one). The Hatch
+-- attachment is where the coins of its sales pop (Services/FoodTruck). x, y, z: the middle of the
+-- truck on the ground; the cab is towards -X.
+local TRUCK_NOREN = { "ラ", "ー", "メ", "ン" }
+S.TruckSign = "ラーメン" -- the roof sign of a restaurant without a name (World.paintSign too)
+function S.foodTruck(parent, x, y, z, yaw, name)
+	local m = Kit.model("FoodTruck")
+	local mint = Color.hex("#8FD6C4")
+	local mintDark = Color.hex("#5FB8A4")
+	-- wheels with silver hubs and the chassis
+	for _, wx in ipairs({ -3.3, 3.3 }) do
+		for _, wz in ipairs({ -1.9, 1.9 }) do
+			Kit.cylH(m, 1.7, 0.62, wx, 0.85, wz, P.charcoal, M.smooth, NC(), "z")
+			Kit.cylH(m, 0.8, 0.66, wx, 0.85, wz, P.metal, M.metal, NC(), "z")
+		end
+	end
+	Kit.box(m, 10, 0.5, 4.1, 0, 1.45, 0, P.steel_dark, M.metal)
+	-- the cab: roof, windscreen, side windows, doors, lights, mirrors, grille and bumper
+	Kit.box(m, 3, 3.3, 4.3, -3.5, 3.35, 0, mint, M.smooth, { name = "Cab" })
+	Kit.box(m, 2.7, 0.3, 4.1, -3.45, 5.15, 0, mint, M.smooth)
+	Kit.box(m, 0.08, 1.5, 3.7, -5.03, 3.95, 0, P.glass, M.glass, { collide = false, transparency = 0.25 })
+	for _, s in ipairs({ -1, 1 }) do
+		Kit.box(m, 1.7, 1.3, 0.06, -3.75, 4.0, s * 2.17, P.glass, M.glass, { collide = false, transparency = 0.25 })
+		Kit.box(m, 0.05, 2.6, 0.04, -2.55, 3.1, s * 2.17, mintDark, M.smooth, NC())
+		Kit.box(m, 0.35, 0.1, 0.06, -2.9, 3.3, s * 2.19, P.metal, M.metal, NC())
+		Kit.cylH(m, 0.55, 0.1, -5.06, 2.35, s * 1.45, P.lamp, M.neon, NC())
+		Kit.box(m, 0.3, 0.45, 0.12, -4.75, 4.1, s * 2.4, P.charcoal, M.smooth, NC())
+		Kit.box(m, 0.08, 0.5, 0.4, 5.04, 2.3, s * 1.75, P.neon_red, M.neon, NC())
+	end
+	Kit.box(m, 0.06, 0.6, 1.8, -5.04, 2.35, 0, P.steel_dark, M.metal, NC())
+	Kit.box(m, 0.35, 0.45, 4.4, -5.15, 1.75, 0, P.white, M.smooth, NC())
+	-- the kitchen box: cream, a red band low down and a mint band under the white roof
+	Kit.box(m, 7, 4.8, 4.4, 1.5, 4.1, 0, P.paper, M.smooth, { name = "Kitchen" })
+	Kit.box(m, 7.04, 0.45, 4.44, 1.5, 2.35, 0, P.lacquer, M.smooth, NC())
+	Kit.box(m, 7.04, 0.3, 4.44, 1.5, 6.3, 0, mint, M.smooth, NC())
+	Kit.box(m, 7.3, 0.25, 4.7, 1.5, 6.62, 0, P.white, M.smooth)
+	-- the open hatch: a warm lit inside framed in white, a counter with two bowls of ramen, a stack
+	-- of clean bowls and a napkin box, a noren of four panels
+	local inside = Kit.box(m, 5.4, 2.2, 0.06, 1.5, 4.4, -2.22, Color.hex("#5A3E2B"), M.wood, NC())
+	Kit.light(inside, "Surface", P.lamp_warm, 10, 1.2, { face = Enum.NormalId.Front, angle = 120 })
+	Kit.attach(inside, "Hatch", CFrame.new(0, 0.4, -1.4))
+	for _, fy in ipairs({ 3.3, 5.5 }) do
+		Kit.box(m, 5.64, 0.12, 0.1, 1.5, fy, -2.24, P.white, M.smooth, NC())
+	end
+	for _, fx in ipairs({ -1.26, 4.26 }) do
+		Kit.box(m, 0.12, 2.3, 0.1, fx, 4.4, -2.24, P.white, M.smooth, NC())
+	end
+	Kit.box(m, 5.6, 0.16, 0.95, 1.5, 3.25, -2.68, P.wood_light, M.wood)
+	for _, bx in ipairs({ 0.3, 1.9 }) do
+		Kit.cyl(m, 0.8, 0.36, bx, 3.51, -2.75, P.porcelain, M.smooth, NC())
+		Kit.cyl(m, 0.66, 0.04, bx, 3.64, -2.75, Color.hex("#D9A55B"), M.smooth, NC())
+		Kit.ball(m, 0.24, bx - 0.15, 3.67, -2.7, Color.hex("#F2C94C"), M.smooth, NC())
+		Kit.box(m, 0.05, 0.05, 0.95, bx + 0.25, 3.74, -2.75, P.wood_dark, M.wood, { collide = false, shadow = false, rot = CFrame.Angles(0, math.rad(20), math.rad(6)) })
+	end
+	for k = 0, 2 do
+		Kit.cyl(m, 0.7, 0.2, 3.55, 3.43 + k * 0.2, -2.55, P.white, M.smooth, NC())
+	end
+	Kit.box(m, 0.5, 0.35, 0.35, -0.9, 3.5, -2.55, P.lacquer, M.smooth, NC())
+	Kit.cylH(m, 0.1, 5.6, 1.5, 5.47, -2.3, P.wood_dark, M.wood, NC())
+	for i, ch in ipairs(TRUCK_NOREN) do
+		local panel = Kit.box(m, 1.28, 0.8, 0.04, 1.5 + (i - 2.5) * 1.34, 5.05, -2.3, P.navy, M.fabric, NC())
+		Kit.text(panel, Enum.NormalId.Front, ch, { color = "#F7F5F0", font = JP_FONT, pps = 40 })
+	end
+	-- the hatch propped open: red and white stripes sloping up towards the street, a valance, two
+	-- struts and two lanterns hanging from its edge
+	local tilt, depth = math.rad(20), 2.4
+	local hingeY, hingeZ = 5.6, -2.22
+	local edgeY, edgeZ = hingeY + math.sin(tilt) * depth, hingeZ - math.cos(tilt) * depth
+	for i = 1, 6 do
+		local color = (i % 2 == 0) and P.white or P.lacquer
+		Kit.box(m, 0.95, 0.12, depth, 1.5 + (i - 3.5) * 0.95, (hingeY + edgeY) / 2, (hingeZ + edgeZ) / 2, color, M.fabric, { collide = false, rot = CFrame.Angles(tilt, 0, 0) })
+	end
+	for i = 1, 6 do
+		local color = (i % 2 == 0) and P.white or P.lacquer
+		Kit.box(m, 0.95, 0.45, 0.06, 1.5 + (i - 3.5) * 0.95, edgeY - 0.22, edgeZ, color, M.fabric, NC())
+	end
+	for _, sx in ipairs({ -1, 4 }) do
+		local a = Vector3.new(sx, 4.0, -2.25)
+		local b = Vector3.new(sx, edgeY - 0.05, edgeZ + 0.3)
+		Kit.part(m, Vector3.new(0.08, 0.08, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), P.metal, M.metal, NC())
+	end
+	for _, lx in ipairs({ -0.9, 3.9 }) do
+		local lz = edgeZ + 0.15
+		Kit.cyl(m, 0.05, 0.5, lx, edgeY - 0.7, lz, P.black, M.smooth, NC())
+		Kit.cyl(m, 0.5, 0.12, lx, edgeY - 0.9, lz, P.black, M.smooth, NC())
+		Kit.cyl(m, 0.5, 0.12, lx, edgeY - 2.0, lz, P.black, M.smooth, NC())
+		local lantern = Kit.blob(m, 0.8, 1.05, 0.8, lx, edgeY - 1.45, lz, P.lacquer, M.fabric, NC())
+		Kit.light(lantern, "Point", P.lamp_warm, 12, 1.3)
+		lantern:SetAttribute("Animate", "sway")
+		lantern.CanQuery = false
+	end
+	-- the bowl logo on the back and on the side towards the restaurant
+	local back = Kit.cylH(m, 2.3, 0.06, 5.03, 4.3, 0, mint, M.smooth, NC())
+	Kit.text(back, Enum.NormalId.Right, "🍜", { pps = 30 })
+	local side = Kit.cylH(m, 2.3, 0.06, 1.5, 4.3, 2.23, mint, M.smooth, NC(), "z")
+	Kit.text(side, Enum.NormalId.Left, "🍜", { pps = 30 })
+	-- on the roof: a chimney that steams while it cooks and the sign with the restaurant's name
+	Kit.cyl(m, 0.45, 1.5, 4.2, 7.45, 1.3, P.steel, M.metal, NC())
+	Kit.cyl(m, 0.75, 0.14, 4.2, 8.25, 1.3, P.steel_dark, M.metal, NC())
+	local puff = Kit.box(m, 0.3, 0.3, 0.3, 4.2, 8.5, 1.3, P.white, M.smooth, { collide = false, shadow = false, transparency = 1, name = "Steam" })
+	puff.CanQuery = false
+	Kit.particles(puff, "steam", { rate = 5 })
+	for _, px in ipairs({ -0.9, 3.1 }) do
+		Kit.box(m, 0.18, 0.7, 0.18, px, 7.1, -0.4, P.steel_dark, M.metal, NC())
+	end
+	local board = Kit.box(m, 5.2, 1.4, 0.3, 1.1, 8.15, -0.4, P.paper, M.wood, { collide = false, name = "RoofSign" })
+	for _, ty in ipairs({ 7.4, 8.9 }) do
+		Kit.box(m, 5.4, 0.16, 0.42, 1.1, ty, -0.4, P.lacquer, M.smooth, NC())
+	end
+	local label = (type(name) == "string" and name ~= "") and name or S.TruckSign
+	Kit.text(board, Enum.NormalId.Front, label, { color = "#B3262E", font = JP_FONT, pps = 30 })
+	Kit.text(board, Enum.NormalId.Back, label, { color = "#B3262E", font = JP_FONT, pps = 30 })
+	Kit.light(board, "Surface", P.lamp, 8, 0.8, { face = Enum.NormalId.Front })
+	-- a chalkboard on the sidewalk by the back of the truck
+	for _, s in ipairs({ -1, 1 }) do
+		Kit.box(m, 1.3, 1.9, 0.08, 6.5, 0.92, -3.2 + s * 0.3, P.wood_dark, M.wood, { collide = false, rot = CFrame.Angles(math.rad(-12 * s), 0, 0) })
+	end
+	local slate = Kit.box(m, 1.05, 1.4, 0.04, 6.5, 0.94, -3.56, P.charcoal, M.slate, { collide = false, rot = CFrame.Angles(math.rad(12), 0, 0) })
+	Kit.text(slate, Enum.NormalId.Front, "🍜 🍣\nメニュー", { color = "#F4EBDD", pps = 40 })
+	Kit.finish(m, Vector3.new(14, 9, 7))
+	m:PivotTo(CFrame.new(x, y + 4.5, z) * CFrame.Angles(0, math.rad(yaw or 0), 0))
+	m.Parent = parent
+	return m
+end
+
 function S.menuBoard(parent, x, z)
 	local m = Kit.model("MenuBoard")
 	Kit.box(m, 0.15, 4.2, 0.15, -1, 2.1, 0.6, P.wood_dark, M.wood)
@@ -405,23 +533,27 @@ function S.supplierTablet(parent, x, y, z, yaw)
 end
 
 -- Ranking board (番付) on the far sidewalk, facing the restaurants (+Z): a wooden frame under a
--- small roof with three paper panels (Panel_dishes, Panel_earned, Panel_likes); the client writes
--- the top ten of every leaderboard on them in its own language (Controllers/WorldUI)
-S.RankingStats = { "dishes", "earned", "likes" }
+-- small roof with four paper panels (Panel_earned, Panel_franchise, Panel_dishes, Panel_likes); the
+-- client writes the top ten of every leaderboard on them in its own language (Controllers/WorldUI)
+S.RankingStats = { "earned", "franchise", "dishes", "likes" }
 function S.rankingBoard(parent, x, z)
 	local m = Kit.model("RankingBoard")
-	for _, dx in ipairs({ -12.6, 12.6 }) do
+	local n = #S.RankingStats
+	local step = 8.1
+	local frameW = n * step + 0.9
+	local half = frameW / 2
+	for _, dx in ipairs({ -(half + 0.2), half + 0.2 }) do
 		Kit.box(m, 0.8, 15, 0.8, x + dx, 7.1, z, P.wood_dark, M.wood)
 	end
-	Kit.box(m, 25, 11.4, 0.4, x, 7.2, z - 0.3, P.wood_dark, M.wood)
+	Kit.box(m, frameW, 11.4, 0.4, x, 7.2, z - 0.3, P.wood_dark, M.wood)
 	for i, stat in ipairs(S.RankingStats) do
-		Kit.box(m, 7.6, 10.4, 0.2, x + (i - 2) * 8.1, 7.2, z, P.paper, M.fabric, { collide = false, name = "Panel_" .. stat })
+		Kit.box(m, 7.6, 10.4, 0.2, x + (i - (n + 1) / 2) * step, 7.2, z, P.paper, M.fabric, { collide = false, name = "Panel_" .. stat })
 	end
-	local header = Kit.box(m, 26.4, 2, 0.5, x, 13.9, z, P.lacquer, M.wood, { collide = false })
+	local header = Kit.box(m, frameW + 1.4, 2, 0.5, x, 13.9, z, P.lacquer, M.wood, { collide = false })
 	Kit.text(header, Enum.NormalId.Back, "番付", { color = "#F4EBDD", font = JP_FONT, pps = 30 })
-	Kit.box(m, 28.4, 0.4, 2.8, x, 15.1, z - 0.1, P.wood_dark, M.wood, { collide = false })
-	Kit.box(m, 28.6, 0.15, 0.3, x, 14.85, z + 1.3, P.gold, M.metal, NC())
-	for _, dx in ipairs({ -13.4, 13.4 }) do
+	Kit.box(m, frameW + 3.4, 0.4, 2.8, x, 15.1, z - 0.1, P.wood_dark, M.wood, { collide = false })
+	Kit.box(m, frameW + 3.6, 0.15, 0.3, x, 14.85, z + 1.3, P.gold, M.metal, NC())
+	for _, dx in ipairs({ -(half + 0.9), half + 0.9 }) do
 		Kit.cyl(m, 0.08, 0.8, x + dx, 14.5, z + 1, P.black, M.smooth, NC())
 		Kit.ball(m, 1.1, x + dx, 13.6, z + 1, P.lacquer, M.fabric, NC())
 	end

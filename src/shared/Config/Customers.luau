@@ -11,6 +11,9 @@ local list = {
 	{ id = "cust_critic", lv = 12, weight = 1.5, group = { 1, 1 }, patience = 80, tip = 1.6, prefer = { "mastery" }, look = "suit", reviewWeight = 5 },
 	{ id = "cust_vip", lv = 18, weight = 3, group = { 2, 4 }, patience = 150, tip = 2.5, prefer = { "expensive" }, look = "vip", vip = true, ordersEach = 3 },
 	{ id = "cust_celebrity", lv = 30, weight = 0.3, group = { 1, 1 }, patience = 90, tip = 5.0, prefer = { "expensive" }, look = "vip", celebrity = true },
+	-- the VIP guest of the timed events (GameConfig.TimedEvents.Vip): never comes by chance, needs
+	-- no VIP seat, wears a crown and pays double
+	{ id = "cust_guest", lv = 1, weight = 0, group = { 1, 1 }, patience = 120, tip = 1.5, prefer = { "expensive" }, look = "vip", guest = true },
 }
 local byId = {}
 for i, c in ipairs(list) do

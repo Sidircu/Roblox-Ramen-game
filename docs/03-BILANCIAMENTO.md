@@ -369,6 +369,7 @@ I prezzi seguono gli incassi: fino al livello 11 la cosa nuova più cara costa c
 |---|---|---|---|---|---|
 | `staff_waiter` | Cameriere | 5 | ¥3.500 | ¥300 | 1,0 |
 | `staff_dishwasher` | Lavapiatti | 4 | ¥2.000 | ¥250 | 1,0 |
+| `staff_cashier` | Cassiere | 6 | ¥4.500 | ¥350 | 1,0 (svuota il barattolo quando ha almeno ¥100 o dopo 60 s: `GameConfig.Cashier`; sparecchia) |
 | `staff_stocker` | Magazziniere | 7 | ¥6.000 | ¥400 | 1,0 |
 | `staff_sushi_chef` | Cuoco sushi | 9 | ¥15.000 | ¥900 | 0,8 (piatti/min ≈ 3) |
 | `staff_ramen_chef` | Cuoco ramen | 10 | ¥18.000 | ¥1.000 | 0,8 |
@@ -396,6 +397,7 @@ I prezzi seguono gli incassi: fino al livello 11 la cosa nuova più cara costa c
 | `sign_rooftop` | Insegna gigante | 28 | ¥180.000 | — | +0,3 popolarità |
 | `facade_deluxe` | Facciata deluxe | 30 | ¥250.000 | — | +60 ambiente |
 | `zone_rooftop` | Terrazza sul tetto | 35 | ¥360.000 | 72×46 esterno + scala ad angolo | vista, fuochi d'artificio |
+| `zone_foodtruck` | Food truck | 14 | ¥60.000 | furgone 14×7 davanti alla Sala Ovest (`spot` x −84, z −4,2; serve la Sala Ovest) | +0,05 popolarità; mentre il locale è aperto vende un piatto a caso del menu ogni 15 s al 50% del prezzo (`GameConfig.FoodTruck`: `Every` 15, `PriceMult` 0,5): è un incasso, quindi valgono moltiplicatori, giornata e guadagni offline. Al livello 14 aggiunge circa il 25–45% agli incassi |
 
 ### 8.1 Ristrutturazioni (estetiche, `reno` in `Config/Expansions.luau`)
 Il locale iniziale è spoglio. Ogni ristrutturazione si compra una volta; l'atmosfera si somma come quella delle decorazioni. Le voci con *stile* aggiungono il gruppo `Detail_<stile>` ai modelli piazzati.
@@ -490,10 +492,12 @@ Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà 
 | Sistema | Valori |
 |---|---|
 | Ricompensa di livello | `¥(50 × L²)` + 🌸5 ogni 5 livelli |
+| Catena di missioni (`Config/Missions.luau`) | 55 missioni in ordine, una alla volta; premio `¥(40 × livMissione^1,6)` arrotondato a una cifra tonda, e ogni 5ª missione anche 🌸2; le missioni a conteggio partono da zero, quelle sullo stato del locale si controllano ogni 1,5 s (`GameConfig.MissionCheckEvery`); il franchise fa ripartire la catena |
 | Missioni giornaliere | 3 al giorno; ricompensa `¥(200 × livello)` + 🌸2 ciascuna; 🌸5 bonus se completi tutte e 3 |
+| Eventi a tempo (`GameConfig.TimedEvents`) | **ordine urgente** dal livello 3, ogni 150–270 s: l'ultimo ordine in attesa diventa urgente per 60 s e paga ×2 (poi torna normale) · **ospite VIP** dal livello 5, ogni 240–420 s: un cliente `cust_guest` con la corona (pazienza 120 s, mancia ×1,5) che paga ×2 ogni piatto; se non c'è un ordine o un posto si riprova dopo 20 s; i tempi ripartono da capo se il locale è chiuso o il proprietario non c'è |
 | Accesso giornaliero | giorni 1–7: ¥500, ¥1.000, 🌸3, ¥2.500, 🌸5, ¥5.000, 🌸15 + decorazione esclusiva; gli yen × (1 + livello/10); saltare un giorno riporta al giorno 1. Il calendario si apre da solo all'ingresso (dopo i guadagni offline) o 20 s dopo la fine del tutorial (`Config/DailyRewards`: `PopupAfterTutorial` 20, `PopupWait` 120 s per aspettare che le altre finestre si chiudano) |
 | Lavoro di squadra | ogni altro giocatore che lavora nel ristorante: +10% su vendite e mance del proprietario, massimo +30%; il messaggio a chi lavora lì quando il bonus sale, al massimo ogni 60 s per lo stesso bonus (`GameConfig.Coop`) |
-| Classifiche | piatti serviti, yen guadagnati (solo vendite, mance e offline: non gli acquisti con Robux), Mi piace; primi 10 (`GameConfig.Leaderboard.Rows`), letti al massimo ogni 120 s e scritti ogni 300 s e all'uscita; mostrate sulle bacheche della strada e in Obiettivi |
+| Classifiche | yen guadagnati (solo vendite, food truck, mance e offline: non gli acquisti con Robux), stelle franchise (`LB_Franchise_v1`), piatti serviti, Mi piace; i punteggi a zero non si scrivono; primi 10 (`GameConfig.Leaderboard.Rows`), letti al massimo ogni 120 s e scritti ogni 300 s e all'uscita; mostrate sulle bacheche della strada e in Obiettivi |
 | Critico 5 ★ | 🌸3 |
 | Obiettivi | traguardi a livelli (piatti, clienti, yen, decorazioni, personale, maestrie, licenze, zone, ristrutturazioni…) con 🌸3–100 |
 | Set di decorazioni | Matsuri, Giardino zen, Samurai, Neon di Tokyo, Ciliegi: +5% mance o +0,1 popolarità ciascuno; Ramen-ya (tettoia, striscione, poster del menù, sgabello rosso, brocca): +4% mance e +0,06 popolarità |

@@ -143,6 +143,9 @@ placeOrder = function(c)
 		return false
 	end
 	c.ticket = t
+	if c.event then
+		Core.S.Cooking.markTicket(c.plot, t.id, c.event, c.eventEnd, false)
+	end
 	-- a fresh, full timer for cooking it
 	c.patience = c.patienceMax
 	setState(c, "waiting")
@@ -302,6 +305,11 @@ local function pay(c, recipe)
 	local rare = Rarity.of(GameConfig.RareBowls, c.rarity)
 	if rare then
 		price = math.floor(price * rare.pay + 0.5)
+	end
+	-- an urgent order served in time or a VIP guest pays more (Services/TimedEvents)
+	local bonus = Service.eventPay(c)
+	if bonus > 1 then
+		price = math.floor(price * bonus + 0.5)
 	end
 	local tip = Formulas.tip(price, {
 		fresh = c.fresh,
@@ -489,6 +497,10 @@ local function spawnCustomer(plot, cfg, side, seat, group)
 	Core.S.Entities.register(uid, "customer", npc.model, { customer = c, plot = plot })
 	npc.model:SetAttribute("Type", cfg.id)
 	npc.model:SetAttribute("Patience", 1)
+	if cfg.guest then
+		Service.setEvent(c, "vip")
+		Core.S.Npc.crown(npc, true)
+	end
 	local start = streetPoint(plot, side)
 	Core.S.Npc.spawn(npc, CFrame.new(start + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.rad(side > 0 and 90 or -90), 0))
 	task.spawn(function()
@@ -515,7 +527,7 @@ local function pickType(plot, d)
 		end
 	end
 	for _, cfg in ipairs(Customers.list) do
-		if d.level >= cfg.lv and (not cfg.needsTable or hasTables) and (not cfg.vip or hasVip) and (cfg.group[1] == 1 or hasTables or cfg.vip) then
+		if d.level >= cfg.lv and not cfg.guest and (not cfg.needsTable or hasTables) and (not cfg.vip or hasVip) and (cfg.group[1] == 1 or hasTables or cfg.vip) then
 			table.insert(list, cfg)
 		end
 	end
@@ -690,6 +702,31 @@ local function bumpCombo(c)
 	end
 end
 
+-- marks a customer for a timed event (Services/TimedEvents): "urgent" until endsAt (server time),
+-- "vip", or nil to clear it; the model and the order ticket show it
+function Service.setEvent(c, kind, endsAt)
+	c.event = kind
+	c.eventEnd = kind and endsAt or nil
+	if c.npc and c.npc.model then
+		c.npc.model:SetAttribute("Event", kind)
+		c.npc.model:SetAttribute("EventEnd", c.eventEnd)
+	end
+	if c.ticket then
+		Core.S.Cooking.markTicket(c.plot, c.ticket.id, kind, c.eventEnd, kind == "urgent")
+	end
+end
+
+-- how many times its price a dish for this customer pays now (1 without a timed event)
+function Service.eventPay(c)
+	local cfg = GameConfig.TimedEvents
+	if c.event == "vip" then
+		return cfg.Vip.Pay
+	elseif c.event == "urgent" and workspace:GetServerTimeNow() <= (c.eventEnd or 0) then
+		return cfg.Urgent.Pay
+	end
+	return 1
+end
+
 function Service.serve(c, dish, actor)
 	local recipe = Recipes.byId[dish.recipe]
 	bumpCombo(c)
@@ -733,9 +770,27 @@ function Service.serve(c, dish, actor)
 	elseif recipe.cat == "ramen" then
 		Core.S.Meta.event(owner, "serve_ramen", 1)
 	end
+	if rare then
+		Core.S.Meta.event(owner, "rare", 1)
+	end
+	-- timed events: an urgent order in time, a VIP guest (counted once per guest)
+	local bonus = Service.eventPay(c)
+	local event = bonus > 1 and c.event or nil
+	if event == "urgent" then
+		Core.S.Meta.event(owner, "urgent", 1)
+		Core.S.Plots.notify(plot, "msg.urgent_done", { x = bonus }, "success")
+	end
+	if (c.event == "vip" or c.cfg.vip) and not c.vipCounted then
+		c.vipCounted = true
+		Core.S.Meta.event(owner, "vip", 1)
+	end
 	Core.S.Data.changed(owner, "stats")
 	-- paid on the spot: price and tip fly to the wallet the moment the dish lands
 	pay(c, recipe)
+	if c.event == "urgent" then
+		-- the next order of this customer is a normal one
+		Service.setEvent(c, nil)
+	end
 	if c.npc and c.npc.root then
 		-- the bowl flies from whoever served it (Effects draws the arc, the hearts and the ding)
 		local from = nil
@@ -744,7 +799,7 @@ function Service.serve(c, dish, actor)
 			local root = actor.Character:FindFirstChild("HumanoidRootPart")
 			from = root and (root.Position + Vector3.new(0, 1, 0)) or nil
 		end
-		Core.S.Net.fx("served", { pos = c.npc.root.Position + Vector3.new(0, 3.5, 0), from = from, to = c.seat and c.seat.dish or nil, recipe = recipe.id, rarity = c.rarity, plot = c.plot.id })
+		Core.S.Net.fx("served", { pos = c.npc.root.Position + Vector3.new(0, 3.5, 0), from = from, to = c.seat and c.seat.dish or nil, recipe = recipe.id, rarity = c.rarity, plot = c.plot.id, event = event, pay = event and bonus or nil })
 	end
 end
 

@@ -263,7 +263,7 @@ function People.hair(character, color, style)
 end
 
 -- kind: cap | bucket | chef | hachimaki | bandana | sunhat | flatcap | fedora | school
-function People.hat(character, kind, color)
+local function hatParts(character, kind, color)
 	local head = character:FindFirstChild("Head")
 	if not head then
 		return
@@ -316,6 +316,64 @@ function People.hat(character, kind, color)
 		cyl(head, W * 1.12, H * 0.5, CFrame.new(0, H * 0.58, 0), color, M.fabric)
 		cyl(head, W * 1.14, H * 0.1, CFrame.new(0, H * 0.4, 0), P.gold, M.fabric)
 	end
+end
+
+-- the hat's parts are grouped in a "Hat" model, so a crown can hide it (People.crown)
+function People.hat(character, kind, color)
+	local before = {}
+	for _, ch in ipairs(character:GetChildren()) do
+		before[ch] = true
+	end
+	hatParts(character, kind, color)
+	local hat = character:FindFirstChild("Hat")
+	for _, ch in ipairs(character:GetChildren()) do
+		if not before[ch] and ch:IsA("BasePart") then
+			if not hat then
+				hat = Instance.new("Model")
+				hat.Name = "Hat"
+				hat.Parent = character
+			end
+			ch.Parent = hat
+		end
+	end
+end
+
+-- The crown of a VIP guest (the timed events, Services/TimedEvents): a gold band with five
+-- points tipped with balls and a red gem at the front. A hat goes invisible under it; taking the
+-- crown off (on = false, when the body goes back to the pool) shows the hat again.
+function People.crown(character, on)
+	local old = character:FindFirstChild("Crown")
+	if old then
+		old:Destroy()
+	end
+	local hat = character:FindFirstChild("Hat")
+	if hat then
+		for _, part in ipairs(hat:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.Transparency = on and 1 or 0
+			end
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	if not on or not head then
+		return nil
+	end
+	local holder = Instance.new("Model")
+	holder.Name = "Crown"
+	holder.Parent = character
+	local hs = headSize(head)
+	local W, H = hs.X, hs.Y
+	local y = H * 0.66
+	cyl(head, W * 0.9, H * 0.24, CFrame.new(0, y, 0), P.gold, M.foil, nil, holder)
+	cyl(head, W * 0.94, H * 0.06, CFrame.new(0, y - H * 0.1, 0), c("#B8862B"), M.foil, nil, holder)
+	for i = 0, 4 do
+		local a = i * math.pi * 2 / 5 - math.pi / 2
+		local x, z = math.cos(a) * W * 0.38, math.sin(a) * W * 0.38
+		add(head, Vector3.new(W * 0.16, H * 0.26, W * 0.16), CFrame.new(x, y + H * 0.2, z) * CFrame.Angles(0, -a, math.rad(45)), P.gold, M.foil, nil, holder)
+		ball(head, W * 0.11, CFrame.new(x, y + H * 0.36, z), P.gold, M.foil, nil, holder)
+	end
+	ball(head, W * 0.15, CFrame.new(0, y, -W * 0.45), c("#D62839"), M.glass, nil, holder)
+	return holder
 end
 
 function People.glasses(character, color, sun)
@@ -809,6 +867,19 @@ function People.staff(character, role, looks, r)
 		People.hair(character, hair, style)
 		People.face(character, r, { skin = skin, brows = hair })
 		People.hat(character, "bandana", c("#2E5A8C"))
+	elseif role == "staff_cashier" then
+		-- white shirt under a red vest, black trousers, a gold name badge and a coin purse
+		local vest = c("#B3262E")
+		paint(b, skin, vest, P.white, c("#1A1A1A"), P.black)
+		collar(b, P.white)
+		cuffs(b, P.white)
+		add(t, Vector3.new(0.36, 0.14, 0.03), CFrame.new(-t.Size.X * 0.27, t.Size.Y * 0.22, -t.Size.Z * 0.53), P.gold, M.metal, nc({ reflectance = 0.3 }))
+		belt(b)
+		shoes(b, "dress")
+		People.hair(character, hair, style)
+		People.face(character, r, { skin = skin, brows = hair })
+		People.hat(character, "bandana", P.gold)
+		holdInRight(b, Vector3.new(0.45, 0.32, 0.2), P.gold, M.smooth, CFrame.new(0, 0.05, -0.12))
 	elseif role == "staff_stocker" then
 		-- work jacket with reflective stripe, cap, cotton gloves, work boots
 		local jacket = c("#4A5A3A")

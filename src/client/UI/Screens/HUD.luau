@@ -31,6 +31,8 @@ local Licenses = require(Shared.Config.Licenses)
 local Expansions = require(Shared.Config.Expansions)
 local StaffCfg = require(Shared.Config.Staff)
 local Quests = require(Shared.Config.Quests)
+local Missions = require(Shared.Config.Missions)
+local MissionLogic = require(Shared.Logic.Missions)
 local Ads = require(Shared.Config.Ads)
 local GameConfig = require(Shared.Config.GameConfig)
 local UiTheme = require(Shared.Config.UiTheme)
@@ -294,8 +296,13 @@ function HUD.create(root)
 		local g = HUD.currentGoal()
 		if g and g.done and g.claim then
 			g.claim()
+		elseif g and g.help == "build" and Core.C.Build and not Core.C.Build.active then
+			-- missions about decorating go straight to the decorating mode
+			Core.C.Build.toggle()
+		elseif g and type(g.help) == "table" and not g.locked then
+			Core.C.UI.open(g.help[1], g.help[2])
 		else
-			Core.C.UI.toggle("Goals")
+			Core.C.UI.open("Goals", g and g.chain and "missions" or "quests")
 		end
 	end)
 	local target = Kit.new("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -6, 0.5, 0), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = T.green, Parent = refs.goal }, { Kit.corner(29), Kit.stroke(T.navy, 3), Kit.sheen(0.82) })
@@ -307,6 +314,10 @@ function HUD.create(root)
 	refs.goalBar, refs.goalFill = gbar, gfill
 	refs.goalCount = words(gbar, "", 13, { Size = UDim2.fromScale(1, 1), ZIndex = 2, outline = 1.5 })
 	fitting(refs.goalCount, 13, 8)
+	-- a small tag on the top edge: which mission of the chain this is, or "daily"
+	refs.goalTag = Kit.new("Frame", { Name = "Tag", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(62, 0), Size = UDim2.fromOffset(110, 17), BackgroundColor3 = T.navy, ZIndex = 3, Parent = refs.goal }, { Kit.corner(8) })
+	refs.goalTagText = Kit.label("", { Parent = refs.goalTag, Size = UDim2.fromScale(1, 1), TextSize = 12, FontFace = T.title, TextColor3 = T.white, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 4 })
+	fitting(refs.goalTagText, 12, 8)
 	local reward = Kit.new("Frame", { Name = "Reward", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(126, 36), BackgroundColor3 = T.gold, Parent = refs.goal }, { Kit.corner(18), Kit.stroke(T.navy, 2.5), Kit.sheen(0.85) })
 	refs.goalReward = reward
 	refs.goalRewardText = words(reward, "", 16, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0) })
@@ -421,6 +432,7 @@ function HUD.layout()
 	refs.goalText.Size = UDim2.new(1, -(l.goalH + 6) - 140, 0.5, -2)
 	refs.goalBar.Position = UDim2.new(0, l.goalH + 6, 0.5, 3)
 	refs.goalBar.Size = UDim2.new(1, -(l.goalH + 6) - 140, 0.5, -10)
+	refs.goalTag.Position = UDim2.fromOffset(l.goalH + 10, 0)
 	refs.goalReward.Size = UDim2.fromOffset(phone and 118 or 126, l.goalH - 14)
 	HUD.placeHands()
 	refs.hands.Size = UDim2.fromOffset(phone and 380 or 420, phone and 38 or 42)
@@ -518,31 +530,87 @@ local function showSakura(n)
 end
 
 ------------------------------------------------------------------ the goal at the bottom
--- The goal shown at the bottom: the first daily quest not claimed yet (Services/Meta), with its
--- reward. Returns { text, progress, target, done, reward, claim } or nil.
-function HUD.currentGoal()
+-- The goal shown at the bottom: the mission of the chain (Config/Missions, Services/Meta) or a
+-- daily quest. A reward that is ready comes first (the mission's, then a quest's), then the
+-- mission in progress, then the first quest not claimed. Returns { id, text, progress, target,
+-- done, reward, claim, chain, index, total, locked, help } or nil.
+local MISSION_CFGS = { Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg }
+
+local function chainGoal()
 	local Data = Core.C.Data
 	local meta = Data.m("meta") or {}
+	local c = meta.chain
+	if type(c) ~= "table" then
+		return nil
+	end
+	local i = MissionLogic.find(Missions.list, c)
+	local m = Missions.list[i]
+	if not m then
+		return nil
+	end
+	local target = c.t or MissionLogic.target(m, nil)
+	local progress = math.min(c.p or 0, target)
+	local key, params = MissionLogic.text(m, nil)
+	params.n = target
+	local yen, sakura = MissionLogic.reward(m, i, Missions)
+	local need = MissionLogic.needLevel(m, MISSION_CFGS)
+	local level = Data.w("level") or 1
+	return {
+		id = m.id,
+		chain = true,
+		index = i,
+		total = #Missions.list,
+		text = t(key, params),
+		progress = progress,
+		target = target,
+		done = progress >= target,
+		locked = (need and level < need) and need or nil,
+		help = MissionLogic.help(m),
+		reward = "¥" .. Format.short(yen, lang()) .. (sakura > 0 and (" 🌸" .. sakura) or ""),
+		claim = function()
+			NetDef.event("ClaimMission"):FireServer()
+		end,
+	}
+end
+
+local function questGoal(q)
+	local level = Core.C.Data.w("level") or 1
+	return {
+		id = q.id,
+		text = t("quest." .. q.id, { n = q.target }),
+		progress = math.min(q.progress, q.target),
+		target = q.target,
+		done = q.progress >= q.target,
+		reward = "¥" .. Format.short(Quests.RewardYenPerLevel * level, lang()) .. " 🌸" .. Quests.RewardSakura,
+		claim = function()
+			NetDef.event("ClaimQuest"):FireServer(q.id)
+		end,
+	}
+end
+
+function HUD.currentGoal()
+	local meta = Core.C.Data.m("meta") or {}
+	local chain = chainGoal()
+	if chain and chain.done then
+		return chain
+	end
+	local first = nil
 	for _, q in ipairs(meta.quests or {}) do
 		if not q.claimed then
-			local level = Data.w("level") or 1
-			return {
-				id = q.id,
-				text = t("quest." .. q.id, { n = q.target }),
-				progress = math.min(q.progress, q.target),
-				target = q.target,
-				done = q.progress >= q.target,
-				reward = "¥" .. Format.short(Quests.RewardYenPerLevel * level, lang()) .. " 🌸" .. Quests.RewardSakura,
-				claim = function()
-					NetDef.event("ClaimQuest"):FireServer(q.id)
-				end,
-			}
+			if q.progress >= q.target then
+				return questGoal(q)
+			end
+			first = first or q
 		end
 	end
-	return nil
+	if chain then
+		return chain
+	end
+	return first and questGoal(first) or nil
 end
 
 local goalDone = false
+local lastGoalId = nil
 function HUD.refreshGoal()
 	local g = HUD.currentGoal()
 	-- the tutorial uses the screen while it runs (Controllers/Tutorial); building hides it too
@@ -554,6 +622,20 @@ function HUD.refreshGoal()
 	end
 	refs.goal.Visible = true
 	refs.goalFill.Size = UDim2.fromScale(math.clamp(g.progress / math.max(1, g.target), 0, 1), 1)
+	if g.chain then
+		refs.goalTagText.Text = "📜 " .. t("ui.mission_n", { n = g.index, total = g.total })
+		refs.goalTag.BackgroundColor3 = T.navy
+	else
+		refs.goalTagText.Text = "📅 " .. t("ui.daily_quest")
+		refs.goalTag.BackgroundColor3 = T.blue
+	end
+	if g.id ~= lastGoalId then
+		-- a new mission pops in
+		if lastGoalId ~= nil then
+			Kit.bump(refs.goal, 1.08)
+		end
+		lastGoalId = g.id
+	end
 	if g.done then
 		refs.goalText.Text = "🎁 " .. t("ui.objective_claim")
 		refs.goalCount.Text = g.text
@@ -567,7 +649,14 @@ function HUD.refreshGoal()
 		end
 	else
 		refs.goalText.Text = g.text
-		refs.goalCount.Text = Format.number(g.progress, lang()) .. " / " .. Format.number(g.target, lang())
+		if g.locked then
+			-- the licence, room or helper of the mission needs a higher level first
+			refs.goalCount.Text = "🔒 " .. t("ui.level_n", { n = g.locked })
+		elseif g.target == 1 and g.help then
+			refs.goalCount.Text = "👉 " .. t("ui.mission_go")
+		else
+			refs.goalCount.Text = Format.number(g.progress, lang()) .. " / " .. Format.number(g.target, lang())
+		end
 		refs.goal.BackgroundColor3 = T.white
 		refs.goalIcon.Text = "🎯"
 		refs.goal.Icon.BackgroundColor3 = T.green
@@ -822,12 +911,29 @@ function HUD.refreshTickets()
 		local barColor = p > 0.5 and T.green or (p > 0.25 and T.gold or T.red)
 		local first = i == 1
 		local edge = selected == tk.recipe and T.orange or (first and T.gold or (p <= 0.25 and T.red or T.navy))
+		-- a timed event on the order (Services/TimedEvents): a red badge with the seconds left for
+		-- an urgent one (it is first on the bar), a gold one for a VIP guest
+		local badge, badgeColor = nil, nil
+		if tk.event == "urgent" then
+			local left = math.max(0, math.ceil((tk.ends or 0) - workspace:GetServerTimeNow()))
+			badge, badgeColor = t("ui.ticket_urgent", { x = GameConfig.TimedEvents.Urgent.Pay, n = left }), T.red
+			edge = T.red
+		elseif tk.event == "vip" then
+			badge, badgeColor = t("ui.ticket_vip", { x = GameConfig.TimedEvents.Vip.Pay }), T.gold
+			edge = selected == tk.recipe and T.orange or T.gold
+		end
+		local strong = first or selected == tk.recipe or badge ~= nil
 		local card = Kit.new("TextButton", { Name = "Ticket", Text = "", Size = UDim2.fromOffset(l.ticketW, l.ticketH), BackgroundColor3 = T.card, LayoutOrder = i, AutoButtonColor = true, Parent = holder }, {
-			Kit.corner(14), Kit.stroke(edge, (first or selected == tk.recipe) and 3.5 or 2.5, (first or selected == tk.recipe or p <= 0.25) and 0 or 0.3),
+			Kit.corner(14), Kit.stroke(edge, strong and 3.5 or 2.5, (strong or p <= 0.25) and 0 or 0.3),
 		})
 		Kit.label((r and r.icon or "🍽️"), { Parent = card, Size = UDim2.fromOffset(l.ticketH - 18, l.ticketH - 18), Position = UDim2.fromOffset(8, 5), TextScaled = true })
-		Kit.label(t("rec." .. tk.recipe), { Parent = card, Position = UDim2.fromOffset(l.ticketH - 4, 4), Size = UDim2.new(1, -(l.ticketH + 22), 0, 22), TextSize = 17, FontFace = T.title, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
-		Kit.label("#" .. i, { Parent = card, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 5), Size = UDim2.fromOffset(26, 18), TextSize = 13, FontFace = T.title, TextColor3 = T.muted, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+		Kit.label(t("rec." .. tk.recipe), { Parent = card, Position = UDim2.fromOffset(l.ticketH - 4, 4), Size = UDim2.new(1, -(l.ticketH + (badge and 78 or 22)), 0, 22), TextSize = 17, FontFace = T.title, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+		if badge then
+			local pillBadge = Kit.new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 5), Size = UDim2.fromOffset(70, 20), BackgroundColor3 = badgeColor, Parent = card }, { Kit.corner(10) })
+			Kit.label(badge, { Parent = pillBadge, Size = UDim2.fromScale(1, 1), TextSize = 13, FontFace = T.title, TextColor3 = T.white, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+		else
+			Kit.label("#" .. i, { Parent = card, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 5), Size = UDim2.fromOffset(26, 18), TextSize = 13, FontFace = T.title, TextColor3 = T.muted, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+		end
 		-- what goes into it: ingredients, plus broth / rice
 		local need = {}
 		for _, g in ipairs(r and r.ing or {}) do
