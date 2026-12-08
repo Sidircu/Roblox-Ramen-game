@@ -143,7 +143,7 @@ Riso cotto: il rice cooker trasforma 1 porzione di riso crudo in 1 porzione di r
 | 5 (oro) | 10.000 | +25% | +25%, impiattamento dorato |
 
 ### Ciotole rare (`GameConfig.RareBowls`, Fase 4 del rilancio)
-Si tira una volta per ogni piatto pronto, dalla più rara; la mancia segue il prezzo maggiorato.
+Si tira una volta per ogni piatto pronto, dalla più rara; la mancia segue il prezzo maggiorato. Con la cassa di ingredienti rari comprata con i Robux (`dp_rare`, §11) non si tira: i piatti escono d'oro e arcobaleno in un ordine fisso.
 
 | Rarità | Probabilità | Prezzo | Esperienza | Aspetto |
 |---|---|---|---|---|
@@ -497,7 +497,7 @@ Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà 
 | Catena di missioni (`Config/Missions.luau`) | 55 missioni in ordine, una alla volta; premio `¥(40 × livMissione^1,6)` arrotondato a una cifra tonda, e ogni 5ª missione anche 🌸2; le missioni a conteggio partono da zero, quelle sullo stato del locale si controllano ogni 1,5 s (`GameConfig.MissionCheckEvery`); il franchise fa ripartire la catena |
 | Missioni giornaliere | 3 al giorno; ricompensa `¥(200 × livello)` + 🌸2 ciascuna; 🌸5 bonus se completi tutte e 3 |
 | Eventi a tempo (`GameConfig.TimedEvents`) | **ordine urgente** dal livello 3, ogni 150–270 s: l'ultimo ordine in attesa diventa urgente per 60 s e paga ×2 (poi torna normale) · **ospite VIP** dal livello 5, ogni 240–420 s: un cliente `cust_guest` con la corona (pazienza 120 s, mancia ×1,5) che paga ×2 ogni piatto; se non c'è un ordine o un posto si riprova dopo 20 s; i tempi ripartono da capo se il locale è chiuso o il proprietario non c'è |
-| Accesso giornaliero | giorni 1–7: ¥500, ¥1.000, 🌸3, ¥2.500, 🌸5, ¥5.000, 🌸15 + decorazione esclusiva; gli yen × (1 + livello/10); saltare un giorno riporta al giorno 1. Il calendario si apre da solo all'ingresso (dopo i guadagni offline) o 20 s dopo la fine del tutorial (`Config/DailyRewards`: `PopupAfterTutorial` 20, `PopupWait` 120 s per aspettare che le altre finestre si chiudano) |
+| Accesso giornaliero | giorni 1–7: ¥500, ¥1.000, 🌸3, ¥2.500, 🌸5, ¥5.000, 🌸15 + decorazione esclusiva; gli yen × (1 + livello/10); ogni settimana completa di fila: regali della settimana dopo +25%, fino a +100% (§11); saltare un giorno riporta al giorno 1. Il calendario si apre da solo all'ingresso (dopo i guadagni offline) o 20 s dopo la fine del tutorial (`Config/DailyRewards`: `PopupAfterTutorial` 20, `PopupWait` 120 s per aspettare che le altre finestre si chiudano) |
 | Lavoro di squadra | ogni altro giocatore che lavora nel ristorante: +10% su vendite e mance del proprietario, massimo +30%; il messaggio a chi lavora lì quando il bonus sale, al massimo ogni 60 s per lo stesso bonus (`GameConfig.Coop`) |
 | Classifiche | yen guadagnati (solo vendite, food truck, mance e offline: non gli acquisti con Robux), stelle franchise (`LB_Franchise_v1`), piatti serviti, Mi piace; i punteggi a zero non si scrivono; primi 10 (`GameConfig.Leaderboard.Rows`), letti al massimo ogni 120 s e scritti ogni 300 s e all'uscita; mostrate sulle bacheche della strada e in Obiettivi |
 | Critico 5 ★ | 🌸3 |
@@ -505,7 +505,7 @@ Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà 
 | Set di decorazioni | Matsuri, Giardino zen, Samurai, Neon di Tokyo, Ciliegi: +5% mance o +0,1 popolarità ciascuno; Ramen-ya (tettoia, striscione, poster del menù, sgabello rosso, brocca): +4% mance e +0,06 popolarità |
 | Franchise | requisiti per città (`Config/Franchise.Steps`): 1ª livello 11, ★4,0, Sala Est + Magazzino ampliato + Sala Ovest · 2ª livello 16, ★4,1, + terrazza e giardino · 3ª livello 20, ★4,2, + sala tatami e cucina professionale · 4ª livello 25, ★4,3, + secondo piano · 5ª livello 30, ★4,4; ogni stella: +25% yen, +10% XP; ¥2.000 iniziali nella nuova città |
 | Regali a tempo (`Config/Rewards.luau`) | minuti di gioco nella sessione: 2 → ¥250 · 5 → 🌸2 · 9 → salmone + noodles · 14 → ¥900 · 20 → 🌸5 · 28 → ¥2.200 · 38 → 2 brodo shoyu + riso · 50 → 🌸10 · 65 → ¥6.000; gli yen × (1 + livello × 0,12); agli aiutanti ¥400 al posto delle scatole |
-| Codici | RAMEN ¥500 · SAKURA 🌸5 · ITADAKIMASU ¥1.500 · OISHII 🌸10 · NEWSHOP ¥3.000 (yen × (1 + livello × 0,12)); una volta per giocatore |
+| Codici | RAMEN ¥500 · SAKURA 🌸5 · ITADAKIMASU ¥1.500 · OISHII 🌸10 · NEWSHOP ¥3.000 · LAUNCH ¥2.500 + 🌸20 · KAMPAI 🌸15 · GOCHISOSAMA ¥5.000 (yen × (1 + livello × 0,12)); una volta per giocatore, maiuscole e minuscole uguali |
 | Combo di servizio | piatti serviti entro 30 s l'uno dall'altro: +5% di mancia per passo, massimo +50% |
 | Noodles perfetti | barra del tempismo durante la cottura dei noodles (passaggio di 1,8 s): fermare l'ago tra il 50% e l'80% dà +20% di mancia per quella ciotola; sbagliare non toglie niente |
 | Kit di soccorso | se nessun piatto del menu si può fare e i soldi non bastano per gli ingredienti mancanti, il fornitore regala quelli del piatto più economico (al massimo ogni 10 minuti) |
@@ -515,22 +515,64 @@ Totale ¥226.800 e +122 atmosfera (circa un livello di ambiente in più a metà 
 | Consigli della prima volta | scaffali: un ingrediente del menu a 3 porzioni o meno · piatti: 3 sporchi nel lavello · negozio: qualcosa da comprare · personale: livello 6 senza aiutanti · cartello OPEN: dopo 3 piatti serviti; ognuno resta 12 s, almeno 20 s tra due consigli |
 | Apertura | il ristorante è aperto a ogni ingresso; il cartello OPEN/CLOSED accanto alla porta lo chiude (nessun nuovo cliente) e lo riapre; solo proprietario e co-gestori, a meno di 17 stud dal cartello |
 | Altri locali (`settings.others`) | «show» (predefinito) o «hide»: con «hide» gli interni degli altri ristoranti distanti almeno 150 stud lungo la strada si nascondono sul tuo schermo |
-| Insegna del ristorante (`Config/Signs.luau`) | gratis; nome da 2 a 24 lettere (`MinName`, `MaxName`, spazi compresi; vuoto = らーめん ・ 寿司), 5 stili (legno, lacca, noren, neon, lanterne), 12 colori per la tavola e 12 per le lettere; si parte da legno, tavola hinoki, lettere inchiostro; una modifica ogni 3 s (`MinSecondsBetweenChanges`); sulla facciata a 11,6 stud d'altezza, larga 18 e alta 2,6 (`Facade`); la versione neon aggiunge 1 luce, quella a lanterne 2; resta con il franchise |
+| Insegna del ristorante (`Config/Signs.luau`) | gratis; nome da 2 a 24 lettere (`MinName`, `MaxName`, spazi compresi; vuoto = らーめん ・ 寿司), 5 stili gratis (legno, lacca, noren, neon, lanterne) e 3 con i gettoni 🌸 (foglia d'oro, fiori di ciliegio, arcobaleno, §11), 12 colori per la tavola e 12 per le lettere; le lettere devono staccarsi dal fondo con un contrasto di almeno 1,8 (`MinContrast`, 1 = stesso colore, 21 = nero su bianco; il neon scurisce la tavola del 55%, oro e arcobaleno hanno un fondo loro): i colori troppo vicini si vedono barrati nell'editor e, se arrivano lo stesso, il server li sostituisce con il più leggibile tra inchiostro e crema (`Fallback`, `Logic/SignColors`); si parte da legno, tavola hinoki, lettere inchiostro; una modifica ogni 3 s (`MinSecondsBetweenChanges`); sulla facciata a 11,6 stud d'altezza, larga 18 e alta 2,6 (`Facade`); la versione neon aggiunge 1 luce, quella a lanterne 2; resta con il franchise |
 | Sensibilità (`GameConfig.Sensitivity`) | Alta ×2,4 · Media ×1,6 (predefinita) · Bassa ×1 sulla rotazione della telecamera di Roblox in prima persona (mouse, gamepad e touch; si moltiplica con la sensibilità del menu Esc di Roblox); la terza persona usa la scelta divisa per Media (Media = velocità di prima) |
 
 ---
 
-## 11. Monetizzazione (valori predefiniti, prezzi in Robux da decidere)
+## 11. Monetizzazione (Fase 7 del rilancio; prezzi in Robux da decidere)
 
-| ID | Tipo | Effetto |
-|---|---|---|
-| `gp_vip` | Gamepass | ×1,25 yen, etichetta chat, il set d'oro gratuito nell'inventario: `maneki_gold`, 2 `chochin_gold`, `noren_gold` (tutti comprabili con gli yen ai livelli alti) |
-| `gp_double_yen` | Gamepass | ×2 yen (si somma al VIP: ×2,5) |
-| `gp_big_tray` | Gamepass | +2 vassoio |
-| `gp_express` | Gamepass | Carrello grande: una scatola in più alla volta |
-| `gp_extra_staff` | Gamepass | +2 posti per il personale (`Config/Staff.PassSlots`), anche oltre il massimo di 12 |
-| `gp_starter` | Gamepass | ¥10.000, `stool_cushion` ×6, `neon_ramen`, `maneki_neko`, `sakura_tree` |
-| `dp_yen_s/m/l/xl` | Prodotto | `¥(1.000 / 5.000 / 15.000 / 50.000) × (1 + livello/5)` |
-| `dp_sakura_s/m/l` | Prodotto | 🌸20 / 🌸120 / 🌸300 |
-| `dp_rush_hour` | Prodotto | 2× clienti per 30 minuti |
-| `dp_golden_sign` | Prodotto | +50% mance per 30 minuti |
+Regola: **chi non paga può fare tutto; chi paga va solo più veloce o più bello**. Si compra tutto dalla finestra 💎 (schede Pass, Boost, Monete, Stile, Gratis). Gli ID veri vanno in `Config/Monetization.luau` (`assetId` dei pass, `productId` dei prodotti): con 0 la scheda non si vede nel gioco pubblicato, e in Studio ha il pulsante «Prova gratis» (lo stesso fa la finestra 🛠️ Dev). Nessun acquisto a sorpresa: anche la cassa di ingredienti rari ha un ordine fisso.
+
+Moltiplicatore degli yen del proprietario: `(1 + stelle franchise × 0,25) × pass (×2 e ×1,25) × gruppo (×1,05) × lavoro di squadra (fino a ×1,3) × boost ×2`; l'insegna d'oro moltiplica in più le mance.
+
+### Game pass (si comprano una volta)
+| ID | Effetto |
+|---|---|
+| `gp_double_yen` | ×2 yen (con il VIP: ×2,5) |
+| `gp_auto_cook` | **Kuma**, uno chef tutto tuo (`Config/Staff.Pass`, addestramento livello 3, `AutoChef`): cucina ogni ordine in ogni postazione, senza stipendio e senza occupare un posto del personale; comincia a lavorare finito il tutorial |
+| `gp_vip` | ×1,25 yen, [VIP] in chat, il set d'oro nell'inventario: tavolo VIP `table_gold` con 4 `chair_gold` (i posti VIP, i più comodi), `maneki_gold`, 2 `chochin_gold`, `noren_gold` (comprabili anche con gli yen ai livelli alti); dato una volta sola |
+| `gp_fast_kitchen` | ogni passaggio in cucina dura il 30% in meno (`stepMult` 0,7), per te e per i cuochi |
+| `gp_big_tray` | +2 vassoio |
+| `gp_express` | carrello grande: una scatola in più alla volta |
+| `gp_extra_staff` | +2 posti per il personale (`Config/Staff.PassSlots`), anche oltre il massimo di 12 |
+| `gp_starter` | ¥10.000, `stool_cushion` ×6, `neon_ramen`, `maneki_neko`, `sakura_tree` |
+
+### Prodotti (si ricomprano)
+| ID | Effetto |
+|---|---|
+| `dp_boost_x2` | tutti gli yen del ristorante (vendite, mance, food truck) ×2 (`BoostX2`) per 15 minuti; ricomprato mentre è attivo aggiunge altri 15 minuti. Un chip ⚡ col tempo rimasto accanto all'orologio |
+| `dp_rare` | cassa di ingredienti rari: i prossimi 25 piatti cucinati nel tuo ristorante escono rari, 20 d'oro e 5 arcobaleno, sempre nello stesso ordine (arcobaleno il 1°, 6°, 11°, 16° e 21°: `RareCrate` Base oro, Special arcobaleno, Every 5) e pagano come le ciotole rare (§3); più casse si sommano. Chip ✨ con i piatti rimasti |
+| `dp_rush_hour` | clienti ×2 (`RushCustomers`) per 30 minuti |
+| `dp_golden_sign` | mance ×1,5 (`GoldenTips`) per 30 minuti |
+| `dp_yen_s/m/l/xl` | `¥(1.000 / 5.000 / 15.000 / 50.000) × (1 + livello × 0,2)` (`YenLevelScale`) |
+| `dp_sakura_s/m/l` | 🌸20 / 🌸120 / 🌸300 |
+
+Gli yen comprati non contano nella classifica degli yen guadagnati.
+
+### Pagamenti sicuri (`Services/Monetization`, ProcessReceipt)
+- Ogni acquisto ha il suo `PurchaseId`; gli ultimi 50 restano nel salvataggio (`ReceiptHistory`). Se Roblox ripete un acquisto già dato, la risposta è `PurchaseGranted` senza dare niente.
+- L'oggetto si dà e il profilo si salva subito (`Data.saveNow`): solo dopo il salvataggio riuscito la risposta è `PurchaseGranted`. Se il salvataggio non riesce la risposta è `NotProcessedYet`: Roblox riprova più tardi e l'oggetto, già segnato, non si dà una seconda volta.
+- Giocatore non nel server, profilo non ancora caricato o prodotto sconosciuto: `NotProcessedYet` (Roblox riprova al prossimo ingresso).
+- Due chiamate nello stesso momento per lo stesso acquisto: la seconda risponde `NotProcessedYet` finché la prima non ha finito.
+- I pass si controllano all'ingresso (`UserOwnsGamePassAsync`) e subito dopo l'acquisto (`PromptGamePassPurchaseFinished`). Dopo ogni acquisto compare la scheda dell'acquisto con un grazie, i coriandoli e il suono.
+
+### Estetici (gettoni 🌸, `Config/Cosmetics.luau`)
+Solo aspetto, nessun bonus; si comprano una volta e si scelgono nella scheda Stile.
+
+| Tipo | Prezzi |
+|---|---|
+| Ciotole (i piatti di tutto il tuo ristorante) | classiche gratis · sakura 🌸40 · indaco 🌸40 · giada 🌸60 · festa 🌸60 · kintsugi 🌸90 (le ciotole rare restano d'oro e arcobaleno) |
+| Stili dell'insegna (oltre ai 5 gratis) | foglia d'oro 🌸80 · fiori di ciliegio 🌸80 · arcobaleno 🌸120; si pagano la prima volta che si salva l'insegna con quello stile |
+| Temi del locale (fuori, sul fronte della strada) | nessuno gratis · inverno 🌸120 · festa 🌸120 · notte 🌸150 |
+
+### Premi gratis (scheda Gratis)
+| Sistema | Valori |
+|---|---|
+| Serie giornaliera | §10; in più ogni settimana completa di fila rende i regali della settimana dopo più grandi del 25% (`WeekBonus`), fino a 4 settimane (+100%, `MaxWeeks`); saltare un giorno fa ripartire da giorno 1 e settimana 0 |
+| Gruppo Roblox (`Config/Rewards.Group`) | chi entra nel gruppo riceve una volta `¥2.000 × (1 + livello × 0,12)` e 🌸15, e finché resta nel gruppo guadagna +5% yen. `Id` = il numero del gruppo; 0 = nessun gruppo: la scheda non si vede nel gioco pubblicato e dice «Presto» in Studio |
+| Codici | §10, con i codici del lancio LAUNCH (¥2.500 + 🌸20), KAMPAI (🌸15), GOCHISOSAMA (¥5.000) |
+| Regali a tempo | §10 |
+
+### Icona e miniature (`assets/marketing`)
+Disegnate in `tools/marketing/art.html` e create con `node tools/marketing/render.js`: icona 512×512 (`icon.png`), miniature 1920×1080 (`thumb1_title.png`, `thumb2_cook_en/it.png`, `thumb3_decorate_en/it.png`). Con uno screenshot di Studio salvato in `assets/marketing/screens/title.png` lo stesso comando crea anche `thumb1_title_shot.png`, il titolo sopra il gioco vero.

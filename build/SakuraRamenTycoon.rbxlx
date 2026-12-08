@@ -1311,10 +1311,11 @@ return {
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000020"><Properties><string name="Name">Monetization</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Robux: game passes (bought once, kept forever) and developer products (bought again and
 -- again). Put the real IDs from the Creator Dashboard here (your experience → Monetization →
--- Passes / Developer Products); 0 = not on sale yet: the card is hidden in the live game and shows
--- "soon" in Studio. In Studio every pass and product can also be tried for free from the Dev
--- window (🛠️ → Passes and products). Nothing here is needed to play: whoever does not pay can do
--- everything, whoever pays goes faster or looks better. See docs/03-BILANCIAMENTO.md §11.
+-- Passes / Developer Products); 0 = not on sale yet: the card is hidden in the live game, and in
+-- Studio it has a free "Try" button instead of the price. In Studio (or as the game's creator) the
+-- Dev window 🛠️ gives every pass and product for free too. Nothing here is needed to play: whoever
+-- does not pay can do everything, whoever pays goes faster or looks better.
+-- See docs/03-BILANCIAMENTO.md §11.
 return {
 	GamePasses = {
 		-- the four passes of the relaunch plan first, in the order the 💎 window shows them
@@ -1355,6 +1356,10 @@ return {
 	YenLevelScale = 0.2,
 	-- the ×2 boost (dp_boost_x2) multiplies every yen income of the restaurant while it lasts
 	BoostX2 = 2,
+	-- rush hour (dp_rush_hour): customers come this many times as often; golden sign
+	-- (dp_golden_sign): tips are this many times bigger
+	RushCustomers = 2,
+	GoldenTips = 1.5,
 	-- the crate of rare ingredients (dp_rare): every dish of the crate is Base, and one every Every
 	-- is Special instead, always in the same order (nothing bought with Robux is left to chance)
 	RareCrate = { Base = "gold", Special = "rainbow", Every = 5 },
@@ -4814,13 +4819,14 @@ function Formulas.popularity(opts)
 	return math.max(0, p)
 end
 
+-- rush: false, or how many times as often customers come (the rush hour boost)
 function Formulas.customerInterval(base, minInterval, popularity, peak, peakFactor, rush)
 	local v = math.max(minInterval, base / (1 + popularity))
 	if peak then
 		v = v * (peakFactor or 0.6)
 	end
 	if rush then
-		v = v * 0.5
+		v = v / (type(rush) == "number" and rush or 2)
 	end
 	return math.max(minInterval * 0.5, v)
 end
@@ -16802,6 +16808,7 @@ local rng = Random.new()
 
 local CFG = GameConfig.Customers
 local RewardsCfg = require(Shared.Config.Rewards)
+local MonetizationCfg = require(Shared.Config.Monetization)
 local MAIN = { sushi = true, ramen = true }
 
 local function pdata(plot)
@@ -17649,7 +17656,7 @@ local function tick(plot, dt)
 	local pop = Core.S.Progression.popularity(plot)
 	local days = (d and d.stats.days) or 0
 	local peakFactor = days < (GameConfig.Day.EarlyDays or 0) and GameConfig.Day.EarlyPeakFactor or GameConfig.Day.PeakFactor
-	local interval = Formulas.customerInterval(CFG.BaseInterval, CFG.MinInterval, pop, Day.isPeak(), peakFactor, Core.S.Economy.boostActive(plot, "rush"))
+	local interval = Formulas.customerInterval(CFG.BaseInterval, CFG.MinInterval, pop, Day.isPeak(), peakFactor, Core.S.Economy.boostActive(plot, "rush") and MonetizationCfg.RushCustomers)
 	if Core.S.Seating.freeCount(plot) == 0 then
 		interval = interval * 1.5
 	end
@@ -18773,7 +18780,7 @@ function Economy.add(player, amount, reason, opts)
 	if INCOME[reason] and not (opts and opts.raw) and own then
 		value = math.floor(amount * Economy.multiplier(player) + 0.5)
 		if reason == "tip" and Economy.boostActive(own, "golden") then
-			value = math.floor(value * 1.5 + 0.5)
+			value = math.floor(value * MonetizationCfg.GoldenTips + 0.5)
 		end
 	end
 	data.yen += value

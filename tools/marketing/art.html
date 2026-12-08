@@ -1,0 +1,619 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sakura Ramen art</title>
+<!--
+  The game icon and the thumbnails of the Roblox page, drawn in SVG (no images).
+  Open with ?scene=icon|title|cook|decorate&lang=en|it (tools/marketing/render.js makes the PNGs).
+  &shot=<url> puts a Studio screenshot behind the title thumbnail instead of the drawn street.
+-->
+<style>
+  @font-face { font-family: "Fredoka One"; src: url("../../build/fonts/FredokaOne.woff2") format("woff2"); }
+  html, body { margin: 0; padding: 0; background: #1b1d2e; }
+  svg { display: block; }
+  text { font-family: "Fredoka One", "Arial Rounded MT Bold", "DejaVu Sans", sans-serif; }
+  .jp { font-family: "IPAGothic", "Noto Sans CJK JP", sans-serif; font-weight: bold; }
+</style>
+</head>
+<body>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const SCENE = Q.get("scene") || "icon";
+const LANG = Q.get("lang") || "en";
+const SHOT = Q.get("shot");
+const NAVY = "#2B2D42";
+
+const WORDS = {
+  en: {
+    tagline: "COOK • SERVE • GET RICH!",
+    cook: "COOK & SERVE!",
+    rare: "RARE BOWLS!",
+    deco: "DECORATE YOUR RESTAURANT!",
+    winter: "WINTER", festival: "FESTIVAL", night: "NIGHT",
+    friends: "PLAY WITH FRIENDS",
+  },
+  it: {
+    tagline: "CUCINA • SERVI • GUADAGNA!",
+    cook: "CUCINA E SERVI!",
+    rare: "CIOTOLE RARE!",
+    deco: "DECORA IL TUO RISTORANTE!",
+    winter: "INVERNO", festival: "FESTA", night: "NOTTE",
+    friends: "GIOCA CON GLI AMICI",
+  },
+};
+const W = (k) => (WORDS[LANG] || WORDS.en)[k];
+
+// ---------------------------------------------------------------- helpers
+let uid = 0;
+const nid = (p) => p + ++uid;
+const DEFS = [];
+const at = (x, y, s, r, inner) =>
+  `<g transform="translate(${x},${y})${r ? ` rotate(${r})` : ""}${s !== 1 ? ` scale(${s})` : ""}">${inner}</g>`;
+// a seeded random, so every render is the same
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+const GRADIENTS = `
+  <linearGradient id="gBowlRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#C81D2E"/></linearGradient>
+  <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3A6"/><stop offset=".45" stop-color="#FFD23F"/><stop offset="1" stop-color="#D08A0E"/></linearGradient>
+  <linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF4D4D"/><stop offset=".2" stop-color="#FF9F1C"/><stop offset=".4" stop-color="#FFD23F"/><stop offset=".6" stop-color="#3DDC84"/><stop offset=".8" stop-color="#3AB0FF"/><stop offset="1" stop-color="#9B5DE5"/></linearGradient>
+  <radialGradient id="gBroth" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#FFD28A"/><stop offset=".6" stop-color="#F4A24A"/><stop offset="1" stop-color="#D9772A"/></radialGradient>
+  <linearGradient id="gWarm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C2"/><stop offset="1" stop-color="#FFC56B"/></linearGradient>
+  <linearGradient id="gWarmNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD6F0"/><stop offset="1" stop-color="#FF7FC8"/></linearGradient>
+  <radialGradient id="gLantern" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#FFC48A"/><stop offset=".45" stop-color="#FF5A4E"/><stop offset="1" stop-color="#B3122B"/></radialGradient>
+  <radialGradient id="gLanternW" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FFF1D6"/><stop offset="1" stop-color="#F2C98F"/></radialGradient>
+  <radialGradient id="gGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gTitleYellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7A1"/><stop offset=".55" stop-color="#FFD23F"/><stop offset="1" stop-color="#FF9F1C"/></linearGradient>
+  <linearGradient id="gTitlePink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3EF"/><stop offset=".5" stop-color="#FF8DC0"/><stop offset="1" stop-color="#FF4F98"/></linearGradient>
+  <linearGradient id="gTitleWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE7FF"/></linearGradient>
+  <linearGradient id="gTitleGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8FFD6"/><stop offset=".55" stop-color="#3DDC84"/><stop offset="1" stop-color="#1FAE5E"/></linearGradient>
+  <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D99A5B"/><stop offset="1" stop-color="#A4642F"/></linearGradient>
+  <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="fSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+`;
+
+// ---------------------------------------------------------------- small things
+function petal(x, y, s, r, fill = "#FFD1E3", edge = "#EE6A9A") {
+  return at(x, y, s, r, `<path d="M0 0 C-15 -8 -15 -27 -4 -33 L0 -28 L4 -33 C15 -27 15 -8 0 0Z" fill="${fill}" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>`);
+}
+
+function flower(x, y, s, r = 0) {
+  let o = "";
+  for (let i = 0; i < 5; i++) {
+    o += `<g transform="rotate(${i * 72})"><path d="M0 -3 C-16 -11 -16 -31 -4 -38 L0 -32 L4 -38 C16 -31 16 -11 0 -3Z" fill="#FFE0EC" stroke="#E8588C" stroke-width="3.5" stroke-linejoin="round"/></g>`;
+  }
+  o += `<circle r="9" fill="#FF8FB8" stroke="#E8588C" stroke-width="2"/>`;
+  for (let i = 0; i < 5; i++) {
+    const a = ((i * 72 + 36) * Math.PI) / 180;
+    o += `<circle cx="${(Math.sin(a) * 14).toFixed(1)}" cy="${(-Math.cos(a) * 14).toFixed(1)}" r="3.2" fill="#C2185B"/>`;
+  }
+  return at(x, y, s, r, o);
+}
+
+function sparkle(x, y, s, fill = "#FFFFFF") {
+  return at(x, y, s, 0, `<path d="M0 -26 C4 -7 7 -4 26 0 C7 4 4 7 0 26 C-4 7 -7 4 -26 0 C-7 -4 -4 -7 0 -26Z" fill="${fill}" stroke="${NAVY}" stroke-width="3.5" stroke-linejoin="round"/>`);
+}
+
+function coin(x, y, s, r = 0) {
+  return at(x, y, s, r, `
+    <ellipse cx="0" cy="9" rx="44" ry="44" fill="#C77C0A" stroke="${NAVY}" stroke-width="7"/>
+    <ellipse cx="0" cy="0" rx="44" ry="44" fill="#FFD23F" stroke="${NAVY}" stroke-width="7"/>
+    <ellipse cx="0" cy="0" rx="32" ry="32" fill="#FFC21A" stroke="#E39A0C" stroke-width="4"/>
+    <text x="0" y="17" font-size="48" text-anchor="middle" fill="#D9820A">¥</text>
+    <path d="M-30 -14 A33 33 0 0 1 -12 -31" stroke="#FFF6C9" stroke-width="7" fill="none" stroke-linecap="round"/>`);
+}
+
+function heart(x, y, s, r = 0) {
+  return at(x, y, s, r, `<path d="M0 30 C-40 4 -44 -22 -24 -30 C-12 -35 -3 -28 0 -20 C3 -28 12 -35 24 -30 C44 -22 40 4 0 30Z" fill="#FF4D6D" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/><path d="M-26 -16 C-24 -22 -18 -24 -14 -22" stroke="#FFC2CF" stroke-width="5" fill="none" stroke-linecap="round"/>`);
+}
+
+function steam(x, y, s, h = 1) {
+  const wisp = (dx, ph) => `M${dx} 0 C${dx - 34 * ph} ${-50 * h} ${dx + 30 * ph} ${-95 * h} ${dx} ${-140 * h} C${dx - 26 * ph} ${-175 * h} ${dx + 16 * ph} ${-200 * h} ${dx + 4} ${-225 * h}`;
+  let o = "";
+  for (const [dx, ph] of [[-70, 1], [0, -1], [70, 1]]) {
+    o += `<path d="${wisp(dx, ph)}" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="34" fill="none" stroke-linecap="round"/>`;
+    o += `<path d="${wisp(dx, ph)}" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+  }
+  return at(x, y, s, 0, o);
+}
+
+// a text with a thick dark outline and a drop shadow (the look of the in-game titles)
+function title(x, y, size, txt, fill, o = {}) {
+  const stroke = o.stroke || NAVY;
+  const sw = size * (o.weight || 0.2);
+  const anchor = o.anchor || "middle";
+  const rot = o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : "";
+  const fit = o.max ? ` data-max="${o.max}" data-cx="${x}" data-cy="${y - size * 0.35}"` : "";
+  return `<g class="fit"${fit}><g${rot}>
+    <text x="${x}" y="${y + size * 0.09}" font-size="${size}" text-anchor="${anchor}" fill="${stroke}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" letter-spacing="${o.spacing || 0}">${txt}</text>
+    <text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" paint-order="stroke" letter-spacing="${o.spacing || 0}">${txt}</text>
+  </g></g>`;
+}
+
+// a ribbon banner with folded ends
+function ribbon(x, y, w, h, color, dark, inner) {
+  const e = h * 0.55;
+  return `<g transform="translate(${x},${y})">
+    <path d="M${-w / 2 - e * 1.6} ${-h * 0.15} L${-w / 2 + 10} ${-h * 0.15} L${-w / 2 + 10} ${h * 0.75} L${-w / 2 - e * 1.6} ${h * 0.75} L${-w / 2 - e * 0.9} ${h * 0.3}Z" fill="${dark}" stroke="${NAVY}" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M${w / 2 + e * 1.6} ${-h * 0.15} L${w / 2 - 10} ${-h * 0.15} L${w / 2 - 10} ${h * 0.75} L${w / 2 + e * 1.6} ${h * 0.75} L${w / 2 + e * 0.9} ${h * 0.3}Z" fill="${dark}" stroke="${NAVY}" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h * 0.18}" fill="${color}" stroke="${NAVY}" stroke-width="9"/>
+    <rect x="${-w / 2 + 14}" y="${-h / 2 + 10}" width="${w - 28}" height="${h * 0.2}" rx="${h * 0.1}" fill="#FFFFFF" fill-opacity=".28"/>
+    ${inner}
+  </g>`;
+}
+
+// ---------------------------------------------------------------- the ramen bowl
+// kind: red (the classic bowl with the meander band), gold, rainbow. Origin: the middle of the rim.
+// o.flip: chopsticks on the left; o.chopsticks = false: none
+function bowl(x, y, s, kind = "red", o = {}) {
+  const body = "M -205 0 C -205 125 -115 182 0 182 C 115 182 205 125 205 0 Z";
+  const clip = nid("bc"), top = nid("tc"), pile = nid("pc");
+  DEFS.push(`<clipPath id="${clip}"><path d="${body}"/></clipPath>`);
+  DEFS.push(`<clipPath id="${top}"><ellipse cx="0" cy="8" rx="184" ry="45"/><rect x="-420" y="-700" width="840" height="708"/></clipPath>`);
+  DEFS.push(`<clipPath id="${pile}"><ellipse cx="-18" cy="-2" rx="112" ry="28"/></clipPath>`);
+  const fill = kind === "gold" ? "url(#gGold)" : kind === "rainbow" ? "url(#gRainbow)" : "url(#gBowlRed)";
+  const bandFill = kind === "gold" ? "#2B2D42" : "#FFF4E0";
+  const meander = kind === "gold" ? "#FFD23F" : kind === "rainbow" ? "#9B5DE5" : "#D62839";
+  const inside = kind === "gold" ? "#FFF0B8" : "#FFF6EA";
+  // the meander band follows the front of the rim
+  let tiles = "";
+  for (let i = -7; i <= 7; i++) {
+    const f = (i * 11.4 * Math.PI) / 180;
+    const cx = 201 * Math.sin(f), ty = 18 + 58 * Math.cos(f) + 4;
+    tiles += `<g transform="translate(${cx.toFixed(1)},${ty.toFixed(1)}) scale(${Math.cos(f).toFixed(3)},1)"><path d="M-16 34 V2 H16 V27 H-8 V10 H8 V19 H0" fill="none" stroke="${meander}" stroke-width="5"/></g>`;
+  }
+  const band = `M -203 18 A 203 58 0 0 0 203 18 L 199 60 A 199 58 0 0 1 -199 60 Z`;
+  let rings = "";
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2, rr = 0.25 + rnd() * 0.7;
+    rings += `<ellipse cx="${(Math.cos(a) * 165 * rr).toFixed(1)}" cy="${(8 + Math.sin(a) * 38 * rr).toFixed(1)}" rx="8" ry="4" fill="#C9F29B" stroke="#3E8E2A" stroke-width="2.5"/>`;
+  }
+  let strands = "";
+  for (const yy of [-20, -9, 2, 13, 24]) {
+    strands += `<path d="M-140 ${yy} q 12 -9 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0" fill="none" stroke="#E2A93A" stroke-width="4"/>`;
+  }
+  const hang = [
+    "M72 -92 C58 -64 86 -42 60 -10",
+    "M80 -88 C74 -58 98 -36 82 -4",
+    "M65 -90 C48 -58 72 -34 44 -6",
+    "M86 -84 C96 -56 76 -30 98 -2",
+  ];
+  let noodles = "";
+  for (const d of hang) noodles += `<path d="${d}" stroke="${NAVY}" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+  for (const d of hang) noodles += `<path d="${d}" stroke="#FFD45C" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  const chop = (x1, y1, x2, y2, w1, w2) => {
+    const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+    return `<path d="M${x1 + nx * w1} ${y1 + ny * w1} L${x2 + nx * w2} ${y2 + ny * w2} L${x2 - nx * w2} ${y2 - ny * w2} L${x1 - nx * w1} ${y1 - ny * w1}Z" fill="#E8B477" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M${x1 + nx * w1 * 0.3} ${y1 + ny * w1 * 0.3} L${x1 + dx * 0.25 + nx * w1 * 0.3} ${y1 + dy * 0.25 + ny * w1 * 0.3}" stroke="#B03A2E" stroke-width="${w1 * 1.2}" />`;
+  };
+  const toppings = `
+    <ellipse cx="-18" cy="-2" rx="112" ry="28" fill="#FFD45C" stroke="#D99A1E" stroke-width="4"/>
+    <g clip-path="url(#${pile})">${strands}</g>
+    <g transform="translate(-122,16) rotate(-10)"><ellipse rx="56" ry="27" fill="#F4B497" stroke="#8C3B1E" stroke-width="9"/><path d="M-32 -2 C-16 -16 14 -16 30 -4 C14 6 -12 9 -32 -2Z" fill="#FFE4D4"/></g>
+    <g transform="translate(-88,26) rotate(8)"><ellipse rx="50" ry="23" fill="#F4B497" stroke="#8C3B1E" stroke-width="9"/><path d="M-28 -1 C-14 -13 12 -13 26 -3 C12 5 -10 8 -28 -1Z" fill="#FFE4D4"/></g>
+    <g transform="translate(-40,-26) rotate(-22)"><path d="M-12 -70 L16 -76 L22 8 L-6 12Z" fill="#1F3B2C" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/><path d="M-2 -60 L4 4 M8 -64 L13 6" stroke="#35593F" stroke-width="3"/></g>
+    <g transform="translate(-6,-24) rotate(-6)"><path d="M-12 -84 L18 -86 L18 6 L-10 8Z" fill="#203F2E" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/><path d="M0 -76 L2 2 M9 -78 L10 2" stroke="#35593F" stroke-width="3"/></g>
+    <g transform="translate(112,12) rotate(-8)"><ellipse rx="42" ry="25" fill="#FFFFFF" stroke="${NAVY}" stroke-width="5"/><ellipse cx="3" cy="1" rx="24" ry="14" fill="#FFB627"/><ellipse cx="4" cy="2" rx="13" ry="8" fill="#F77F00"/></g>
+    <g transform="translate(150,-6) rotate(12)"><ellipse rx="34" ry="20" fill="#FFFFFF" stroke="${NAVY}" stroke-width="5"/><ellipse cx="2" cy="1" rx="19" ry="11" fill="#FFB627"/><ellipse cx="3" cy="2" rx="10" ry="6" fill="#F77F00"/></g>
+    <g transform="translate(36,26)"><ellipse rx="31" ry="15" fill="#FFFFFF" stroke="#D8D8E0" stroke-width="3"/><path d="M0 0 C7 -3 12 3 7 6 C0 10 -12 6 -10 -2 C-7 -10 9 -12 17 -5" fill="none" stroke="#FF5D9E" stroke-width="4" stroke-linecap="round"/></g>
+    <g transform="translate(-160,-8) rotate(-18)"><rect x="-18" y="-7" width="36" height="14" rx="3" fill="#D9A45B" stroke="#8A5A2B" stroke-width="3"/></g>
+    <g transform="translate(-150,6) rotate(14)"><rect x="-16" y="-6" width="32" height="12" rx="3" fill="#E3B06A" stroke="#8A5A2B" stroke-width="3"/></g>
+    ${rings}
+    <ellipse cx="60" cy="-4" rx="6" ry="3" fill="#FFF3C4" opacity=".9"/><ellipse cx="-70" cy="30" rx="5" ry="2.5" fill="#FFF3C4" opacity=".9"/><ellipse cx="150" cy="26" rx="7" ry="3" fill="#FFF3C4" opacity=".9"/>`;
+  return at(x, y, s, o.rot || 0, `<g${o.flip ? ' transform="scale(-1,1)"' : ""}>
+    <ellipse cx="0" cy="196" rx="190" ry="26" fill="${NAVY}" fill-opacity=".28"/>
+    <path d="M -84 150 L -92 188 Q 0 204 92 188 L 84 150 Z" fill="${kind === "red" ? "#A3172A" : kind === "gold" ? "#C27C0C" : "#6A3FB8"}" stroke="${NAVY}" stroke-width="8" stroke-linejoin="round"/>
+    <path d="${body}" fill="${fill}" stroke="${NAVY}" stroke-width="9"/>
+    <g clip-path="url(#${clip})">
+      <path d="${band}" fill="${bandFill}"/>
+      ${tiles}
+      <path d="M -203 18 A 203 58 0 0 0 203 18 M 199 60 A 199 58 0 0 1 -199 60" fill="none" stroke="${NAVY}" stroke-width="5"/>
+      <path d="M -176 92 C -160 128 -120 152 -76 162" stroke="#FFFFFF" stroke-opacity=".42" stroke-width="14" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="${body}" fill="none" stroke="${NAVY}" stroke-width="9"/>
+    <ellipse cx="0" cy="0" rx="205" ry="58" fill="${kind === "red" ? "#E0313F" : kind === "gold" ? "#F2B92B" : "#FF7EB3"}" stroke="${NAVY}" stroke-width="9"/>
+    <ellipse cx="0" cy="3" rx="190" ry="49" fill="${inside}"/>
+    <ellipse cx="0" cy="8" rx="184" ry="45" fill="url(#gBroth)"/>
+    <path d="M -184 8 A 184 45 0 0 1 184 8" fill="none" stroke="#C0661F" stroke-width="5" stroke-opacity=".5"/>
+    <g clip-path="url(#${top})">${toppings}</g>
+    ${o.chopsticks === false ? "" : noodles + chop(300, -300, 70, -96, 11, 6) + chop(318, -282, 84, -84, 11, 6)}
+  </g>`);
+}
+
+// ---------------------------------------------------------------- sushi
+function nigiri(x, y, s, fish = "salmon", r = 0) {
+  const top = {
+    salmon: ["#FF8A5B", "#FFD2BE", "#E0603A"],
+    tuna: ["#E63946", "#FF8C94", "#A4161A"],
+    tamago: ["#FFD23F", "#FFF0A0", "#D9A20C"],
+  }[fish];
+  const stripes = fish === "tamago"
+    ? `<rect x="-14" y="-52" width="28" height="96" fill="#1F3B2C" stroke="${NAVY}" stroke-width="5"/>`
+    : `<path d="M-50 -38 C-40 -22 -38 -8 -42 6 M-18 -44 C-8 -28 -6 -12 -10 4 M14 -44 C24 -28 26 -12 22 4 M46 -38 C56 -22 58 -8 54 6" stroke="${top[1]}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  return at(x, y, s, r, `
+    <ellipse cx="0" cy="50" rx="86" ry="14" fill="${NAVY}" fill-opacity=".25"/>
+    <rect x="-76" y="-22" width="152" height="68" rx="30" fill="#FFFFFF" stroke="${NAVY}" stroke-width="7"/>
+    <ellipse cx="-40" cy="22" rx="6" ry="4" fill="#E3E6F0"/><ellipse cx="-8" cy="30" rx="6" ry="4" fill="#E3E6F0"/><ellipse cx="28" cy="24" rx="6" ry="4" fill="#E3E6F0"/><ellipse cx="52" cy="32" rx="5" ry="3" fill="#E3E6F0"/>
+    <path d="M -90 -4 C -86 -44 -44 -54 0 -52 C 44 -54 86 -44 92 -6 C 74 10 44 2 0 4 C -44 2 -72 12 -90 -4Z" fill="${top[0]}" stroke="${NAVY}" stroke-width="7" stroke-linejoin="round"/>
+    <g clip-path="none">${stripes}</g>
+    <path d="M -70 -24 C -56 -40 -30 -44 -6 -44" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="7" fill="none" stroke-linecap="round"/>`);
+}
+
+function maki(x, y, s, r = 0) {
+  return at(x, y, s, r, `
+    <ellipse cx="0" cy="34" rx="54" ry="14" fill="${NAVY}" fill-opacity=".25"/>
+    <path d="M-48 0 V28 A48 18 0 0 0 48 28 V0" fill="#1F3B2C" stroke="${NAVY}" stroke-width="7"/>
+    <ellipse cx="0" cy="0" rx="48" ry="18" fill="#1F3B2C" stroke="${NAVY}" stroke-width="7"/>
+    <ellipse cx="0" cy="0" rx="38" ry="13" fill="#FFFFFF"/>
+    <ellipse cx="-6" cy="0" rx="12" ry="6" fill="#FF8A5B"/><ellipse cx="10" cy="-1" rx="8" ry="5" fill="#7BD389"/><ellipse cx="4" cy="5" rx="7" ry="3" fill="#FFD23F"/>`);
+}
+
+// a wooden board with sushi on it
+function sushiBoard(x, y, s) {
+  return at(x, y, s, 0, `
+    <ellipse cx="0" cy="70" rx="250" ry="22" fill="${NAVY}" fill-opacity=".28"/>
+    <rect x="-200" y="40" width="34" height="30" fill="#8A5A2B" stroke="${NAVY}" stroke-width="6"/>
+    <rect x="166" y="40" width="34" height="30" fill="#8A5A2B" stroke="${NAVY}" stroke-width="6"/>
+    <rect x="-240" y="0" width="480" height="48" rx="10" fill="url(#gWood)" stroke="${NAVY}" stroke-width="8"/>
+    <path d="M-220 16 H 120 M-160 32 H 210" stroke="#8A5A2B" stroke-width="4" stroke-opacity=".6"/>
+    ${nigiri(-150, -30, 0.95, "salmon")}${nigiri(20, -30, 0.95, "tuna")}${maki(165, -28, 1)}
+    <g transform="translate(110,-2)"><path d="M0 0 C-10 -18 6 -26 14 -12 C20 -2 10 4 0 0Z" fill="#7BD389" stroke="${NAVY}" stroke-width="4"/></g>`);
+}
+
+// ---------------------------------------------------------------- lantern
+function lantern(x, y, s, kind = "red", r = 0, mark = "") {
+  const g = kind === "white" ? "url(#gLanternW)" : "url(#gLantern)";
+  let ribs = "";
+  for (const k of [-36, -18, 0, 18, 36]) {
+    const w = Math.sqrt(1 - (k / 58) ** 2) * 50;
+    ribs += `<path d="M${-w} ${k} Q0 ${k + 9} ${w} ${k}" stroke="${kind === "white" ? "#C89B63" : "#7A0F1F"}" stroke-opacity=".45" stroke-width="3" fill="none"/>`;
+  }
+  return at(x, y, s, r, `
+    <circle cx="0" cy="0" r="110" fill="url(#gGlow)" opacity=".55"/>
+    <line x1="0" y1="-120" x2="0" y2="-62" stroke="${NAVY}" stroke-width="5"/>
+    <rect x="-30" y="-66" width="60" height="14" rx="4" fill="${NAVY}"/>
+    <ellipse cx="0" cy="0" rx="52" ry="58" fill="${g}" stroke="${NAVY}" stroke-width="7"/>
+    ${ribs}
+    ${mark ? `<text x="0" y="16" font-size="40" text-anchor="middle" class="jp" fill="${kind === "white" ? "#C0392B" : "#2B2D42"}">${mark}</text>` : ""}
+    <rect x="-30" y="52" width="60" height="14" rx="4" fill="${NAVY}"/>
+    <path d="M0 66 V96 M-6 70 V92 M6 70 V92" stroke="#FFD23F" stroke-width="4"/>`);
+}
+
+// ---------------------------------------------------------------- cherry tree and branch
+function tree(x, y, s, flip = false) {
+  let blobs = [];
+  seed = 31;
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd());
+    blobs.push([Math.cos(a) * 250 * d, -470 + Math.sin(a) * 150 * d, 70 + rnd() * 50]);
+  }
+  const cols = ["#FFB8D2", "#FF9CC2", "#FFD1E3", "#FF86B6"];
+  let out = blobs.map(([bx, by, br]) => `<circle cx="${bx.toFixed(0)}" cy="${by.toFixed(0)}" r="${br.toFixed(0)}" fill="${NAVY}" stroke="${NAVY}" stroke-width="16"/>`).join("");
+  out += blobs.map(([bx, by, br], i) => `<circle cx="${bx.toFixed(0)}" cy="${by.toFixed(0)}" r="${br.toFixed(0)}" fill="${cols[i % 4]}"/>`).join("");
+  for (let i = 0; i < 18; i++) {
+    out += flower((rnd() - 0.5) * 460, -470 + (rnd() - 0.5) * 260, 0.55 + rnd() * 0.3, rnd() * 70);
+  }
+  const trunk = `<path d="M-40 0 C-30 -120 -60 -220 -10 -330 L 30 -320 C 0 -220 30 -110 40 0Z" fill="#7A4B2A" stroke="${NAVY}" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M-12 -300 C -80 -360 -140 -380 -190 -430" stroke="${NAVY}" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M-12 -300 C -80 -360 -140 -380 -190 -430" stroke="#7A4B2A" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M10 -310 C 70 -370 120 -400 180 -420" stroke="${NAVY}" stroke-width="28" fill="none" stroke-linecap="round"/><path d="M10 -310 C 70 -370 120 -400 180 -420" stroke="#7A4B2A" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${trunk}${out}</g>`;
+}
+
+function branch(x, y, s, flip = false) {
+  seed = 11;
+  let o = `<path d="M-40 -10 C 80 10 180 40 300 120" stroke="${NAVY}" stroke-width="30" fill="none" stroke-linecap="round"/>
+    <path d="M120 22 C 160 -20 210 -30 250 -40" stroke="${NAVY}" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M-40 -10 C 80 10 180 40 300 120" stroke="#6B3F24" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M120 22 C 160 -20 210 -30 250 -40" stroke="#6B3F24" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+  for (const [fx, fy, fs] of [[40, 4, 1], [110, 30, 0.85], [175, 52, 1.05], [250, 88, 0.9], [300, 128, 0.8], [200, -30, 0.8], [255, -44, 0.95], [-10, -24, 0.8]]) {
+    o += flower(fx, fy, fs, rnd() * 72);
+  }
+  return `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${o}</g>`;
+}
+
+// ---------------------------------------------------------------- a blocky player
+// o: skin, shirt, pants, hat ("chef"|"cap"|""), face ("smile"|"grin"|"love"), armL/armR angles
+function avatar(x, y, s, o = {}) {
+  const skin = o.skin || "#F5C27A", shirt = o.shirt || "#3AB0FF", pants = o.pants || "#2E3A5C";
+  const arm = (side, ang, color) => {
+    const sx = side * 64;
+    return `<g transform="translate(${sx},-196) rotate(${ang})"><rect x="-20" y="-6" width="40" height="104" rx="10" fill="${color}" stroke="${NAVY}" stroke-width="7"/><rect x="-20" y="66" width="40" height="32" rx="10" fill="${skin}" stroke="${NAVY}" stroke-width="7"/></g>`;
+  };
+  const face = {
+    smile: `<ellipse cx="-17" cy="-262" rx="6" ry="9" fill="${NAVY}"/><ellipse cx="17" cy="-262" rx="6" ry="9" fill="${NAVY}"/><path d="M-22 -238 Q0 -220 22 -238" stroke="${NAVY}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+    grin: `<path d="M-24 -262 Q-17 -272 -10 -262 M10 -262 Q17 -272 24 -262" stroke="${NAVY}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-24 -242 Q0 -212 24 -242Z" fill="#FFFFFF" stroke="${NAVY}" stroke-width="5" stroke-linejoin="round"/>`,
+    love: `${heart(-17, -262, 0.32)}${heart(17, -262, 0.32)}<path d="M-20 -238 Q0 -218 20 -238" stroke="${NAVY}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  }[o.face || "smile"];
+  const hat = o.hat === "chef"
+    ? `<rect x="-40" y="-330" width="80" height="26" rx="6" fill="#FFFFFF" stroke="${NAVY}" stroke-width="6"/><circle cx="-26" cy="-346" r="24" fill="#FFFFFF" stroke="${NAVY}" stroke-width="6"/><circle cx="26" cy="-346" r="24" fill="#FFFFFF" stroke="${NAVY}" stroke-width="6"/><circle cx="0" cy="-360" r="30" fill="#FFFFFF" stroke="${NAVY}" stroke-width="6"/><rect x="-37" y="-334" width="74" height="22" fill="#FFFFFF"/>`
+    : o.hat === "cap"
+    ? `<path d="M-46 -298 C-46 -340 46 -340 46 -298Z" fill="${o.capColor || "#FF4D4D"}" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/><rect x="-2" y="-306" width="74" height="14" rx="7" fill="${o.capColor || "#FF4D4D"}" stroke="${NAVY}" stroke-width="6"/>`
+    : o.hat === "bun"
+    ? `<circle cx="0" cy="-334" r="20" fill="${o.hair || "#3B2A20"}" stroke="${NAVY}" stroke-width="6"/><path d="M-46 -282 C-50 -330 50 -330 46 -282 L40 -300 C20 -312 -20 -312 -40 -300Z" fill="${o.hair || "#3B2A20"}" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>`
+    : "";
+  const apron = o.apron ? `<path d="M-34 -196 H34 V-110 H-34Z" fill="#FFFFFF" stroke="${NAVY}" stroke-width="5"/><path d="M-34 -196 L-44 -228 M34 -196 L44 -228" stroke="#FFFFFF" stroke-width="6"/>` : "";
+  return at(x, y, s, o.rot || 0, `
+    ${o.noLegs ? "" : `<ellipse cx="0" cy="4" rx="80" ry="14" fill="${NAVY}" fill-opacity=".25"/>
+    <rect x="-44" y="-104" width="42" height="104" rx="8" fill="${pants}" stroke="${NAVY}" stroke-width="7"/>
+    <rect x="2" y="-104" width="42" height="104" rx="8" fill="${pants}" stroke="${NAVY}" stroke-width="7"/>`}
+    ${arm(-1, o.armL || 8, shirt)}${arm(1, o.armR || -8, shirt)}
+    <rect x="-46" y="-206" width="92" height="106" rx="10" fill="${shirt}" stroke="${NAVY}" stroke-width="7"/>
+    ${apron}
+    <rect x="-42" y="-300" width="84" height="84" rx="20" fill="${skin}" stroke="${NAVY}" stroke-width="7"/>
+    ${face}${hat}`);
+}
+
+// a speech bubble with something drawn inside
+function bubble(x, y, s, inner, tail = "left") {
+  const t = tail === "left" ? "M-40 52 L-70 96 L-6 56" : "M40 52 L70 96 L6 56";
+  return at(x, y, s, 0, `<path d="M-90 -60 H90 Q110 -60 110 -40 V40 Q110 60 90 60 H-90 Q-110 60 -110 40 V-40 Q-110 -60 -90 -60Z" fill="#FFFFFF" stroke="${NAVY}" stroke-width="8"/>
+    <path d="${t}" fill="#FFFFFF" stroke="${NAVY}" stroke-width="8" stroke-linejoin="round"/><path d="M-36 50 L-8 50" stroke="#FFFFFF" stroke-width="10"/>
+    ${inner}`);
+}
+
+// ---------------------------------------------------------------- the restaurant
+// theme: classic | winter | festival | night. Origin: the middle of the ground line.
+function facade(x, y, s, theme = "classic") {
+  const night = theme === "night";
+  const c = night
+    ? { wall: "#6E5A9E", wood: "#3A2A55", beam: "#2D2147", roof: "#232650", tile: "#343A75", ridge: "#191B3A", warm: "url(#gWarmNight)", board: "#1E1B33", ink: "#FFFFFF", wains: "#4A3A6E" }
+    : { wall: "#FFF1DC", wood: "#8A5A36", beam: "#7A4B2A", roof: "#3D4A7A", tile: "#4F5D95", ridge: "#2B3358", warm: "url(#gWarm)", board: "#E3C79A", ink: NAVY, wains: "#A06E44" };
+  let o = `<ellipse cx="0" cy="8" rx="470" ry="26" fill="${NAVY}" fill-opacity=".3"/>`;
+  o += `<rect x="-400" y="-420" width="800" height="420" fill="${c.wall}" stroke="${NAVY}" stroke-width="8"/>`;
+  o += `<rect x="-400" y="-92" width="800" height="92" fill="${c.wains}" stroke="${NAVY}" stroke-width="8"/>`;
+  for (let k = -380; k < 400; k += 40) o += `<line x1="${k}" y1="-88" x2="${k}" y2="-4" stroke="${NAVY}" stroke-opacity=".22" stroke-width="4"/>`;
+  // windows with warm light, a lattice and bowls on the sill
+  for (const wx of [-272, 272]) {
+    o += `<rect x="${wx - 96}" y="-292" width="192" height="168" rx="6" fill="${c.warm}" stroke="${NAVY}" stroke-width="8"/>`;
+    o += `<path d="M${wx - 48} -290 V-126 M${wx} -290 V-126 M${wx + 48} -290 V-126 M${wx - 94} -236 H${wx + 94} M${wx - 94} -180 H${wx + 94}" stroke="${c.wood}" stroke-width="7"/>`;
+    o += `<rect x="${wx - 108}" y="-126" width="216" height="18" rx="4" fill="${c.beam}" stroke="${NAVY}" stroke-width="6"/>`;
+    o += bowl(wx - 40, -150, 0.12, "red", { chopsticks: false }) + bowl(wx + 40, -150, 0.12, "red", { chopsticks: false });
+  }
+  // the door, with the noren in front of it
+  o += `<rect x="-112" y="-304" width="224" height="304" fill="${c.warm}" stroke="${NAVY}" stroke-width="8"/>`;
+  o += `<path d="M0 -300 V0 M-56 -300 V0 M56 -300 V0 M-110 -150 H110" stroke="${c.wood}" stroke-width="7"/>`;
+  o += `<rect x="-128" y="-316" width="256" height="14" rx="5" fill="${c.beam}" stroke="${NAVY}" stroke-width="5"/>`;
+  for (const [nx, nw] of [[-110, 72], [-36, 72], [38, 72]]) {
+    o += `<path d="M${nx} -304 H${nx + nw} V-196 Q${nx + nw / 2} -188 ${nx} -196Z" fill="${night ? "#FF5DA2" : "#2E3A5C"}" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>`;
+  }
+  o += flower(2, -250, 0.9);
+  o += `<text x="-74" y="-226" font-size="30" text-anchor="middle" class="jp" fill="#FFFFFF">ら</text><text x="76" y="-226" font-size="30" text-anchor="middle" class="jp" fill="#FFFFFF">寿</text>`;
+  // posts and the beam
+  for (const px of [-400, -150, 150, 400]) o += `<rect x="${px - 15}" y="-420" width="30" height="420" fill="${c.wood}" stroke="${NAVY}" stroke-width="7"/>`;
+  o += `<rect x="-414" y="-334" width="828" height="26" fill="${c.beam}" stroke="${NAVY}" stroke-width="7"/>`;
+  // the sign
+  o += `<rect x="-262" y="-414" width="524" height="74" rx="8" fill="${night ? "#16121E" : "#5A3A22"}" stroke="${NAVY}" stroke-width="8"/>`;
+  o += `<rect x="-250" y="-404" width="500" height="54" rx="5" fill="${c.board}"/>`;
+  o += `<text x="0" y="-364" font-size="40" text-anchor="middle" fill="${night ? "#FF8DC0" : c.ink}" letter-spacing="2">SAKURA RAMEN</text>`;
+  o += `<text x="0" y="-354" font-size="0" fill="none"> </text>`;
+  // the roof: tiles, curled eaves and the ridge
+  const roof = "M -470 -418 Q -440 -424 -420 -448 L -340 -556 L 340 -556 L 420 -448 Q 440 -424 470 -418 Q 452 -404 404 -416 L -404 -416 Q -452 -404 -470 -418Z";
+  o += `<path d="${roof}" fill="${c.roof}" stroke="${NAVY}" stroke-width="9" stroke-linejoin="round"/>`;
+  const roofClip = nid("rc");
+  DEFS.push(`<clipPath id="${roofClip}"><path d="${roof}"/></clipPath>`);
+  let tiles = "";
+  for (let ty = -540; ty < -416; ty += 24) {
+    tiles += `<path d="M-480 ${ty} ${Array.from({ length: 33 }, () => "q 15 14 30 0").join(" ")}" fill="none" stroke="${c.tile}" stroke-width="6"/>`;
+  }
+  o += `<g clip-path="url(#${roofClip})">${tiles}</g><path d="${roof}" fill="none" stroke="${NAVY}" stroke-width="9" stroke-linejoin="round"/>`;
+  o += `<rect x="-356" y="-574" width="712" height="24" rx="10" fill="${c.ridge}" stroke="${NAVY}" stroke-width="8"/>`;
+  o += `<path d="M-356 -562 C-390 -566 -400 -600 -372 -606 C-356 -608 -350 -592 -362 -588" fill="${c.ridge}" stroke="${NAVY}" stroke-width="7"/><path d="M356 -562 C390 -566 400 -600 372 -606 C356 -608 350 -592 362 -588" fill="${c.ridge}" stroke="${NAVY}" stroke-width="7"/>`;
+  // lanterns by the door
+  o += lantern(-205, -240, 0.62, "red", 0, "ら") + lantern(205, -240, 0.62, "red", 0, "麺");
+  // planters with bamboo
+  for (const bx of [-330, 330]) {
+    o += `<path d="M${bx - 8} -56 V-250 M${bx + 14} -56 V-210 M${bx - 26} -56 V-190" stroke="${NAVY}" stroke-width="14" stroke-linecap="round"/><path d="M${bx - 8} -56 V-250 M${bx + 14} -56 V-210 M${bx - 26} -56 V-190" stroke="#5BBF4A" stroke-width="7" stroke-linecap="round"/>`;
+    o += `<path d="M${bx - 8} -250 l 40 -20 M${bx + 14} -210 l -36 -24 M${bx - 26} -190 l 34 -16 M${bx - 8} -200 l -38 -14" stroke="#3E8E2A" stroke-width="9" stroke-linecap="round"/>`;
+    o += `<rect x="${bx - 50}" y="-62" width="100" height="62" rx="6" fill="${c.beam}" stroke="${NAVY}" stroke-width="7"/>`;
+  }
+  // ---- themes
+  if (theme === "winter") {
+    o += `<path d="M -350 -560 C -330 -600 -290 -586 -270 -596 C -240 -616 -200 -590 -170 -600 C -130 -618 -90 -592 -50 -602 C -10 -620 30 -594 70 -604 C 110 -622 150 -594 190 -602 C 230 -616 270 -590 300 -598 C 330 -606 352 -590 358 -560Z" fill="#FFFFFF" stroke="${NAVY}" stroke-width="7" stroke-linejoin="round"/>`;
+    o += `<path d="M -470 -420 C -468 -446 -440 -440 -420 -452 L -404 -470 C -380 -458 -360 -476 -330 -470 L 330 -470 C 360 -476 380 -458 404 -470 L 420 -452 C 440 -440 468 -446 470 -420 C 440 -412 420 -430 380 -424 C 300 -432 200 -420 100 -430 C 0 -420 -100 -432 -200 -424 C -300 -432 -400 -420 -470 -420Z" fill="#FFFFFF" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round" opacity=".97"/>`;
+    for (let k = -440; k <= 440; k += 38) {
+      if (Math.abs(k) < 276) continue; // the sign stays readable
+      const h = 22 + ((k * 7) % 3 + 3) % 3 * 10;
+      o += `<path d="M${k - 8} -416 L${k} ${-416 + h} L${k + 8} -416Z" fill="#D8F3FF" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round"/>`;
+    }
+    for (let k = -380; k <= 380; k += 56) o += `<circle cx="${k}" cy="${-326 + (Math.abs(k) % 3) * 2}" r="9" fill="#FFE27A" stroke="${NAVY}" stroke-width="3"/><circle cx="${k}" cy="-326" r="20" fill="#FFE27A" opacity=".35"/>`;
+    o += `<path d="M-470 8 C-430 -26 -380 -14 -340 -20 C-300 -30 -260 -8 -220 -14 L 220 -14 C 260 -8 300 -30 340 -20 C 380 -14 430 -26 470 8Z" fill="#FFFFFF" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>`;
+    // the snowman, in front of the right planter
+    o += at(318, 10, 0.82, 0, `<ellipse cx="0" cy="6" rx="80" ry="14" fill="${NAVY}" fill-opacity=".25"/><circle cx="0" cy="-62" r="64" fill="#FFFFFF" stroke="${NAVY}" stroke-width="7"/><circle cx="0" cy="-160" r="48" fill="#FFFFFF" stroke="${NAVY}" stroke-width="7"/><circle cx="0" cy="-236" r="36" fill="#FFFFFF" stroke="${NAVY}" stroke-width="7"/>
+      <rect x="-30" y="-292" width="60" height="12" rx="4" fill="${NAVY}"/><rect x="-20" y="-330" width="40" height="42" rx="4" fill="${NAVY}"/><rect x="-20" y="-302" width="40" height="8" fill="#FF4D4D"/>
+      <circle cx="-12" cy="-244" r="5" fill="${NAVY}"/><circle cx="12" cy="-244" r="5" fill="${NAVY}"/><path d="M0 -234 L28 -228 L0 -224Z" fill="#FF9F1C" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-38 -206 Q0 -190 38 -206 L36 -194 Q0 -178 -36 -194Z" fill="#FF4D4D" stroke="${NAVY}" stroke-width="5"/><path d="M20 -196 L30 -150 L44 -154 L34 -198" fill="#FF4D4D" stroke="${NAVY}" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="0" cy="-170" r="5" fill="${NAVY}"/><circle cx="0" cy="-146" r="5" fill="${NAVY}"/><path d="M-44 -168 L-96 -196 M44 -168 L96 -200" stroke="#7A4B2A" stroke-width="7" stroke-linecap="round"/>`);
+  }
+  if (theme === "festival") {
+    const cols = ["#FF4D4D", "#FFD23F", "#3DDC84", "#3AB0FF", "#FF5DA2", "#9B5DE5"];
+    let pen = `<path d="M -446 -548 Q 0 -388 446 -548" stroke="${NAVY}" stroke-width="5" fill="none"/>`;
+    for (let i = 1; i < 16; i++) {
+      const t = i / 16, px = -446 + 892 * t, py = -548 + 320 * t * (1 - t);
+      pen += `<path d="M${px - 22} ${py} L${px + 22} ${py} L${px} ${py + 46}Z" fill="${cols[i % 6]}" stroke="${NAVY}" stroke-width="4" stroke-linejoin="round"/>`;
+    }
+    o += pen;
+    for (const [bx, col, txt] of [[-446, "#FF4D4D", "祭"], [446, "#FFD23F", "麺"]]) {
+      o += `<rect x="${bx - 7}" y="-560" width="14" height="560" fill="#7A4B2A" stroke="${NAVY}" stroke-width="5"/>`;
+      o += `<rect x="${bx - 4}" y="-540" width="${bx < 0 ? -84 : 84}" height="20" transform="translate(${bx < 0 ? 4 : -4},0)" fill="none"/>`;
+      const fx = bx < 0 ? bx + 7 : bx - 87;
+      o += `<rect x="${fx}" y="-536" width="80" height="330" fill="${col}" stroke="${NAVY}" stroke-width="6"/><rect x="${fx}" y="-536" width="80" height="24" fill="#FFFFFF" stroke="${NAVY}" stroke-width="4"/>`;
+      o += `<text x="${fx + 40}" y="-420" font-size="56" text-anchor="middle" class="jp" fill="${col === "#FFD23F" ? "#C0392B" : "#FFFFFF"}">${txt}</text>`;
+      o += `<text x="${fx + 40}" y="-350" font-size="56" text-anchor="middle" class="jp" fill="${col === "#FFD23F" ? "#C0392B" : "#FFFFFF"}">${bx < 0 ? "り" : "屋"}</text>`;
+    }
+    for (const k of [-352, -296, 296, 352]) o += lantern(k, -392, 0.42, Math.abs(k) > 300 ? "red" : "white", 0);
+  }
+  if (theme === "night") {
+    o += `<rect x="-262" y="-414" width="524" height="74" rx="8" fill="none" stroke="#FF5DA2" stroke-width="10" filter="url(#fGlow)"/><rect x="-262" y="-414" width="524" height="74" rx="8" fill="none" stroke="#FFB3D6" stroke-width="5"/>`;
+    for (const wx of [-272, 272]) o += `<rect x="${wx - 96}" y="-292" width="192" height="168" rx="6" fill="none" stroke="#3AF0FF" stroke-width="10" filter="url(#fGlow)"/><rect x="${wx - 96}" y="-292" width="192" height="168" rx="6" fill="none" stroke="#B5FBFF" stroke-width="4"/>`;
+    o += `<path d="${roof}" fill="none" stroke="#B86BFF" stroke-width="9" filter="url(#fGlow)"/><path d="M -470 -418 Q -440 -424 -420 -448 L -340 -556 L 340 -556 L 420 -448 Q 440 -424 470 -418" fill="none" stroke="#E3C2FF" stroke-width="4"/>`;
+    for (const [sx, sy] of [[-230, -640], [60, -700], [300, -650], [-440, -610]]) o += `<path d="M${sx} ${sy - 24} L${sx + 7} ${sy - 7} L${sx + 24} ${sy} L${sx + 7} ${sy + 7} L${sx} ${sy + 24} L${sx - 7} ${sy + 7} L${sx - 24} ${sy} L${sx - 7} ${sy - 7}Z" fill="#FFE27A" stroke="#FF9F1C" stroke-width="3" filter="url(#fSoft)"/><path d="M${sx} ${sy - 24} L${sx + 7} ${sy - 7} L${sx + 24} ${sy} L${sx + 7} ${sy + 7} L${sx} ${sy + 24} L${sx - 7} ${sy + 7} L${sx - 24} ${sy} L${sx - 7} ${sy - 7}Z" fill="#FFF3B0"/>`;
+  }
+  return at(x, y, s, 0, o);
+}
+
+// ---------------------------------------------------------------- scenes
+function sunburst(cx, cy, n, r, color, op) {
+  let o = "";
+  for (let i = 0; i < n; i++) {
+    const a1 = (i / n) * Math.PI * 2, a2 = ((i + 0.5) / n) * Math.PI * 2;
+    o += `<path d="M${cx} ${cy} L${cx + Math.cos(a1) * r} ${cy + Math.sin(a1) * r} L${cx + Math.cos(a2) * r} ${cy + Math.sin(a2) * r}Z" fill="${color}" fill-opacity="${op}"/>`;
+  }
+  return o;
+}
+
+function petals(n, x0, y0, x1, y1, s0, s1, sd) {
+  seed = sd || 5;
+  let o = "";
+  for (let i = 0; i < n; i++) o += petal(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), s0 + rnd() * (s1 - s0), rnd() * 360);
+  return o;
+}
+
+const SCENES = {};
+
+SCENES.icon = () => ({
+  w: 512, h: 512, vb: "0 0 1024 1024",
+  body: `
+    <defs><radialGradient id="gIconBg" cx=".5" cy=".46" r=".75"><stop offset="0" stop-color="#9BE3FF"/><stop offset=".45" stop-color="#3AB0FF"/><stop offset="1" stop-color="#1958C9"/></radialGradient></defs>
+    <rect width="1024" height="1024" fill="url(#gIconBg)"/>
+    ${sunburst(512, 520, 20, 1000, "#FFFFFF", 0.13)}
+    ${branch(-30, 70, 1.05)}${branch(1054, 70, 1.05, true)}
+    ${petals(14, 40, 200, 990, 980, 0.9, 1.5, 3)}
+    ${coin(150, 420, 1.15, -18)}${coin(880, 360, 1.0, 16)}${coin(842, 520, 0.8, -10)}
+    ${steam(500, 410, 1.3, 1.0)}
+    ${bowl(500, 572, 1.9)}
+    ${sparkle(170, 300, 1.2)}${sparkle(905, 230, 0.9, "#FFF3B0")}${sparkle(110, 600, 0.8, "#FFF3B0")}
+  `,
+});
+
+SCENES.title = () => {
+  const bg = SHOT
+    ? `<image href="${SHOT}" x="0" y="0" width="1920" height="1080" preserveAspectRatio="xMidYMid slice"/><rect width="1920" height="1080" fill="url(#gShade)"/>`
+    : `<rect width="1920" height="1080" fill="url(#gSky)"/>
+       ${sunburst(1340, 640, 28, 1500, "#FFFFFF", 0.07)}
+       <circle cx="1340" cy="560" r="230" fill="#FFE7A8" opacity=".55"/>
+       <path d="M0 840 L1920 800 L1920 1080 L0 1080Z" fill="#6C7AA8"/>
+       <path d="M0 850 L1920 812 L1920 836 L0 874Z" fill="#8E9AC4"/>
+       <path d="M0 1000 L1920 980 L1920 1080 L0 1080Z" fill="#59668F"/>
+       ${tree(1810, 860, 0.95)}
+       ${facade(1330, 860, 0.98)}
+       ${tree(860, 880, 0.75, true)}`;
+  return {
+    w: 1920, h: 1080, vb: "0 0 1920 1080",
+    body: `
+      <defs>
+        <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B3FD1"/><stop offset=".45" stop-color="#C45BD6"/><stop offset=".75" stop-color="#FF8FB1"/><stop offset="1" stop-color="#FFC98B"/></linearGradient>
+        <linearGradient id="gShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1B1240" stop-opacity=".65"/><stop offset=".55" stop-color="#1B1240" stop-opacity="0"/></linearGradient>
+      </defs>
+      ${bg}
+      ${petals(26, 0, 0, 1920, 1080, 0.9, 1.6, 9)}
+      ${steam(400, 680, 1.12)}
+      ${bowl(400, 818, 1.32, "red", { flip: true })}
+      ${sushiBoard(870, 960, 0.9)}
+      ${coin(700, 620, 0.85, 12)}${coin(780, 740, 0.7, -8)}${coin(640, 730, 0.6, 20)}
+      ${sparkle(660, 520, 0.9)}${sparkle(170, 640, 0.7, "#FFF3B0")}
+      ${title(470, 250, 190, "SAKURA", "url(#gTitlePink)", { max: 860, spacing: 6 })}
+      ${title(470, 400, 118, "RAMEN &amp; SUSHI", "url(#gTitleYellow)", { max: 880 })}
+      ${ribbon(470, 470, 520, 104, "#FF4D4D", "#B3122B", title(0, 38, 84, "TYCOON", "url(#gTitleWhite)", { weight: 0.16, spacing: 8 }))}
+    `,
+  };
+};
+
+SCENES.cook = () => ({
+  w: 1920, h: 1080, vb: "0 0 1920 1080",
+  body: `
+    <defs>
+      <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC97A"/><stop offset="1" stop-color="#F29A4A"/></linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#gWall)"/>
+    ${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${120 + i * 70}" x2="1920" y2="${120 + i * 70}" stroke="#D9803A" stroke-opacity=".35" stroke-width="5"/>`).join("")}
+    ${sunburst(960, 560, 30, 1500, "#FFFFFF", 0.1)}
+    <rect x="0" y="0" width="1920" height="70" fill="#7A4B2A" stroke="${NAVY}" stroke-width="8"/>
+    ${lantern(160, 190, 0.95, "red", 0, "ら")}${lantern(1760, 190, 0.95, "white", 0, "寿")}
+    <g>${[0, 1, 2, 3, 4].map((i) => `<path d="M${700 + i * 104} 70 H${800 + i * 104} V300 Q${750 + i * 104} 290 ${700 + i * 104} 300Z" fill="#2E3A5C" stroke="${NAVY}" stroke-width="7"/>`).join("")}${flower(960, 200, 1.4)}</g>
+    ${petals(14, 0, 300, 1920, 900, 1, 1.6, 21)}
+    ${avatar(400, 860, 1.75, { hat: "chef", shirt: "#FFFFFF", pants: "#2E3A5C", armR: -120, armL: 20, face: "grin", skin: "#F5C27A" })}
+    ${steam(660, 300, 0.72, 0.9)}${bowl(660, 342, 0.6)}
+    ${avatar(1480, 880, 1.6, { shirt: "#FF5DA2", pants: "#3D4A7A", face: "love", hat: "bun", hair: "#5A3825", armL: 30, armR: -30, skin: "#E0A878" })}
+    ${avatar(1790, 900, 1.45, { shirt: "#3DDC84", pants: "#2E3A5C", face: "smile", hat: "cap", capColor: "#3AB0FF", armL: 10, armR: -40, skin: "#8D5A3B" })}
+    ${bubble(1300, 330, 1.15, bowl(0, -18, 0.3, "red", { chopsticks: false }))}
+    ${bubble(1660, 430, 1.0, nigiri(0, 6, 0.7, "salmon"), "right")}
+    <rect x="-20" y="860" width="1960" height="240" fill="url(#gWood)" stroke="${NAVY}" stroke-width="10"/>
+    <rect x="-20" y="860" width="1960" height="36" fill="#E8B477" stroke="${NAVY}" stroke-width="8"/>
+    ${steam(770, 690, 0.62, 0.7)}${bowl(770, 762, 0.62, "gold")}
+    ${steam(1140, 690, 0.62, 0.7)}${bowl(1140, 762, 0.62, "rainbow")}
+    ${sparkle(640, 690, 1.1, "#FFF3B0")}${sparkle(900, 620, 0.8)}${sparkle(1270, 650, 1.0, "#FFF3B0")}${sparkle(1010, 700, 0.7)}
+    ${title(955, 1010, 76, W("rare"), "url(#gTitleYellow)", { max: 820, weight: 0.22 })}
+    ${heart(1350, 560, 0.9, -12)}${heart(1610, 640, 0.7, 14)}
+    ${coin(1150, 500, 0.8, 10)}${coin(1010, 560, 0.62, -16)}${coin(200, 600, 0.85, -10)}
+    ${title(1050, 400, 82, "+¥250", "url(#gTitleGreen)", { weight: 0.22, rot: -6 })}
+    ${title(230, 500, 66, "+¥120", "url(#gTitleGreen)", { weight: 0.22, rot: 6 })}
+    ${title(960, 190, 150, W("cook"), "url(#gTitleYellow)", { max: 1300 })}
+  `,
+});
+
+SCENES.decorate = () => {
+  const panel = (cx, theme, label, bg, extra) => {
+    const clip = nid("pc");
+    DEFS.push(`<clipPath id="${clip}"><rect x="${cx - 290}" y="270" width="580" height="660" rx="34"/></clipPath>`);
+    return `<g>
+      <rect x="${cx - 290}" y="282" width="580" height="660" rx="34" fill="${NAVY}"/>
+      <g clip-path="url(#${clip})">
+        <rect x="${cx - 290}" y="270" width="580" height="660" fill="${bg}"/>
+        ${extra}
+        <rect x="${cx - 290}" y="800" width="580" height="130" fill="${theme === "night" ? "#2A2550" : theme === "winter" ? "#F2FAFF" : "#C98A5B"}"/>
+        ${facade(cx, 836, 0.6, theme)}
+      </g>
+      <rect x="${cx - 290}" y="270" width="580" height="660" rx="34" fill="none" stroke="${NAVY}" stroke-width="12"/>
+      ${ribbon(cx, 918, 330, 82, theme === "night" ? "#9B5DE5" : theme === "winter" ? "#3AB0FF" : "#FF9F1C", theme === "night" ? "#6A3FB8" : theme === "winter" ? "#1F7AE0" : "#D9730A", title(0, 28, 52, label, "url(#gTitleWhite)", { weight: 0.18, max: 300 }))}
+    </g>`;
+  };
+  seed = 44;
+  let snow = "";
+  for (let i = 0; i < 46; i++) snow += `<circle cx="${(20 + rnd() * 580).toFixed(0)}" cy="${(280 + rnd() * 520).toFixed(0)}" r="${(4 + rnd() * 7).toFixed(1)}" fill="#FFFFFF" stroke="#9CC9E8" stroke-width="2"/>`;
+  let confetti = "";
+  const cc = ["#FF4D4D", "#FFD23F", "#3DDC84", "#3AB0FF", "#FF5DA2", "#9B5DE5"];
+  for (let i = 0; i < 40; i++) confetti += `<rect x="${(660 + rnd() * 580).toFixed(0)}" y="${(280 + rnd() * 300).toFixed(0)}" width="14" height="22" rx="3" fill="${cc[i % 6]}" stroke="${NAVY}" stroke-width="2.5" transform="rotate(${(rnd() * 360).toFixed(0)} ${(660 + rnd() * 580).toFixed(0)} ${(280 + rnd() * 300).toFixed(0)})"/>`;
+  let stars = "";
+  for (let i = 0; i < 40; i++) stars += `<circle cx="${(1340 + rnd() * 560).toFixed(0)}" cy="${(280 + rnd() * 320).toFixed(0)}" r="${(1.5 + rnd() * 3).toFixed(1)}" fill="#FFFFFF" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`;
+  return {
+    w: 1920, h: 1080, vb: "0 0 1920 1080",
+    body: `
+      <defs>
+        <linearGradient id="gDecoBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8FC5"/><stop offset=".5" stop-color="#FF5DA2"/><stop offset="1" stop-color="#9B5DE5"/></linearGradient>
+        <linearGradient id="gWinter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD3FF"/><stop offset="1" stop-color="#E6F6FF"/></linearGradient>
+        <linearGradient id="gFest" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F6B"/><stop offset="1" stop-color="#FFE08A"/></linearGradient>
+        <linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140F3A"/><stop offset="1" stop-color="#4B2C8C"/></linearGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#gDecoBg)"/>
+      ${sunburst(960, 600, 32, 1600, "#FFFFFF", 0.08)}
+      ${petals(20, 0, 0, 1920, 1080, 0.9, 1.5, 13)}
+      ${panel(330, "winter", W("winter"), "url(#gWinter)", snow)}
+      ${panel(960, "festival", W("festival"), "url(#gFest)", confetti)}
+      ${panel(1590, "night", W("night"), "url(#gNight)", stars + `<circle cx="1760" cy="360" r="46" fill="#FFF3B0" stroke="${NAVY}" stroke-width="6"/><circle cx="1782" cy="346" r="40" fill="#2A2066"/>`)}
+      ${title(960, 190, 112, W("deco"), "url(#gTitleYellow)", { max: 1780 })}
+      ${sparkle(60, 1010, 0.8)}${sparkle(1860, 1000, 1.0, "#FFF3B0")}
+    `,
+  };
+};
+
+// ---------------------------------------------------------------- render
+async function main() {
+  const sc = SCENES[SCENE]();
+  document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${sc.w}" height="${sc.h}" viewBox="${sc.vb}"><defs>${GRADIENTS}${DEFS.join("")}</defs>${sc.body}</svg>`;
+  await document.fonts.ready;
+  // shrink the titles that are wider than their room (the languages differ in length)
+  for (const g of document.querySelectorAll("g.fit[data-max]")) {
+    const max = +g.dataset.max, w = g.getBBox().width;
+    if (w > max) {
+      const k = max / w, cx = +g.dataset.cx, cy = +g.dataset.cy;
+      g.setAttribute("transform", `translate(${cx},${cy}) scale(${k}) translate(${-cx},${-cy})`);
+    }
+  }
+  window.__ready = true;
+}
+main();
+</script>
+</body>
+</html>

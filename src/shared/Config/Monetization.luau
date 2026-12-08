@@ -1,10 +1,11 @@
 --!nonstrict
 -- Robux: game passes (bought once, kept forever) and developer products (bought again and
 -- again). Put the real IDs from the Creator Dashboard here (your experience → Monetization →
--- Passes / Developer Products); 0 = not on sale yet: the card is hidden in the live game and shows
--- "soon" in Studio. In Studio every pass and product can also be tried for free from the Dev
--- window (🛠️ → Passes and products). Nothing here is needed to play: whoever does not pay can do
--- everything, whoever pays goes faster or looks better. See docs/03-BILANCIAMENTO.md §11.
+-- Passes / Developer Products); 0 = not on sale yet: the card is hidden in the live game, and in
+-- Studio it has a free "Try" button instead of the price. In Studio (or as the game's creator) the
+-- Dev window 🛠️ gives every pass and product for free too. Nothing here is needed to play: whoever
+-- does not pay can do everything, whoever pays goes faster or looks better.
+-- See docs/03-BILANCIAMENTO.md §11.
 return {
 	GamePasses = {
 		-- the four passes of the relaunch plan first, in the order the 💎 window shows them
@@ -45,6 +46,10 @@ return {
 	YenLevelScale = 0.2,
 	-- the ×2 boost (dp_boost_x2) multiplies every yen income of the restaurant while it lasts
 	BoostX2 = 2,
+	-- rush hour (dp_rush_hour): customers come this many times as often; golden sign
+	-- (dp_golden_sign): tips are this many times bigger
+	RushCustomers = 2,
+	GoldenTips = 1.5,
 	-- the crate of rare ingredients (dp_rare): every dish of the crate is Base, and one every Every
 	-- is Special instead, always in the same order (nothing bought with Robux is left to chance)
 	RareCrate = { Base = "gold", Special = "rainbow", Every = 5 },

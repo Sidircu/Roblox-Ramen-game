@@ -20,6 +20,7 @@ local rng = Random.new()
 
 local CFG = GameConfig.Customers
 local RewardsCfg = require(Shared.Config.Rewards)
+local MonetizationCfg = require(Shared.Config.Monetization)
 local MAIN = { sushi = true, ramen = true }
 
 local function pdata(plot)
@@ -867,7 +868,7 @@ local function tick(plot, dt)
 	local pop = Core.S.Progression.popularity(plot)
 	local days = (d and d.stats.days) or 0
 	local peakFactor = days < (GameConfig.Day.EarlyDays or 0) and GameConfig.Day.EarlyPeakFactor or GameConfig.Day.PeakFactor
-	local interval = Formulas.customerInterval(CFG.BaseInterval, CFG.MinInterval, pop, Day.isPeak(), peakFactor, Core.S.Economy.boostActive(plot, "rush"))
+	local interval = Formulas.customerInterval(CFG.BaseInterval, CFG.MinInterval, pop, Day.isPeak(), peakFactor, Core.S.Economy.boostActive(plot, "rush") and MonetizationCfg.RushCustomers)
 	if Core.S.Seating.freeCount(plot) == 0 then
 		interval = interval * 1.5
 	end

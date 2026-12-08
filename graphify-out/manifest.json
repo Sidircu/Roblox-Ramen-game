@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "src/server/Services/Customers.luau": {
-    "mtime": 1796734045.9018261,
-    "seen": 1796760379.8753784,
-    "ast_hash": "39532697058e360336567344093fcfc3",
+    "mtime": 1796761079.1875887,
+    "seen": 1796761336.0037944,
+    "ast_hash": "ed4de7dd9449b1000818b2268429ffe7",
     "semantic_hash": ""
   },
   "src/server/Services/Data.luau": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "src/server/Services/Economy.luau": {
-    "mtime": 1796734828.5639586,
-    "seen": 1796760379.8753855,
-    "ast_hash": "15cab5dbf37fb655b0fbb4e31d522cdb",
+    "mtime": 1796761079.1879416,
+    "seen": 1796761336.0037992,
+    "ast_hash": "5ad92870957514ea8b3163eaec9b82fd",
     "semantic_hash": ""
   },
   "src/server/Services/Entities.luau": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "src/shared/Config/Monetization.luau": {
-    "mtime": 1796734748.788387,
-    "seen": 1796760379.875446,
-    "ast_hash": "64715259b1d2961130bec7a6c7a4c831",
+    "mtime": 1796761079.1847491,
+    "seen": 1796761336.0038478,
+    "ast_hash": "f8c3313d15ac2aad572d5bc168f5d82b",
     "semantic_hash": ""
   },
   "src/shared/Config/NpcLooks.luau": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "src/shared/Logic/Formulas.luau": {
-    "mtime": 1796734799.7658052,
-    "seen": 1796760379.8754735,
-    "ast_hash": "67e916e1014414d04551922362dde1ad",
+    "mtime": 1796761079.1857584,
+    "seen": 1796761336.003872,
+    "ast_hash": "32b477c66517715d1bfccd773c0c3565",
     "semantic_hash": ""
   },
   "src/shared/Logic/Geometry.luau": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "tests/logic_spec.lua": {
-    "mtime": 1796759992.3361812,
-    "seen": 1796760379.875514,
-    "ast_hash": "525085ffba6a5af756bd203058149d9a",
+    "mtime": 1796761262.3521373,
+    "seen": 1796761336.0039098,
+    "ast_hash": "6d83f627fca4f3a66ec3b657a3ee5ac2",
     "semantic_hash": ""
   },
   "tools/build_place.py": {
@@ -666,21 +666,21 @@
     "semantic_hash": ""
   },
   "docs/01-GAME-DESIGN.md": {
-    "mtime": 1796733156.5496628,
-    "seen": 1796733388.5501747,
-    "ast_hash": "bf0434e597af94847d16bd73510a3376",
+    "mtime": 1796761231.0973895,
+    "seen": 1796761336.003976,
+    "ast_hash": "7ae24a25cd6e7ced4c9144aa34286ce4",
     "semantic_hash": ""
   },
   "docs/02-PIANO-TECNICO.md": {
-    "mtime": 1796733298.2047484,
-    "seen": 1796733388.5501757,
-    "ast_hash": "f47716cd5c7cccc36c368b90c7565396",
+    "mtime": 1796761209.9014947,
+    "seen": 1796761336.0039775,
+    "ast_hash": "0eb7511a73221117caca27a99f9b69ba",
     "semantic_hash": ""
   },
   "docs/03-BILANCIAMENTO.md": {
-    "mtime": 1796733313.182512,
-    "seen": 1796733388.5501766,
-    "ast_hash": "71981727406accd07262d0248527f0dd",
+    "mtime": 1796761176.30824,
+    "seen": 1796761336.0039783,
+    "ast_hash": "8a5a8f3eaf0b52bf0db1c2532749c332",
     "semantic_hash": ""
   },
   "src/server/Services/SelfTest.luau": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": ""
   },
   "docs/05-PIANO-RILANCIO.md": {
-    "mtime": 1796733323.0806048,
-    "seen": 1796733388.5501783,
-    "ast_hash": "bc0a3d6a13efbe3d6ccc04746b36178e",
+    "mtime": 1796761247.8325899,
+    "seen": 1796761336.0039806,
+    "ast_hash": "52175dc4d18afb65d06807984160742c",
     "semantic_hash": ""
   },
   "src/client/UI/Cards.luau": {
@@ -1281,6 +1281,54 @@
     "mtime": 1796760249.3953428,
     "seen": 1796760379.87558,
     "ast_hash": "9a9a1123ff9a1bc9159ba2b441fd5e57",
+    "semantic_hash": ""
+  },
+  "tools/marketing/render.js": {
+    "mtime": 1796760871.0966039,
+    "seen": 1796761336.003928,
+    "ast_hash": "8538092142028176c77b4e147830e2a1",
+    "semantic_hash": ""
+  },
+  "tools/marketing/art.html": {
+    "mtime": 1796761008.269119,
+    "seen": 1796761336.0039818,
+    "ast_hash": "a000bba08ab69c05671cc1e3988c1849",
+    "semantic_hash": ""
+  },
+  "assets/marketing/icon.png": {
+    "mtime": 1796761008.912612,
+    "seen": 1796761336.0039828,
+    "ast_hash": "741a7c23ff144d1349b95cc2c4252b3b",
+    "semantic_hash": ""
+  },
+  "assets/marketing/thumb1_title.png": {
+    "mtime": 1796761009.236612,
+    "seen": 1796761336.003984,
+    "ast_hash": "16e08773d92190809c6ef828a65d9cdb",
+    "semantic_hash": ""
+  },
+  "assets/marketing/thumb2_cook_en.png": {
+    "mtime": 1796761009.548612,
+    "seen": 1796761336.0039847,
+    "ast_hash": "06d3b748452b5d2afa49a12fc34165ad",
+    "semantic_hash": ""
+  },
+  "assets/marketing/thumb2_cook_it.png": {
+    "mtime": 1796761009.860612,
+    "seen": 1796761336.0039856,
+    "ast_hash": "87f803411380c62c9008967905ae33b3",
+    "semantic_hash": ""
+  },
+  "assets/marketing/thumb3_decorate_en.png": {
+    "mtime": 1796761010.224612,
+    "seen": 1796761336.0039866,
+    "ast_hash": "4554521ff3e10ffcb28649e0442887b8",
+    "semantic_hash": ""
+  },
+  "assets/marketing/thumb3_decorate_it.png": {
+    "mtime": 1796761010.612612,
+    "seen": 1796761336.0039876,
+    "ast_hash": "55c0c909b9859dd1409c392da94f0093",
     "semantic_hash": ""
   }
 }

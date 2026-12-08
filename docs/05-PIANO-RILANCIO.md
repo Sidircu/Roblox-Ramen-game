@@ -240,4 +240,13 @@ Ogni fase si chiude solo quando l'ho provata in Studio e mi va bene.
   - Poi raccogli e lavi la prima ciotola, il maestro ti regala 🌸10, ti mostra **la prima missione** della catena e se ne va salutando in una nuvola di fumo.
   - **Una cosa alla volta**: nei passi nel mondo i pulsanti della HUD sono scuriti; nei passi su un pulsante tutto lo schermo è scuro tranne quel pulsante (e la scheda).
   - Chi l'ha già fatto non lo rivede (`meta.tutorial` = −1, già salvato); chi era a metà riprende dal suo passo (i passi nuovi sono in fondo, nessuna migrazione dei dati).
-- **Fase 7**: in corso.
+- **Fase 7 – Monetizzazione e lancio**: fatta, da provare in Studio. Numeri in `03-BILANCIAMENTO.md` §11.
+  - **Finestra 💎** a cinque schede (Pass, Boost, Monete, Stile, Gratis) con carte grandi, immagine 3D o icona, una riga di spiegazione e il pulsante col prezzo in Robux; dopo ogni acquisto una scheda con il grazie, coriandoli e fanfara. In Studio, finché gli ID sono 0, il pulsante «Prova gratis» dà la cosa senza pagare (`Screens/Premium`, `Services/Monetization.devGrant`).
+  - **Game pass**: 2× yen, **cuoco automatico** (Kuma, uno chef tutto tuo che cucina ogni ordine, senza stipendio), **VIP** (+25% yen, [VIP] in chat, set d'oro con il tavolo VIP e quattro sedie d'oro), **cucina veloce** (−30% a ogni passaggio); restano vassoio extra, carrello grande, personale extra e pacchetto iniziale.
+  - **Prodotti**: **boost ×2** di 15 minuti (il tempo si somma, chip ⚡ accanto all'orologio), **ingredienti rari** (25 piatti rari in ordine fisso: 20 d'oro e 5 arcobaleno, chip ✨), ora di punta, insegna d'oro, pacchetti di yen (crescono col livello) e di gettoni 🌸.
+  - **ProcessReceipt corretto**: ogni acquisto si segna nel profilo e si conferma a Roblox solo dopo il salvataggio; acquisti ripetuti, giocatori assenti, prodotti sconosciuti, chiamate doppie e salvataggi falliti provati nello scenario `monetization`.
+  - **Estetici** con i gettoni 🌸 (`Config/Cosmetics`, `Services/Cosmetics`): 5 ciotole per tutti i piatti del ristorante, 3 stili premium dell'insegna (foglia d'oro, fiori di ciliegio, arcobaleno) e 3 temi del locale sulla strada (inverno, festa, notte).
+  - **Insegna sempre leggibile**: le lettere troppo simili al fondo sono barrate nell'editor e il server le sostituisce (`Logic/SignColors`); gli stili stanno su due righe.
+  - **Gratis**: serie giornaliera con bonus settimanale (+25% a settimana, fino al doppio), **gruppo Roblox** (regalo una volta e +5% di yen; `Config/Rewards.Group.Id`), nuovi codici del lancio (LAUNCH, KAMPAI, GOCHISOSAMA).
+  - **Icona e miniature** disegnate (`assets/marketing`, in inglese e italiano; si rifanno con `node tools/marketing/render.js`).
+  - Salvataggi: nessuna nuova versione dei dati (resta la 14); i campi nuovi (`cosmetics`, `rareLeft`, `boosts.x2`, `meta.groupGift`, `meta.daily.weeks`) si aggiungono da soli ai profili vecchi.

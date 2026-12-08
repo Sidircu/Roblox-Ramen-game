@@ -118,13 +118,14 @@ function Formulas.popularity(opts)
 	return math.max(0, p)
 end
 
+-- rush: false, or how many times as often customers come (the rush hour boost)
 function Formulas.customerInterval(base, minInterval, popularity, peak, peakFactor, rush)
 	local v = math.max(minInterval, base / (1 + popularity))
 	if peak then
 		v = v * (peakFactor or 0.6)
 	end
 	if rush then
-		v = v * 0.5
+		v = v / (type(rush) == "number" and rush or 2)
 	end
 	return math.max(minInterval * 0.5, v)
 end

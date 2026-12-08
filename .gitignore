@@ -20,3 +20,6 @@ __pycache__/
 
 # interface previews (tools/ui_preview.py)
 build/ui/
+
+# the title font fetched by tools/marketing/render.js (Fredoka One, SIL OFL)
+build/fonts/

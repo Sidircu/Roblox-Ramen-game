@@ -72,7 +72,7 @@ function Economy.add(player, amount, reason, opts)
 	if INCOME[reason] and not (opts and opts.raw) and own then
 		value = math.floor(amount * Economy.multiplier(player) + 0.5)
 		if reason == "tip" and Economy.boostActive(own, "golden") then
-			value = math.floor(value * 1.5 + 0.5)
+			value = math.floor(value * MonetizationCfg.GoldenTips + 0.5)
 		end
 	end
 	data.yen += value

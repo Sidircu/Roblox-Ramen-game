@@ -730,6 +730,17 @@ test("the group bonus and the passes multiply the income", function()
   end
 end)
 
+test("rush hour brings customers more often, the golden sign makes tips bigger", function()
+  local Monetization = require(Shared.Config.Monetization)
+  local k = Monetization.RushCustomers
+  expect(k > 1 and Monetization.GoldenTips > 1, "both boosts help")
+  local plain = Formulas.customerInterval(12, 2, 0.5, false, 0.6, false)
+  local rush = Formulas.customerInterval(12, 2, 0.5, false, 0.6, k)
+  expect(math.abs(plain / rush - k) < 1e-9, "customers come " .. k .. " times as often: " .. plain .. " / " .. rush)
+  expect(Formulas.customerInterval(12, 2, 0.5, false, 0.6, true) == Formulas.customerInterval(12, 2, 0.5, false, 0.6, 2), "true means twice as often")
+  expect(Formulas.customerInterval(1, 2, 3, true, 0.6, k) >= 1, "never faster than half the shortest interval")
+end)
+
 test("the Robux and sakura catalogue: unique ids, an icon and a text for each", function()
   local Monetization = require(Shared.Config.Monetization)
   local Cosmetics = require(Shared.Config.Cosmetics)

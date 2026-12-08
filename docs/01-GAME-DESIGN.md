@@ -18,7 +18,7 @@
 | Interazione | **Movimento libero** con joystick/WASD come in ogni gioco Roblox. Quando sei vicino a un oggetto, **lo clicchi (o lo tocchi)** e l'azione avviene |
 | Cucina | **Fisica + clic, senza tempismo**: gli ingredienti si prendono davvero dalle mensole e si portano in mano; alla postazione ogni clic esegue un passaggio (il coltello taglia, gli ingredienti si uniscono, il maki si arrotola). Nessun minigioco a tempo, nessun gesto da fare |
 | Costruzione | Decorazioni e mobili acquistabili e piazzabili su una **griglia a terra regolabile: 1, 5 o 10 stud** |
-| Robux | **Predisposta**: gamepass e prodotti già nel codice, attivi solo dopo aver inserito gli ID. Il gioco resta completabile gratis |
+| Robux | **Pronta**: gamepass, prodotti ed estetici nel codice, in vendita appena si inseriscono gli ID. Chi non paga può fare tutto; chi paga va solo più veloce o più bello |
 | Grafica | Stile 3D curato e pulito, luci calde, lanterne, neon notturni; modelli generati dal codice e sostituibili con modelli migliori |
 
 > Nota sulle unità: in Roblox l'unità di misura è lo **stud** (≈ 28 cm), non il pixel. Un personaggio è alto circa 5 stud, uno sgabello è largo circa 2 stud.
@@ -545,22 +545,27 @@ I modelli sono costruiti dal codice con parti Roblox, curati nelle proporzioni e
 
 ---
 
-## 12. Monetizzazione (predisposta)
+## 12. Monetizzazione
 
-Tutto è opzionale e nessun contenuto essenziale si ottiene solo con i Robux.
+Tutto è opzionale: **chi non paga può fare tutto; chi paga va solo più veloce o più bello**. Numeri e prezzi in `03-BILANCIAMENTO.md` §11.
 
 **Regole oneste**:
 - Tutto ciò che serve per giocare si ottiene giocando: ricette, stanze, personale, franchise. I pass fanno andare **più veloce** o sono **estetici**, non aprono contenuti chiusi.
-- Nessuna ricompensa a sorpresa a pagamento (niente casse o ruote con i Robux).
-- Gli acquisti si trovano solo nell'app 💎 Premium del telefono: nessuna finestra che si apre da sola per vendere qualcosa, nessun conto alla rovescia finto.
-- Ogni pass dice esattamente cosa dà prima dell'acquisto (finestra di Roblox con il prezzo).
+- Nessuna ricompensa a sorpresa a pagamento: niente casse o ruote a caso con i Robux (anche la cassa di ingredienti rari dà sempre gli stessi piatti, nello stesso ordine).
+- Gli acquisti si trovano solo nella finestra 💎 Premium (e dai ＋ accanto a yen e gettoni): nessuna finestra che si apre da sola per vendere qualcosa, nessun conto alla rovescia finto.
+- Ogni scheda dice esattamente cosa dà prima dell'acquisto (poi la finestra di Roblox con il prezzo).
 - Gli yen comprati non contano nelle classifiche; i piatti serviti e i Mi piace non si possono comprare.
 - I pass valgono per il **tuo** ristorante: non tolgono niente a chi lavora con te.
+- Un acquisto non si dà mai due volte e non si perde mai: si conferma a Roblox solo dopo averlo salvato.
+
+**La finestra 💎** ha cinque schede, con carte grandi (immagine, nome, una riga di spiegazione, pulsante col prezzo in Robux): **Pass**, **Boost** (con il tempo che resta di quelli attivi), **Monete** (yen e gettoni), **Stile** (estetici con i gettoni 🌸) e **Gratis** (regalo del giorno, gruppo, codici, regali a tempo). Dopo ogni acquisto compare una scheda con un grazie, coriandoli e una fanfara. In Studio, finché gli ID sono 0, ogni carta ha un pulsante «Prova gratis».
 
 | Gamepass | Effetto |
 |---|---|
-| VIP | +25% yen, etichetta VIP in chat, **set d'oro** nell'inventario: maneki-neko d'oro, 2 lanterne d'oro e un noren d'oro (chi non ha il pass li può comprare con gli yen ai livelli alti) |
 | 2× Yen | raddoppia gli yen guadagnati |
+| Cuoco automatico | **Kuma**, uno chef tutto tuo che cucina ogni ordine in ogni postazione, senza stipendio e senza occupare un posto del personale |
+| VIP | +25% yen, [VIP] in chat, **set d'oro** nell'inventario: il tavolo VIP con quattro sedie d'oro, maneki-neko d'oro, 2 lanterne d'oro e un noren d'oro |
+| Cucina veloce | ogni passaggio in cucina dura il 30% in meno, per te e per i cuochi |
 | Vassoio extra | +2 capienza del vassoio |
 | Carrello grande | porti una scatola in più alla volta |
 | Personale extra | +2 posti per il personale (anche oltre il massimo di 12) |
@@ -568,12 +573,18 @@ Tutto è opzionale e nessun contenuto essenziale si ottiene solo con i Robux.
 
 | Prodotto (consumabile) | Effetto |
 |---|---|
-| Pacchetti di yen (S/M/L/XL) | quantità che cresce con il tuo livello |
-| Pacchetti di gettoni Sakura | gettoni |
+| Boost ×2 yen | tutti gli yen del ristorante ×2 per 15 minuti (ricomprato, il tempo si somma); un chip ⚡ accanto all'orologio |
+| Ingredienti rari | i prossimi 25 piatti escono rari: 20 ciotole d'oro e 5 arcobaleno, in ordine fisso; un chip ✨ con i piatti che restano |
 | Ora di punta | 2× clienti per 30 minuti |
 | Insegna d'oro | +50% mance per 30 minuti |
+| Pacchetti di yen (S/M/L/XL) | quantità che cresce con il tuo livello |
+| Pacchetti di gettoni Sakura | gettoni da spendere negli estetici |
 
-Gli ID dei prodotti si inseriscono in un solo file di configurazione; finché sono vuoti i pulsanti non vengono mostrati.
+**Estetici** (con i gettoni 🌸, guadagnati giocando o comprati): **ciotole** per tutti i piatti del ristorante (sakura, indaco, giada, festa, kintsugi), **stili dell'insegna** (foglia d'oro, fiori di ciliegio, arcobaleno) e **temi del locale** che decorano il fronte sulla strada (inverno con neve e pupazzo, festa con lanterne e bandierine, notte con i neon). Non danno bonus: servono a farsi notare dalla strada.
+
+**Premi gratis**: il regalo di ogni giorno (ogni settimana completa di fila rende quelli della settimana dopo più grandi, fino al doppio), il **gruppo Roblox** (un regalo per chi entra e +5% di yen finché resta), i **codici** pubblicati sulla pagina del gioco e nel gruppo, i regali per i minuti di gioco.
+
+Gli ID dei pass, dei prodotti e del gruppo si inseriscono in due file di configurazione (`Config/Monetization`, `Config/Rewards.Group`); finché sono 0 le carte non compaiono nel gioco pubblicato. L'icona e le miniature della pagina del gioco sono in `assets/marketing`.
 
 ---
 
@@ -594,7 +605,7 @@ Tutto verrà implementato in un unico intervento, in quest'ordine (così ogni pa
 
 ## 14. Da decidere più avanti (non blocca lo sviluppo)
 
-- Nome definitivo, icona e immagini del gioco.
+- Nome definitivo del gioco (icona e miniature pronte in `assets/marketing`, si rifanno con `node tools/marketing/render.js`).
 - Brani musicali ed effetti sonori dalla libreria audio di Roblox (il codice ha già gli spazi per gli ID).
 - Prezzi in Robux di gamepass e prodotti.
 - Eventuali modelli 3D personalizzati per sostituire quelli generati dal codice.
