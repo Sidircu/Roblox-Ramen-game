@@ -4,6 +4,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local StaffCfg = require(Shared.Config.Staff)
+local MonetizationCfg = require(Shared.Config.Monetization)
 local Formulas = require(Shared.Logic.Formulas)
 local Uid = require(Shared.Util.Uid)
 local Core = require(script.Parent.Parent.Core)
@@ -378,6 +379,7 @@ local function think(a)
 		staff_sushi_chef = { "cook", "appliance_rice" },
 		staff_ramen_chef = { "cook", "appliance_pot" },
 		staff_line_cook = { "cook" },
+		staff_auto_chef = { "cook" },
 		staff_manager = {},
 	}
 	for _, job in ipairs(priorities[a.role] or {}) do
@@ -458,11 +460,45 @@ local function despawnPlot(plot)
 	end
 end
 
+-- the chef of the auto cook pass (Config/Staff.Pass) has this uid in a restaurant
+local function passUid(plot)
+	return "pass_" .. tostring(plot.id)
+end
+
+-- the chef of the auto cook pass works in a restaurant while its owner has the pass and the
+-- tutorial is over (the tutorial teaches the first ramen: he would cook it first). He is not in the
+-- saved team: no salary, no place taken, gone when the restaurant closes.
+function Staff.refreshPass(plot)
+	if not plot then
+		return
+	end
+	local d = Core.S.Plots.data(plot)
+	local owner = plot.owner
+	local Monetization = Core.S.Monetization
+	local want = false
+	if d and owner and Monetization and Monetization.has(owner, StaffCfg.Pass.pass) then
+		want = (d.meta and d.meta.tutorial or 0) < 0
+	end
+	local uid = passUid(plot)
+	if want and not actors[uid] then
+		local chef = MonetizationCfg.AutoChef
+		spawnActor(plot, { u = uid, role = StaffCfg.Pass.id, lvl = chef.Level, name = chef.Name }, 0)
+	elseif not want and actors[uid] then
+		despawnActor(uid)
+	end
+end
+
+-- true while the auto cook pass chef works in the restaurant
+function Staff.hasPassChef(plot)
+	return plot ~= nil and actors[passUid(plot)] ~= nil
+end
+
 function Staff.spawnAll(plot, d)
 	despawnPlot(plot)
 	for i, rec in ipairs(d.staff) do
 		spawnActor(plot, rec, i)
 	end
+	Staff.refreshPass(plot)
 end
 
 -- the restaurant a player manages right now (hiring, training, firing)
@@ -582,6 +618,12 @@ function Staff.Start()
 		end)
 	end)
 	Plots.Released:Connect(despawnPlot)
+	-- a pass bought (or found when the owner joined, after the team came in)
+	Core.S.Monetization.PassGranted:Connect(function(player, id)
+		if id == StaffCfg.Pass.pass then
+			Staff.refreshPass(Plots.ofPlayer(player))
+		end
+	end)
 end
 
 return Staff

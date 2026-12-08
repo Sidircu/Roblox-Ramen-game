@@ -4,6 +4,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Franchise = require(Shared.Config.Franchise)
 local Formulas = require(Shared.Logic.Formulas)
 local GameConfig = require(Shared.Config.GameConfig)
+local MonetizationCfg = require(Shared.Config.Monetization)
+local RewardsCfg = require(Shared.Config.Rewards)
 local Core = require(script.Parent.Parent.Core)
 
 local Economy = {}
@@ -45,10 +47,17 @@ function Economy.multiplier(player)
 	if Monetization then
 		passMult = Monetization.yenMultiplier(player)
 	end
-	local base = Formulas.incomeMultiplier({ franchiseStars = data.franchise.stars or 0, yenPerStar = Franchise.YenPerStar, passMult = passMult })
+	-- members of the game's Roblox group earn a little more (Config/Rewards.Group, Services/Rewards)
+	local group = player:GetAttribute("InGroup") == true and RewardsCfg.Group.Bonus or 0
+	local base = Formulas.incomeMultiplier({ franchiseStars = data.franchise.stars or 0, yenPerStar = Franchise.YenPerStar, passMult = passMult, groupBonus = group })
 	-- friends working in the restaurant (Plots keeps coopBonus up to date)
 	local own = Core.S.Plots.ofPlayer(player)
-	return base * (1 + (own and own.coopBonus or 0))
+	local m = base * (1 + (own and own.coopBonus or 0))
+	-- the ×2 boost bought with Robux (Config/Monetization, dp_boost_x2) while it lasts
+	if own and Economy.boostActive(own, "x2") then
+		m = m * (MonetizationCfg.BoostX2 or 2)
+	end
+	return m
 end
 
 -- Adds yen to `player`'s profile. opts.raw skips multipliers.

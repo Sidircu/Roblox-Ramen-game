@@ -24,6 +24,11 @@ local list = {
 	{ id = "table_4", cat = "seating", price = 1400, lv = 6, place = "floor", areas = SEAT, size = { 5, 2.6, 3 }, amb = 2, fn = { type = "table" } },
 	{ id = "chair_wood", cat = "seating", price = 150, lv = 3, place = "floor", areas = SEAT, size = { 1.6, 3.5, 1.6 }, amb = 0, fn = { type = "seat", comfort = 1, height = 1.8 } },
 	{ id = "chair_lacquer", cat = "seating", price = 700, lv = 14, place = "floor", areas = SEAT, size = { 1.6, 3.5, 1.6 }, amb = 2, fn = { type = "seat", comfort = 3, height = 1.8 } },
+	-- the golden VIP table and its four chairs come free with the VIP pass (Config/Monetization);
+	-- anyone can buy them later with yen. The chairs are VIP seats (VIP guests sit there) and the
+	-- most comfortable in the game
+	{ id = "table_gold", cat = "seating", price = 60000, lv = 15, place = "floor", areas = SEAT, size = { 5, 2.6, 3 }, amb = 10, fn = { type = "table" }, gamepass = "gp_vip" },
+	{ id = "chair_gold", cat = "seating", price = 9000, lv = 15, place = "floor", areas = SEAT, size = { 1.6, 3.5, 1.6 }, amb = 3, fn = { type = "seat", comfort = 5, height = 1.8, vip = true }, gamepass = "gp_vip" },
 	{ id = "chabudai", cat = "seating", price = 1800, lv = 10, place = "floor", areas = SEAT, size = { 4, 1.2, 4 }, amb = 3, fn = { type = "table" } },
 	{ id = "zabuton", cat = "seating", price = 200, lv = 10, place = "floor", areas = SEAT, size = { 1.8, 0.4, 1.8 }, amb = 1, fn = { type = "seat", comfort = 2, height = 0.4, symmetric = true } },
 	{ id = "stool_red", cat = "seating", price = 220, lv = 2, place = "floor", areas = SEAT, size = { 1.6, 2.4, 1.6 }, amb = 1, set = "ramenya", fn = { type = "seat", comfort = 2, height = 2.4, symmetric = true } },

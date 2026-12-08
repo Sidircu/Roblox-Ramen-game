@@ -88,6 +88,11 @@ local function run(player, cmd, arg)
 			pd.meta.daily.last = today - 1
 			S.Data.changed(player, "meta")
 		end
+	elseif cmd == "buy" and type(arg) == "string" then
+		-- a game pass or a developer product as if it had been bought with Robux (Config/Monetization):
+		-- to try them before they have real IDs; the purchase card says it is done
+		S.Monetization.devGrant(player, arg)
+		return
 	elseif cmd == "selftest" then
 		task.spawn(S.SelfTest.run, player)
 		return

@@ -41,7 +41,7 @@ local storeOk = false
 Data.WorldKeys = {
 	"level", "xp", "licenses", "menu", "mastery", "upgrades", "zones", "surfaces", "placed",
 	"staff", "reviews", "dishes", "franchise", "boosts", "ads", "perms", "stats", "storage",
-	"shelves", "appliances", "inventory", "yen", "sakura", "settings", "sign",
+	"shelves", "appliances", "inventory", "yen", "sakura", "settings", "sign", "cosmetics", "rareLeft",
 }
 local WORLD_KEY_SET = {}
 for _, k in ipairs(Data.WorldKeys) do
@@ -73,7 +73,7 @@ function Data.newProfile()
 		tipJar = 0,
 		ads = {},
 		boosts = {},
-		meta = { quests = {}, questDay = 0, achievements = {}, daily = { streak = 0, last = 0 }, lastSeen = 0, tutorial = 0, tutorialGifts = {}, hints = {}, offlinePending = 0, codes = {}, onboarding = true, funnel = {}, chain = { i = 1, id = Missions.list[1].id, n = 0, p = 0 } },
+		meta = { quests = {}, questDay = 0, achievements = {}, daily = { streak = 0, last = 0, weeks = 0 }, lastSeen = 0, tutorial = 0, tutorialGifts = {}, hints = {}, offlinePending = 0, codes = {}, groupGift = false, onboarding = true, funnel = {}, chain = { i = 1, id = Missions.list[1].id, n = 0, p = 0 } },
 		franchise = { stars = 0, city = "tokyo" },
 		-- the sign over the door (Config/Signs, Services/Signs): name typed, name shown after the
 		-- Roblox filter, style and colours
@@ -82,6 +82,10 @@ function Data.newProfile()
 		settings = { lang = "auto", grid = 1, rot = 90, music = 0.5, sfx = 0.8, lowGfx = false, cam = "auto", camSpeed = GameConfig.Sensitivity.Medium, coop = "friends", others = "show" },
 		passes = {},
 		receipts = {},
+		-- dishes still to come out rare from a crate of rare ingredients (Config/Monetization)
+		rareLeft = 0,
+		-- the looks bought with sakura tokens and the ones in use (Config/Cosmetics, Services/Cosmetics)
+		cosmetics = { owned = {}, bowl = "bowl_classic", theme = "theme_none" },
 		created = os.time(),
 	}
 	for _, r in ipairs(Recipes.list) do
@@ -351,6 +355,13 @@ function Data.isLoaded(player)
 	return p ~= nil and p.loaded == true
 end
 
+-- the profile is loaded and still being saved: a change made now reaches the store with the next
+-- save (false once the player is leaving: the final save may have been taken already)
+function Data.isOpen(player)
+	local p = profiles[player]
+	return p ~= nil and p.loaded == true and not p.released and not releasing[player.UserId] and player.Parent ~= nil
+end
+
 function Data.waitFor(player, timeout)
 	local t0 = os.clock()
 	while player.Parent and not Data.isLoaded(player) do
@@ -542,7 +553,9 @@ function Data.save(player, release)
 		task.wait(0.1)
 	end
 	if p.released then
-		return true
+		-- (the final save is done: it is true for a second release, but a later change was not
+		-- saved and never will be)
+		return release == true
 	end
 	p.saving = true
 	activeSaves += 1

@@ -18,14 +18,23 @@ return {
 	GiftYenPerLevel = 0.12,
 	-- yen given instead of boxes to a helper (boxes belong to the owner's storage room)
 	GiftBoxYen = 400,
-	-- codes (case does not matter), each works once per player
+	-- codes (case does not matter), each works once per player. The launch codes (shared on the
+	-- game page and in the group) give sakura tokens too, for a first bowl or theme.
 	Codes = {
 		RAMEN = { yen = 500 },
 		SAKURA = { sakura = 5 },
 		ITADAKIMASU = { yen = 1500 },
 		OISHII = { sakura = 10 },
 		NEWSHOP = { yen = 3000 },
+		LAUNCH = { yen = 2500, sakura = 20 },
+		KAMPAI = { sakura = 15 },
+		GOCHISOSAMA = { yen = 5000 },
 	},
+	-- the game's Roblox group: whoever joins gets a gift once (Yen grows with the level like the
+	-- session gifts) and earns Bonus more yen while a member. Id = the group's number (its page:
+	-- roblox.com/communities/<Id>/...); 0 = no group yet: the card is hidden in the live game and
+	-- says "soon" in Studio (Services/Rewards, Screens/Premium → Free).
+	Group = { Id = 0, Yen = 2000, Sakura = 15, Bonus = 0.05 },
 	-- serving combo: each dish served within Window seconds of the previous one raises the tip
 	-- of that customer by Step, up to Max steps
 	Combo = { Window = 30, Step = 0.05, Max = 10 },

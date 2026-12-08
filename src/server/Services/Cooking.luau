@@ -8,6 +8,7 @@ local Rarity = require(Shared.Logic.Rarity)
 local Recipes = require(Shared.Config.Recipes)
 local Ingredients = require(Shared.Config.Ingredients)
 local Upgrades = require(Shared.Config.Upgrades)
+local MonetizationCfg = require(Shared.Config.Monetization)
 local Formulas = require(Shared.Logic.Formulas)
 local Registry = require(Shared.Models.Registry)
 local Uid = require(Shared.Util.Uid)
@@ -353,6 +354,11 @@ local function stepDuration(e, stepName, recipe, speed)
 	local t = cfg.time * Upgrades.value(d.upgrades, cfg.tool)
 	local mastery = Formulas.masteryLevel(d.mastery[recipe.id] or 0)
 	t = t * (1 - 0.05 * mastery)
+	-- the fast kitchen pass of the owner (Config/Monetization), for whoever cooks there
+	local owner = e.plot and e.plot.owner
+	if owner and Core.S.Monetization then
+		t = t * Core.S.Monetization.stepMultiplier(owner)
+	end
 	return math.max(0.25, t / (speed or 1))
 end
 
@@ -417,7 +423,8 @@ local function showDish(e, recipeId, rare)
 	end
 	local d = dataOf(e)
 	local gold = d ~= nil and Formulas.masteryLevel(d.mastery[recipeId] or 0) >= #Formulas.MasteryThresholds
-	local mdl = Registry.food("dish", recipeId, rare or gold)
+	-- in the restaurant's bowls (Config/Cosmetics, Services/Cosmetics)
+	local mdl = Registry.food("dish", recipeId, rare or gold, st.ready and st.ready.skin or nil)
 	mdl:PivotTo(att.WorldCFrame * CFrame.new(0, 0.5, 0))
 	for _, d in ipairs(mdl:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -493,9 +500,21 @@ function Cooking.step(e, speed, actor)
 		clearBoardModels(st)
 		st.step = 0
 		st.recipe = nil
-		-- now and then the bowl comes out golden or rainbow: it pays more (Customers)
-		local rare = Rarity.roll(GameConfig.RareBowls, rareRng:NextNumber())
-		st.ready = { recipe = recipe.id, fresh = fresh, perfect = st.perfect == true, rarity = rare }
+		-- now and then the bowl comes out golden or rainbow: it pays more (Customers). While a crate
+		-- of rare ingredients lasts (Config/Monetization, dp_rare) every dish is rare
+		local rare = nil
+		local od = dataOf(e)
+		if od and (od.rareLeft or 0) > 0 then
+			-- in a fixed order, nothing left to chance: one rainbow bowl every RareCrate.Every dishes
+			rare = Rarity.crate(od.rareLeft, MonetizationCfg.RareCrate)
+			od.rareLeft -= 1
+			if e.plot.owner then
+				Core.S.Data.changed(e.plot.owner, "rareLeft")
+			end
+		else
+			rare = Rarity.roll(GameConfig.RareBowls, rareRng:NextNumber())
+		end
+		st.ready = { recipe = recipe.id, fresh = fresh, perfect = st.perfect == true, rarity = rare, skin = Core.S.Cosmetics.bowlOf(e.plot) }
 		Core.S.Analytics.step(e.plot.owner, "first_cook")
 		showDish(e, recipe.id, rare)
 		Core.S.Net.fx("dishReady", { pos = e.model.PrimaryPart.Position + Vector3.new(0, 4, 0), recipe = recipe.id, rarity = rare, plot = e.plot.id })
@@ -611,7 +630,7 @@ function Cooking.use(actor, e, speed)
 		return true
 	elseif hands.kind == "dish" or hands.kind == nil then
 		if st.ready then
-			local ok, reason = Hands.add(actor, "dish", { recipe = st.ready.recipe, fresh = st.ready.fresh, perfect = st.ready.perfect, rarity = st.ready.rarity }, e.plot)
+			local ok, reason = Hands.add(actor, "dish", { recipe = st.ready.recipe, fresh = st.ready.fresh, perfect = st.ready.perfect, rarity = st.ready.rarity, skin = st.ready.skin }, e.plot)
 			if not ok then
 				return false, reason
 			end

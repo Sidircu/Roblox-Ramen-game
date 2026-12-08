@@ -104,6 +104,7 @@ Sim = {
 	clientEvents = {}, -- [player] = { {name, args...} }
 	analytics = {},
 	friends = {}, -- ["a:b"] = true
+	groups = {}, -- ["userId:groupId"] = true
 	studio = true,
 	verbose = false,
 	instances = 0,

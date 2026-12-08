@@ -16,6 +16,9 @@ local Registry = require(Shared.Models.Registry)
 local Recipes = require(Shared.Config.Recipes)
 local Ingredients = require(Shared.Config.Ingredients)
 local UiTheme = require(Shared.Config.UiTheme)
+local Monetization = require(Shared.Config.Monetization)
+local Cosmetics = require(Shared.Config.Cosmetics)
+local RewardsCfg = require(Shared.Config.Rewards)
 local Core = require(script.Parent.Parent.Core)
 local Celebrate = require(script.Parent.Parent.UI.Celebrate)
 local RunService = game:GetService("RunService")
@@ -536,6 +539,28 @@ function Effects.sparkleGui(obj, count)
 	end
 end
 
+-- the icon and the name of what was bought (a pass, a product, a cosmetic, the group's gift)
+local function purchaseInfo(id)
+	for _, gp in ipairs(Monetization.GamePasses) do
+		if gp.id == id then
+			return gp.icon, Locale.t("gp." .. id)
+		end
+	end
+	for _, p in ipairs(Monetization.Products) do
+		if p.id == id then
+			return p.icon, Locale.t("dp." .. id)
+		end
+	end
+	local c = Cosmetics.ById[id]
+	if c then
+		return c.icon, Locale.t("cos." .. id)
+	end
+	if id == "group" then
+		return "👥", Locale.t("ui.group")
+	end
+	return "🎉", Locale.t("msg.purchase_thanks")
+end
+
 function Effects.Init()
 	NetDef.event("Fx").OnClientEvent:Connect(function(kind, data)
 		data = data or {}
@@ -649,6 +674,25 @@ function Effects.Init()
 			end
 		elseif kind == "sparkle" then
 			confetti()
+		elseif kind == "purchase" then
+			-- bought with Robux or sakura tokens, or the group's gift: confetti over the screen,
+			-- sparkles round you, a fanfare and a card with what it is
+			local root = Core.C.UI and Core.C.UI.root()
+			if root then
+				Celebrate.confetti(root, Kit.profile == "phone" and 30 or 50)
+			end
+			confetti()
+			local icon, name = purchaseInfo(data.id)
+			local sub = Locale.t("msg.purchase_thanks")
+			if data.kind == "sakura" then
+				sub = Locale.t("ui.purchase_on")
+			elseif data.kind == "gift" then
+				sub = Locale.t("msg.group_thanks", { pct = math.floor(RewardsCfg.Group.Bonus * 100 + 0.5) })
+			end
+			Core.C.UI.popup(icon, name, sub, { sound = "level", color = "purple", seconds = 4.5 })
+			if Audio then
+				Audio.play("coin")
+			end
 		elseif kind == "construction" then
 			local char = player.Character
 			local root = char and char:FindFirstChild("HumanoidRootPart")

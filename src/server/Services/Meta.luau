@@ -297,18 +297,16 @@ local function claimDaily(player)
 	if daily.last == today then
 		return Core.S.Net.notify(player, "msg.daily_done", nil, "info")
 	end
-	if daily.last == today - 1 then
-		daily.streak = daily.streak % #DailyRewards.days + 1
-	else
-		daily.streak = 1
-	end
+	-- whole weeks claimed in a row make the gifts bigger (Config/DailyRewards)
+	daily.streak, daily.weeks = Formulas.nextStreak(daily, today, #DailyRewards.days)
 	daily.last = today
+	local mult = Formulas.streakMult(daily.weeks, DailyRewards.WeekBonus, DailyRewards.MaxWeeks)
 	local reward = DailyRewards.days[daily.streak]
 	if reward.yen then
-		Core.S.Economy.add(player, math.floor(reward.yen * (1 + d.level / 10)), "daily")
+		Core.S.Economy.add(player, math.floor(reward.yen * (1 + d.level / 10) * mult), "daily")
 	end
 	if reward.sakura then
-		Core.S.Economy.addSakura(player, reward.sakura)
+		Core.S.Economy.addSakura(player, math.floor(reward.sakura * mult + 0.5))
 	end
 	if reward.item then
 		d.inventory[reward.item] = (d.inventory[reward.item] or 0) + 1
@@ -433,6 +431,10 @@ function Meta.Init()
 			-- the old chef goes where the step needs him (or says goodbye)
 			if Core.S.Mentor then
 				task.spawn(Core.S.Mentor.step, player, d.meta.tutorial)
+			end
+			-- the auto cook pass chef starts working once the tutorial is over
+			if d.meta.tutorial < 0 then
+				Core.S.Staff.refreshPass(Core.S.Plots.ofPlayer(player))
 			end
 		end
 	end, 4)

@@ -162,7 +162,7 @@ local KIND_COLOR = { info = "blue", success = "green", error = "red", warning = 
 -- them); smaller on a phone, so the game stays in view (the words still read well: 15 / 16 points)
 local function placeHolder()
 	local phone = Kit.profile == "phone"
-	toastHolder.Size = UDim2.fromOffset(phone and 340 or 460, 300)
+	toastHolder.Size = UDim2.fromOffset(phone and 380 or 460, 300)
 	toastHolder.Position = UDim2.new(0.5, 0, 0, phone and 96 or 116)
 	return phone
 end

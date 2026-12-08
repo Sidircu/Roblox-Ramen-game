@@ -10,6 +10,7 @@ local Expansions = require(Config.Expansions)
 local Surfaces = require(Config.Surfaces)
 local Franchise = require(Config.Franchise)
 local Signs = require(Config.Signs)
+local SignColors = require(script.Parent.Parent.Logic.SignColors)
 local Footprint = require(script.Parent.Parent.Logic.Footprint)
 local Windows = require(script.Parent.Parent.Logic.Windows)
 local Registry = require(script.Parent.Registry)
@@ -301,11 +302,13 @@ function Scene.shell(shell, geo, data)
 	local label = nil -- (the LED OPEN sign by the door says it now)
 	if data.zones.sign_rooftop then
 		local topY = floorY(topFloor) + GameConfig.WallHeight + 2
-		local board = Kit.box(shell, 20, 5, 0.6, 0, topY + 3.5, 2, P.black, P.M.smooth, { collide = false })
-		-- the restaurant's name in neon, in the colour of the sign's letters (red without a name)
+		local board = Kit.box(shell, 20, 5, 0.6, 0, topY + 3.5, 2, Color.hex(Signs.RoofFace), P.M.smooth, { collide = false })
+		-- the restaurant's name in neon, in the colour of the sign's letters when it shows on the
+		-- black board (Logic/SignColors; red without a name)
 		local sign = data.sign
 		local named = sign and sign.shown and sign.shown ~= ""
-		local glowColor = named and Color.hex((Signs.ColorById[sign.text or ""] or Signs.ColorById.red).hex) or Color.hex("#FF3B4A")
+		local glowId = named and SignColors.pick(Signs, SignColors.rgb(Signs.RoofFace), sign.text or "red") or nil
+		local glowColor = glowId and Color.hex(Signs.ColorById[glowId].hex) or Color.hex("#FF3B4A")
 		local _, giant = Kit.text(board, Enum.NormalId.Front, named and sign.shown or "ラーメン 寿司", { color = glowColor, glow = true })
 		giant.Name = "GiantName"
 		Kit.light(board, "Surface", glowColor, 30, 3, { face = Enum.NormalId.Front })

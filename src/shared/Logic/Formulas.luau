@@ -149,11 +149,31 @@ function Formulas.yenPack(baseYen, level, scale)
 	return Formulas.round(baseYen * (1 + level * (scale or 0.2)))
 end
 
--- Multiplier applied to every yen income: VIP/2x passes, franchise stars, boosts
+-- Multiplier applied to every yen income: VIP/2x passes, franchise stars, the group bonus
 function Formulas.incomeMultiplier(opts)
 	local m = 1 + (opts.franchiseStars or 0) * (opts.yenPerStar or 0.25)
 	m = m * (opts.passMult or 1)
+	m = m * (1 + (opts.groupBonus or 0))
 	return m
+end
+
+-- The login streak (Config/DailyRewards) after a claim on day `today` (whole days since 1970);
+-- daily = { streak, last, weeks } as saved. Returns the day of the calendar (1..n) and the whole
+-- weeks claimed in a row before it: a missed day starts again from day 1 and week 0.
+function Formulas.nextStreak(daily, today, n)
+	if daily and daily.last == today - 1 then
+		local weeks = daily.weeks or 0
+		if (daily.streak or 0) >= n then
+			weeks = weeks + 1
+		end
+		return (daily.streak or 0) % n + 1, weeks
+	end
+	return 1, 0
+end
+
+-- the gifts of a streak that has gone on for `weeks` whole weeks are this many times bigger
+function Formulas.streakMult(weeks, bonus, maxWeeks)
+	return 1 + math.min(weeks or 0, maxWeeks or 0) * (bonus or 0)
 end
 
 return Formulas

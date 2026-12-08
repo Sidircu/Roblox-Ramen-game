@@ -19,13 +19,20 @@ local Colors = {
 
 -- wood: a carved board in a dark frame; lacquer: a glossy board with a gold frame; noren: three
 -- cloth panels hanging from a rod; neon: glowing letters and a neon tube round a dark board;
--- lanterns: a board between two paper lanterns
+-- lanterns: a board between two paper lanterns. Premium (bought once with sakura tokens, price in
+-- Config/Cosmetics.Signs): gold, a gilded board in a black frame with gold studs; sakura, a board
+-- under blossoming cherry branches; rainbow, glowing letters in a frame of rainbow neon.
+-- face: the board of a look that does not use the colour chosen for it; darken: how much darker
+-- than the chosen colour the board of a look is (Logic/SignColors keeps the letters readable)
 local Styles = {
 	{ id = "wood", icon = "🪵" },
 	{ id = "lacquer", icon = "🏯" },
 	{ id = "noren", icon = "🎌" },
-	{ id = "neon", icon = "💡" },
+	{ id = "neon", icon = "💡", darken = 0.55 },
 	{ id = "lanterns", icon = "🏮" },
+	{ id = "gold", icon = "🥇", premium = true, face = "#D4A23C" },
+	{ id = "sakura", icon = "🌸", premium = true },
+	{ id = "rainbow", icon = "🌈", premium = true, face = "#16121E" },
 }
 
 local colorById, styleById = {}, {}
@@ -54,4 +61,10 @@ return {
 	-- the facade sign (restaurant-local, over the door) and how often a player may change it
 	Facade = { x = 0, y = 11.6, z = -0.9, width = 18, height = 2.6 },
 	MinSecondsBetweenChanges = 3,
+	-- letters must stand out from their board by at least this contrast (1 = the same colour,
+	-- 21 = black on white); closer colours are replaced by the most readable of Fallback
+	MinContrast = 1.8,
+	Fallback = { "ink", "cream" },
+	-- the black board of the giant sign on the roof, with the name in neon (Models/Scene)
+	RoofFace = "#141414",
 }

@@ -1,6 +1,11 @@
 --!nonstrict
 -- Staff (blue, 👥 in the HUD): your team, to train or let go, and who you can hire, as big cards
 -- (UI/Cards). Hiring and training go to the server (Services/Staff), which checks everything again.
+-- The chef of the auto cook pass (Config/Staff.Pass) has a card of his own: at work, or the 💎
+-- window to get him.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
 local Locale = require(Shared.Locale)
@@ -8,6 +13,7 @@ local Format = require(Shared.Util.Format)
 local ShopLogic = require(Shared.Logic.Shop)
 local Formulas = require(Shared.Logic.Formulas)
 local StaffCfg = require(Shared.Config.Staff)
+local Monetization = require(Shared.Config.Monetization)
 local GameConfig = require(Shared.Config.GameConfig)
 local Kit = require(script.Parent.Parent.Kit)
 local Base = require(script.Parent.Parent.Base)
@@ -60,6 +66,45 @@ local function team(scroll, w, slots)
 	end
 end
 
+-- the auto chef of the pass: only in your own restaurant, and only once the pass is on sale (in
+-- Studio always, to try it from the Dev window)
+local function passChef(scroll)
+	if Core.C.Data.role() ~= "owner" then
+		return
+	end
+	local pass = nil
+	for _, gp in ipairs(Monetization.GamePasses) do
+		if gp.id == StaffCfg.Pass.pass then
+			pass = gp
+		end
+	end
+	local owned = string.find("," .. (Players.LocalPlayer:GetAttribute("Passes") or "") .. ",", "," .. StaffCfg.Pass.pass .. ",", 1, true) ~= nil
+	if not pass or (pass.assetId == 0 and not owned and not RunService:IsStudio()) then
+		return
+	end
+	local cw, ch = Cards.size()
+	local grid = Cards.section(scroll, 20, StaffCfg.Pass.icon .. " " .. t("staff." .. StaffCfg.Pass.id))
+	local c = Kit.card({ Name = "PassChef", Size = UDim2.fromOffset(cw, ch), LayoutOrder = 1, Parent = grid })
+	local stroke = c:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = T.gold
+		stroke.Thickness = 3
+		stroke.Transparency = 0
+	end
+	local tile = Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(72, 72), BackgroundColor3 = Kit.tint("gold", 0.7), Parent = c }, { Kit.corner(36), Kit.stroke(T.navy, 2, 0.6) })
+	Kit.label(StaffCfg.Pass.icon, { Parent = tile, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -20), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
+	Kit.label(Monetization.AutoChef.Name, { Parent = c, Position = UDim2.fromOffset(8, 88), Size = UDim2.new(1, -16, 0, 22), TextSize = 18, FontFace = T.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	Kit.label(t("staffdesc." .. StaffCfg.Pass.id), { Parent = c, Position = UDim2.fromOffset(8, 112), Size = UDim2.new(1, -16, 0, ch - 112 - 56), TextSize = 14, FontFace = T.bold, TextColor3 = T.muted, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+	if owned then
+		local b = Kit.button("✅ " .. t("ui.staff_pass_working"), { parent = c, size = UDim2.new(1, -16, 0, 44), position = UDim2.new(0, 8, 1, -50), style = "plain", textSize = 17 })
+		b.AutoButtonColor = false
+	else
+		Kit.button("💎 " .. t("ui.staff_pass_get"), { parent = c, size = UDim2.new(1, -16, 0, 44), position = UDim2.new(0, 8, 1, -50), style = "purple", textSize = 17, onClick = function()
+			Core.C.UI.open("Premium", "pass")
+		end })
+	end
+end
+
 local screen
 screen = Base.make("Staff", "ui.staff", UDim2.fromScale(0.78, 0.82), function(content, s)
 	local Data = Core.C.Data
@@ -74,6 +119,7 @@ screen = Base.make("Staff", "ui.staff", UDim2.fromScale(0.78, 0.82), function(co
 	Cards.money(s.win)
 	local scroll = Kit.scroll({ Name = "Staff", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = content })
 	team(scroll, w, slots)
+	passChef(scroll)
 	local entries = {}
 	for _, cfg in ipairs(StaffCfg.list) do
 		table.insert(entries, {

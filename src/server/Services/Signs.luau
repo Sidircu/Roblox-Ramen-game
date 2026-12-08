@@ -1,6 +1,7 @@
 --!nonstrict
 -- The restaurant's sign over the door (Config/Signs). The owner, or a co-manager, sets its name,
--- style and colours with SetSign (Screens/Sign). The name goes through Roblox's text filter as
+-- style and colours with SetSign (Screens/Sign); the premium styles are bought once with sakura
+-- tokens (Services/Cosmetics). The name goes through Roblox's text filter as
 -- text that every player sees (TextService) before it is shown, and again whenever the restaurant
 -- is loaded, because the filter changes over time. A new name that cannot be checked is not shown.
 local TextService = game:GetService("TextService")
@@ -9,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Signs = require(Shared.Config.Signs)
+local SignColors = require(Shared.Logic.SignColors)
 local Core = require(script.Parent.Parent.Core)
 
 local Service = {}
@@ -69,6 +71,8 @@ function Service.set(player, req)
 	if not style or not board or not text or not name then
 		return
 	end
+	-- letters that would not show on that board are not saved (the editor does not offer them)
+	text = SignColors.text(Signs, style, board, text)
 	if n > 0 and (n < Signs.MinName or n > Signs.MaxName) then
 		return Net.notify(player, "msg.sign_length", { min = Signs.MinName, max = Signs.MaxName }, "error")
 	end
@@ -81,6 +85,17 @@ function Service.set(player, req)
 		shown = Service.filter(name, player.UserId)
 		if not shown then
 			return Net.notify(player, "msg.sign_filter_failed", nil, "error")
+		end
+	end
+	-- a premium look (Config/Cosmetics.Signs) is bought with the owner's sakura tokens the first
+	-- time it is saved; without enough tokens nothing changes
+	if Signs.StyleById[style].premium and not Core.S.Cosmetics.owns(d, style) then
+		-- (only the owner can buy one: a co-manager uses the looks the owner has)
+		if plot.owner ~= player then
+			return Net.notify(player, "msg.cosmetic_owner_only", nil, "error")
+		end
+		if not Core.S.Cosmetics.buy(player, style) then
+			return
 		end
 	end
 	d.sign = { name = name, shown = shown, style = style, board = board, text = text }

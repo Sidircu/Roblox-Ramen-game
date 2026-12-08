@@ -281,7 +281,8 @@ local function hatParts(character, kind, color)
 		cyl(head, W * 1.7, 0.06, CFrame.new(0, H * 0.24, 0) * CFrame.Angles(math.rad(-6), 0, 0), col, M.fabric)
 		cyl(head, W * 1.22, H * 0.08, CFrame.new(0, H * 0.32, 0), col:Lerp(P.black, 0.35), M.fabric)
 	elseif kind == "chef" then
-		cyl(head, W * 1.12, H * 0.25, CFrame.new(0, H * 0.45, 0), P.white, M.fabric)
+		-- (a colour gives the toque a coloured band)
+		cyl(head, W * 1.12, H * 0.25, CFrame.new(0, H * 0.45, 0), color or P.white, M.fabric)
 		for i = 0, 5 do
 			local a = i * math.pi / 3
 			blob(head, Vector3.new(W * 0.45, H * 0.8, W * 0.45), CFrame.new(math.cos(a) * W * 0.28, H * 0.95, math.sin(a) * W * 0.28), P.white, M.fabric)
@@ -835,6 +836,21 @@ function People.staff(character, role, looks, r)
 		People.hair(character, hair, style == "spiky" and "short" or style)
 		People.face(character, r, { skin = skin, brows = hair })
 		People.hat(character, role == "staff_sushi_chef" and "hachimaki" or "chef")
+	elseif role == "staff_auto_chef" then
+		-- the chef of the auto cook game pass (Config/Staff.Pass): white kappogi with a gold collar,
+		-- a long gold apron with 速 ("quick"), a toque with a gold band and a gold star on the chest
+		paint(b, skin, P.white, P.white, c("#1E1E22"), P.black)
+		wrapCollar(b, P.gold)
+		add(t, Vector3.new(0.3, 0.3, 0.03), CFrame.new(-t.Size.X * 0.27, t.Size.Y * 0.22, -t.Size.Z * 0.53) * CFrame.Angles(0, 0, math.rad(45)), P.gold, M.metal, nc({ reflectance = 0.3 }))
+		apron(b, P.gold, true, c("#B3262E"), false)
+		if b.lt then
+			local panel = add(b.lt, Vector3.new(0.7, 0.7, 0.02), CFrame.new(0, -0.55, -b.lt.Size.Z * 0.6), P.gold, M.fabric)
+			Kit.text(panel, Enum.NormalId.Front, "速", { color = "#B3262E" })
+		end
+		shoes(b, "boot", P.black)
+		People.hair(character, hair, style == "spiky" and "short" or style)
+		People.face(character, r, { skin = skin, brows = hair })
+		People.hat(character, "chef", P.gold)
 	elseif role == "sensei" then
 		-- the old master who welcomes a new owner (the tutorial, Services/Mentor): white kappogi,
 		-- long indigo apron with 匠 ("master craftsman"), a tall toque over white hair, bushy white

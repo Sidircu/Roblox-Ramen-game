@@ -9,6 +9,7 @@ local P = require(script.Parent.Parent.Palette)
 local Color = require(script.Parent.Parent.Parent.Util.Color)
 local Recipes = require(script.Parent.Parent.Parent.Config.Recipes)
 local Ingredients = require(script.Parent.Parent.Parent.Config.Ingredients)
+local Cosmetics = require(script.Parent.Parent.Parent.Config.Cosmetics)
 local M = P.M
 
 local function nc(extra)
@@ -65,6 +66,9 @@ local BROTH = {
 -- leaf, or striped in the colours of the rainbow
 local RAINBOW = { "#FF4D4D", "#FF9F1C", "#FFD23F", "#3DDC84", "#3AB0FF", "#9B5DE5" }
 local rareVessel = nil
+-- the bowls of the restaurant (Config/Cosmetics.Bowls): while a dish is built, its bowls and
+-- plates take these glazes (a rare bowl stays golden or rainbow)
+local bowlSkin = nil
 
 -- Bowl look per recipe (outer, inner, band)
 local BOWLS = {
@@ -132,6 +136,8 @@ local function donburi(m, d, h, outer, inner, band)
 		outer, band, mat, shine = P.gold, lerp(P.gold, P.white, 0.5), M.foil, 0.22
 	elseif rareVessel == "rainbow" then
 		outer, band, shine = P.white, P.white, 0.12
+	elseif bowlSkin then
+		outer, inner, band, shine = c(bowlSkin.outer), c(bowlSkin.inner), c(bowlSkin.band), bowlSkin.veins and 0.1 or 0.06
 	end
 	local foot = d * 0.42
 	Kit.cyl(m, foot, 0.08, 0, 0.04, 0, outer, mat, nc())
@@ -156,6 +162,25 @@ local function donburi(m, d, h, outer, inner, band)
 	end
 	Kit.cyl(m, d + 0.02, 0.025, 0, h - 0.012, 0, band or outer, M.smooth, nc())
 	Kit.cyl(m, d - 0.02, 0.02, 0, h, 0, inner, M.smooth, nc())
+	if bowlSkin and not rareVessel then
+		-- the wall at 60% of its height (where the pattern goes)
+		local y = 0.08 + (h - 0.08) * 0.55
+		local r = (foot + (d - foot) * math.sin(0.55 * math.pi / 2)) / 2 + 0.012
+		if bowlSkin.dots then
+			-- a ring of little flowers (petals, sometsuke blossoms, festival dots)
+			for k = 0, 11 do
+				local a = k * math.pi / 6
+				Kit.ball(m, 0.075, math.cos(a) * r, y + ((k % 2 == 0) and 0.04 or -0.04), math.sin(a) * r, c(bowlSkin.dots), M.smooth, nc())
+			end
+		end
+		if bowlSkin.veins then
+			-- kintsugi: gold veins across the dark glaze, as on a mended bowl
+			for k = 0, 4 do
+				local a = k * math.pi * 2 / 5 + 0.3
+				Kit.box(m, 0.02, (h - 0.1) * 0.75, 0.02, math.cos(a) * r, y - 0.02, math.sin(a) * r, c(bowlSkin.veins), M.foil, nc({ rot = CFrame.Angles(0, -a, math.rad(18 + k * 9)) }))
+			end
+		end
+	end
 	return h + 0.012
 end
 
@@ -174,6 +199,8 @@ end
 local function plateRound(m, d, color, rim)
 	if rareVessel then
 		color, rim = (rareVessel == "gold") and P.gold or P.white, (rareVessel == "gold") and lerp(P.gold, P.white, 0.5) or Color.hex(RAINBOW[5])
+	elseif bowlSkin then
+		color, rim = c(bowlSkin.plate), c(bowlSkin.rim)
 	end
 	Kit.cyl(m, d * 0.6, 0.05, 0, 0.025, 0, color or F.porcelain, M.smooth, nc())
 	Kit.cyl(m, d, 0.05, 0, 0.07, 0, color or F.porcelain, M.smooth, nc({ reflectance = 0.06 }))
@@ -186,6 +213,8 @@ end
 local function plateRect(m, w, d, color, rim)
 	if rareVessel then
 		color, rim = (rareVessel == "gold") and P.gold or P.white, (rareVessel == "gold") and lerp(P.gold, P.white, 0.5) or Color.hex(RAINBOW[5])
+	elseif bowlSkin then
+		color, rim = c(bowlSkin.plate), c(bowlSkin.rim)
 	end
 	Kit.box(m, w * 0.85, 0.04, d * 0.8, 0, 0.02, 0, color, M.smooth, nc())
 	Kit.box(m, w, 0.05, d, 0, 0.065, 0, color, M.smooth, nc({ reflectance = 0.06 }))
@@ -1006,8 +1035,9 @@ local function rareGlow(m, color, sparkles)
 end
 
 -- gold: true (the recipe is mastered: a gold mat), "gold" (a rare golden bowl: the mat, more
--- sparkles and a glow) or "rainbow" (the rarest: a ring of rainbow lights)
-local function dish(recipeId, gold)
+-- sparkles and a glow) or "rainbow" (the rarest: a ring of rainbow lights). skin: the id of the
+-- restaurant's bowls (Config/Cosmetics.Bowls; nil or the first one: the classic bowls)
+local function dish(recipeId, gold, skin)
 	local recipe = Recipes.byId[recipeId]
 	local m = Kit.model("Dish")
 	if gold == "rainbow" then
@@ -1034,6 +1064,8 @@ local function dish(recipeId, gold)
 	end
 	local kind = recipe.dish
 	rareVessel = (gold == "gold" or gold == "rainbow") and gold or nil
+	local sk = skin and Cosmetics.ById[skin]
+	bowlSkin = (sk and sk.kind == "bowl" and sk.outer) and sk or nil
 	if kind == "nigiri" then
 		dishNigiri(m, recipe)
 	elseif kind == "maki" then
@@ -1078,8 +1110,12 @@ local function dish(recipeId, gold)
 		plateRound(m, 1.2)
 	end
 	rareVessel = nil
+	bowlSkin = nil
 	Kit.finish(m, Vector3.new(1.6, 1, 1.2))
 	m:SetAttribute("Recipe", recipeId)
+	if skin then
+		m:SetAttribute("Skin", skin)
+	end
 	return m
 end
 

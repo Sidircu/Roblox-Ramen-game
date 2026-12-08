@@ -24,13 +24,20 @@ local function strip(m)
 	end
 end
 
--- the model of `kind` ("item" or "dish") and `id`, built once; false when it cannot be built
+-- the model of `kind` and `id`, built once; false when it cannot be built. Kinds: "item" (an object
+-- of Config/Items), "dish" (a recipe), "bowl" (a bowl of Config/Cosmetics, with a ramen in it),
+-- "rare" (a ramen in a rare bowl: "gold" or "rainbow")
+local SHOWCASE = "shoyu_ramen"
 local function source(kind, id)
 	local key = kind .. ":" .. id
 	if cache[key] == nil then
 		local ok, m = pcall(function()
 			if kind == "item" then
 				return Registry.build(id, { styles = {} })
+			elseif kind == "bowl" then
+				return Registry.food("dish", SHOWCASE, nil, id)
+			elseif kind == "rare" then
+				return Registry.food("dish", SHOWCASE, id)
 			end
 			return Registry.food("dish", id)
 		end)

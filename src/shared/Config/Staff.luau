@@ -18,6 +18,12 @@ for i, s in ipairs(list) do
 	byId[s.id] = s
 end
 
+-- the chef of the auto cook game pass (Config/Monetization gp_auto_cook): not in the list (he is
+-- never hired, paid or counted in the team), he cooks at every kind of station and serves what he
+-- cooks when there is no waiter (Services/Staff)
+local Pass = { id = "staff_auto_chef", icon = "🤖", lv = 1, hire = 0, salary = 0, tasks = { "cook" }, stations = { "ramen", "sushi", "drink", "griddle", "fryer", "takoyaki", "dessert" }, shirt = "#F4F1EA", pass = "gp_auto_cook" }
+byId[Pass.id] = Pass
+
 local NAMES = {
 	"Kenji", "Yuki", "Haruto", "Sakura", "Ren", "Aoi", "Sota", "Hina", "Daiki", "Mei",
 	"Takumi", "Yui", "Riku", "Nanami", "Kaito", "Rin", "Hiro", "Emi", "Shun", "Koharu",
@@ -26,6 +32,7 @@ local NAMES = {
 return {
 	list = list,
 	byId = byId,
+	Pass = Pass,
 	Names = NAMES,
 	MaxTrainLevel = 5,
 	-- base slots and extra slots granted by expansions

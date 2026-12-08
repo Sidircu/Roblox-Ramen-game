@@ -11,7 +11,7 @@ It runs the real builder modules (src/shared/Models) on a small Roblox API mock
   python3 tools/preview.py interior out.png      (roof removed, starter layout)
   python3 tools/preview.py street out.png   [--focus=xmin,xmax,zmin,zmax] frames an area
   python3 tools/preview.py plots out.png     (the street of four restaurants, two of them empty lots)
-  python3 tools/preview.py signs out.png     (the five styles of the restaurant sign)
+  python3 tools/preview.py signs out.png     (the eight styles of the restaurant sign)
   python3 tools/preview.py eye out.png --eye=x,y,z --look=x,y,z [--fov=74] [--people=x,z,turn;...]
                                              (what a player sees: the restaurant, its starting objects and
                                               the street, from an eye at x,y,z looking at x,y,z)
@@ -139,10 +139,10 @@ function scene_items(ids)
   return root
 end
 
--- the five styles of the restaurant sign (Config/Signs) side by side, each with its own colours
+-- the eight styles of the restaurant sign (Config/Signs) in two columns, each with its own colours;
+-- the gold one asks for gold letters, which Logic/SignColors turns dark so they can be read
 function scene_signs()
   local root = Instance.new("Model")
-  local Signs = require(Shared.Config.Signs)
   local B = Registry.Building
   local looks = {
     { style = "wood", board = "hinoki", text = "ink" },
@@ -150,13 +150,17 @@ function scene_signs()
     { style = "noren", board = "indigo", text = "white" },
     { style = "neon", board = "indigo", text = "sakura" },
     { style = "lanterns", board = "cream", text = "red" },
+    { style = "gold", board = "hinoki", text = "gold" },
+    { style = "sakura", board = "cream", text = "red" },
+    { style = "rainbow", board = "hinoki", text = "white" },
   }
   for i, look in ipairs(looks) do
     local sign = { name = "Sakura Ramen", shown = "Sakura Ramen", style = look.style, board = look.board, text = look.text }
     local m = B.shopSign(root, sign, false)
+    local col, row = math.floor((i - 1) / 4), (i - 1) % 4
     for _, d in ipairs(m:GetDescendants()) do
       if d:IsA("BasePart") then
-        d.CFrame = d.CFrame + Vector3.new(0, (3 - i) * 4.2, 0)
+        d.CFrame = d.CFrame + Vector3.new(col * 22, (2 - row) * 4.6, 0)
       end
     end
   end

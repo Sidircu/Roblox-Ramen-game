@@ -35,6 +35,7 @@ Net.Events = {
 	"Like", -- like the restaurant you are visiting
 	"ClaimGift", -- (index) free gift for minutes played
 	"RedeemCode", -- (code)
+	"ClaimGroup", -- the gift for joining the game's Roblox group (checked by the server)
 	"SetSetting", -- (key, value)
 	"SetPermission", -- (userId, level "helper"|"comanager"|"none") in your restaurant
 	"GoHome", -- back to the door of your restaurant
@@ -42,6 +43,8 @@ Net.Events = {
 	"SetSign", -- ({ name, style, board, text }) the restaurant's sign over the door
 	"Franchise", -- (cityId)
 	"BuyWithRobux", -- (kind "gamepass"|"product", id)
+	"BuyCosmetic", -- (id) a bowl, sign look or theme of Config/Cosmetics, with sakura tokens (and put on)
+	"UseCosmetic", -- (id) an owned one
 	"TutorialStep", -- (step)
 	"TutorialReward", -- (kind "serve"|"done") the tutorial's gifts, checked by the server
 	"HintSeen", -- (id) a one-time tip was shown

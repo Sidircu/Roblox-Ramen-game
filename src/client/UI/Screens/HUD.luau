@@ -1,7 +1,9 @@
 --!nonstrict
 -- Always-visible HUD: few fixed buttons, big and colourful; everything else opens from them.
 --   top-centre    yen and sakura in big numbers (they pulse when they go up, 12.3K / 4.5M), the
---                 level badge with its XP bar, and under them the clock, the day and the rating
+--                 level badge with its XP bar, and under them the clock, the day and the rating,
+--                 and, left of the clock, the boosts of the restaurant with their time left (tap:
+--                 the 💎 window)
 --   left column   the big coloured buttons: ingredients (green), shop (gold), recipes (orange),
 --                 staff (blue), decorate (pink), rebirth (purple), each with a red dot counting
 --                 what waits there (and a little hop every few seconds while it does)
@@ -64,6 +66,14 @@ local CORNER_BUTTONS = {
 	{ id = "Premium", icon = "💎", key = "ui.premium", color = "purple" },
 	{ id = "Invite", icon = "👋", key = "ui.hud_friends", color = "blue" },
 	{ id = "Settings", icon = "⚙️", key = "ui.hud_settings", color = "navy", small = true },
+}
+
+-- the boosts bought with Robux (Config/Monetization) shown left of the clock while they last
+local BOOST_CHIPS = {
+	{ id = "x2", icon = "⚡ ×2", color = "gold" },
+	{ id = "rush", icon = "🔔", color = "orange" },
+	{ id = "golden", icon = "🌟", color = "gold" },
+	{ id = "rare", icon = "✨", color = "purple" },
 }
 
 -- sizes per kind of screen (units, see Controllers/UI); goalX: centre of the bottom bar as a
@@ -261,6 +271,20 @@ function HUD.create(root)
 		NetDef.event("GoHome"):FireServer()
 	end })
 
+	-- left of the clock, on its row: the boosts that run now, with the time left (the toasts and
+	-- the cards of purchases show under the clock, so they never hide them)
+	refs.boosts = Kit.new("Frame", { Name = "Boosts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, -150, 0, 60), Size = UDim2.fromOffset(320, 30), Visible = false, Parent = top }, {
+		Kit.list(Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center),
+	})
+	refs.boostChips = {}
+	for i, b in ipairs(BOOST_CHIPS) do
+		local chip = pill({ Name = "Boost_" .. b.id, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, Visible = false, Parent = refs.boosts }, function()
+			Core.C.UI.open("Premium", "boost")
+		end, Kit.accent(b.color))
+		Kit.padding(12, 0).Parent = chip
+		refs.boostChips[b.id] = { chip = chip, def = b, label = words(chip, "", 15, { Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, outline = 2 }) }
+	end
+
 	-- left column
 	refs.dock = Kit.new("Frame", { Name = "Dock", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(80, 520), Parent = top }, {
 		Kit.list(Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
@@ -354,6 +378,7 @@ function HUD.create(root)
 			task.wait(1)
 			HUD.refreshTickets()
 			HUD.refreshInfo()
+			HUD.refreshBoosts()
 			HUD.day()
 			HUD.refreshGift()
 			HUD.refreshGoal()
@@ -404,6 +429,13 @@ function HUD.layout()
 	-- clock under the money
 	refs.day.Position = UDim2.new(0.5, 0, 0, h + (phone and 10 or 14))
 	refs.day.Size = UDim2.fromOffset(phone and 280 or 340, l.info)
+	local dayW = phone and 280 or 340
+	refs.boosts.Position = UDim2.new(0.5, -(dayW / 2 + 8), 0, h + (phone and 10 or 14))
+	refs.boosts.Size = UDim2.fromOffset(phone and 210 or 320, l.info)
+	for _, c in pairs(refs.boostChips) do
+		c.chip.Size = UDim2.fromOffset(0, l.info)
+		c.label.Size = UDim2.fromOffset(0, l.info)
+	end
 	refs.visit.Position = UDim2.new(0.5, 0, 0, h + l.info + (phone and 16 or 22))
 	-- corner buttons
 	local cw = l.corner
@@ -757,6 +789,8 @@ function HUD.refreshBadges()
 	refs.buttons.Franchise.badge((franchise and franchise.ready and franchise.ready()) and 1 or 0)
 	local daily = Core.C.UI.screens.Daily
 	refs.cornerButtons.Daily.badge((daily and daily.claimable and daily.claimable()) and 1 or 0)
+	local premium = Core.C.UI.screens.Premium
+	refs.cornerButtons.Premium.badge((premium and premium.giftReady and premium.giftReady()) and 1 or 0)
 end
 
 -- the tutorial dims the buttons while you work in the world (Controllers/Tutorial), so the thing
@@ -914,6 +948,38 @@ function HUD.refreshInfo()
 	end
 	refs.tickets.Position = UDim2.new(1, -10, 0, below)
 	HUD.day()
+end
+
+------------------------------------------------------------------ boosts
+-- the chips of the boosts that run in the restaurant you work in
+function HUD.refreshBoosts()
+	local Data = Core.C.Data
+	if not refs.boosts or not Data.ready then
+		return
+	end
+	local boosts = Data.w("boosts") or {}
+	local now = workspace:GetServerTimeNow()
+	local any = false
+	for id, c in pairs(refs.boostChips) do
+		local text = nil
+		if id == "rare" then
+			local n = Data.w("rareLeft") or 0
+			if n > 0 then
+				text = c.def.icon .. " " .. n
+			end
+		else
+			local left = (boosts[id] or 0) - now
+			if left > 0 then
+				text = c.def.icon .. "  " .. Format.duration(left)
+			end
+		end
+		c.chip.Visible = text ~= nil
+		if text then
+			c.label.Text = text
+			any = true
+		end
+	end
+	refs.boosts.Visible = any and not (Core.C.Build and Core.C.Build.active)
 end
 
 ------------------------------------------------------------------ orders

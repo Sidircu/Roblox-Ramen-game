@@ -288,8 +288,13 @@ end
 function cm.Player.GetRankInGroup()
 	return 0
 end
-function cm.Player.IsInGroup()
-	return false
+-- group membership: Sim.groups["userId:groupId"] = true
+function cm.Player.IsInGroup(self, id)
+	return Sim.groups["" .. self.UserId .. ":" .. tostring(id)] == true
+end
+function cm.Player.IsInGroupAsync(self, id)
+	task.wait(0.05)
+	return cm.Player.IsInGroup(self, id)
 end
 function cm.Player.GetFriendsOnline()
 	return {}
@@ -979,6 +984,10 @@ function cm.MarketplaceService.PromptProductPurchase() end
 function cm.MarketplaceService.GetProductInfo(_, id)
 	return { Name = "Product " .. tostring(id), PriceInRobux = 10 }
 end
+function cm.MarketplaceService.GetProductInfoAsync(self, id)
+	task.wait(0.05)
+	return cm.MarketplaceService.GetProductInfo(self, id)
+end
 
 cm.Debris = {}
 function cm.Debris.AddItem(_, inst, t)
@@ -1077,6 +1086,21 @@ function cm.LocalizationService.GetCountryRegionForPlayerAsync()
 	return "IT"
 end
 cm.GroupService = {}
+-- the groups of a user (Sim.groups), as Roblox lists them: { { Id = groupId, ... } }
+function cm.GroupService.GetGroupsAsync(_, userId)
+	task.wait(0.05)
+	local out = {}
+	for k, v in pairs(Sim.groups) do
+		local u, g = k:match("^(%d+):(%d+)$")
+		if v == true and tonumber(u) == userId then
+			table.insert(out, { Id = tonumber(g), Name = "Group " .. g, Rank = 1, Role = "Member" })
+		end
+	end
+	return out
+end
+function cm.GroupService.PromptJoinAsync()
+	return Enum.GroupMembershipStatus.None
+end
 cm.ServerStorage = {}
 cm.ServerScriptService = {}
 cm.ReplicatedStorage = {}

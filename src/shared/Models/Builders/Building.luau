@@ -9,6 +9,7 @@ local Color = require(script.Parent.Parent.Parent.Util.Color)
 local M = P.M
 
 local Signs = require(script.Parent.Parent.Parent.Config.Signs)
+local SignColors = require(script.Parent.Parent.Parent.Logic.SignColors)
 
 local JP_FONT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
 -- the letters of each style of shop sign (Config/Signs)
@@ -18,7 +19,12 @@ local SIGN_FONTS = {
 	noren = Font.fromEnum(Enum.Font.PermanentMarker),
 	neon = Font.fromEnum(Enum.Font.FredokaOne),
 	lanterns = Font.fromEnum(Enum.Font.LuckiestGuy),
+	gold = Font.fromEnum(Enum.Font.Fondamento),
+	sakura = Font.fromEnum(Enum.Font.Merriweather),
+	rainbow = Font.fromEnum(Enum.Font.FredokaOne),
 }
+-- the colours of the rainbow neon sign (and of the night theme's tubes)
+local RAINBOW = { "#FF4D4D", "#FF9F1C", "#FFD23F", "#3DDC84", "#3AB0FF", "#9B5DE5" }
 local B = {}
 
 local function tag(part, name, attrs)
@@ -913,7 +919,8 @@ function B.shopSign(parent, sign, deluxe)
 	local x, y, z, w, h = cfg.x, cfg.y, cfg.z, cfg.width, cfg.height
 	local style = Signs.StyleById[sign.style or ""] and sign.style or Signs.Default.style
 	local boardC = Color.hex((Signs.ColorById[sign.board or ""] or Signs.ColorById[Signs.Default.board]).hex)
-	local textC = Color.hex((Signs.ColorById[sign.text or ""] or Signs.ColorById[Signs.Default.text]).hex)
+	-- (letters too close to the colour of their board are not used: Logic/SignColors)
+	local textC = Color.hex(Signs.ColorById[SignColors.text(Signs, style, sign.board, sign.text or Signs.Default.text)].hex)
 	local name = (sign.shown and sign.shown ~= "") and sign.shown or nil
 	local NC = { collide = false, shadow = false }
 	local m = Kit.model("ShopSign")
@@ -940,9 +947,59 @@ function B.shopSign(parent, sign, deluxe)
 		-- the letters run across the three panels
 		face = Kit.box(m, w - 0.2, h - 0.3, 0.02, x, y - 0.05, z - 0.17, boardC, M.fabric, NC)
 		face.Transparency = 1
+	elseif style == "gold" then
+		-- gold leaf: a gilded board in a black lacquer frame with a thin gold line and gold studs
+		face = Kit.box(m, w, h, 0.4, x, y, z, Color.hex(Signs.StyleById.gold.face), M.foil, { collide = false, reflectance = 0.18 })
+		for _, dy in ipairs({ -h / 2, h / 2 }) do
+			Kit.box(m, w + 0.5, 0.26, 0.5, x, y + dy, z, P.black, M.smooth, NC)
+			Kit.box(m, w + 0.3, 0.06, 0.54, x, y + dy - (dy > 0 and 0.08 or -0.08), z, P.gold, M.foil, NC)
+		end
+		for _, sx in ipairs({ -1, 1 }) do
+			Kit.box(m, 0.26, h + 0.5, 0.5, x + sx * (w / 2 + 0.12), y, z, P.black, M.smooth, NC)
+			for _, sy in ipairs({ -1, 1 }) do
+				Kit.ball(m, 0.44, x + sx * (w / 2 + 0.12), y + sy * h / 2, z - 0.22, P.gold, M.foil, NC)
+			end
+		end
+		Kit.light(face, "Surface", P.lamp_warm, 10, 1.3, { face = Enum.NormalId.Front })
+	elseif style == "sakura" then
+		-- a board in a dark frame under two blossoming cherry branches, a few petals falling
+		Kit.box(m, w, h, 0.4, x, y, z, P.wood_black, M.wood, { collide = false })
+		face = Kit.box(m, w - 0.4, h - 0.5, 0.05, x, y, z - 0.23, boardC, M.wood, NC)
+		local blossom = { P.sakura, P.sakura_dark, P.white }
+		for _, sx in ipairs({ -1, 1 }) do
+			-- the branch: three twigs from the corner towards the middle, blossoms along them
+			local bx, by = x + sx * (w / 2 + 0.2), y + h / 2 + 0.1
+			for k = 0, 2 do
+				local len = 3.2 - k * 0.7
+				local ang = math.rad(sx * (12 + k * 16))
+				local cx, cy = bx - sx * math.cos(math.rad(12 + k * 16)) * len / 2, by - math.sin(math.rad(12 + k * 16)) * len / 2 + k * 0.25
+				Kit.box(m, len, 0.12, 0.12, cx, cy, z - 0.36, P.wood_black, M.wood, { collide = false, shadow = false, rot = CFrame.Angles(0, 0, ang) })
+				for b = 0, 3 do
+					local tb = (b + 0.5) / 4
+					local px = bx - sx * math.cos(math.rad(12 + k * 16)) * len * tb
+					local py = by - math.sin(math.rad(12 + k * 16)) * len * tb + k * 0.25
+					Kit.ball(m, 0.34 - b * 0.03, px, py + 0.1, z - 0.42, blossom[(b + k) % 3 + 1], M.fabric, NC)
+				end
+			end
+		end
+		local petals = Kit.box(m, w, 0.2, 0.6, x, y + h / 2 + 0.3, z - 0.6, P.white, M.smooth, { collide = false, shadow = false, transparency = 1 })
+		Kit.particles(petals, "petals", { rate = 3 })
+	elseif style == "rainbow" then
+		-- glowing letters in a frame of neon tubes in the six colours of the rainbow
+		face = Kit.box(m, w, h, 0.3, x, y, z, Color.hex(Signs.StyleById.rainbow.face), M.smooth, { collide = false })
+		local n = #RAINBOW
+		local seg = (w - 0.2) / n
+		for i, col in ipairs(RAINBOW) do
+			local cx = x - (w - 0.2) / 2 + seg * (i - 0.5)
+			Kit.box(m, seg, 0.12, 0.12, cx, y + h / 2 - 0.12, z - 0.17, Color.hex(col), M.neon, NC)
+			Kit.box(m, seg, 0.12, 0.12, x + (w - 0.2) / 2 - seg * (i - 0.5), y - h / 2 + 0.12, z - 0.17, Color.hex(col), M.neon, NC)
+		end
+		Kit.box(m, 0.12, h - 0.24, 0.12, x - (w / 2 - 0.12), y, z - 0.17, Color.hex(RAINBOW[1]), M.neon, NC)
+		Kit.box(m, 0.12, h - 0.24, 0.12, x + (w / 2 - 0.12), y, z - 0.17, Color.hex(RAINBOW[n]), M.neon, NC)
+		Kit.light(face, "Surface", Color.hex("#FF5AC8"), 12, 1.4, { face = Enum.NormalId.Front })
 	elseif style == "neon" then
 		-- glowing letters and a neon tube round a dark board in the board's colour
-		face = Kit.box(m, w, h, 0.3, x, y, z, boardC:Lerp(Color3.new(0, 0, 0), 0.55), M.smooth, { collide = false })
+		face = Kit.box(m, w, h, 0.3, x, y, z, boardC:Lerp(Color3.new(0, 0, 0), Signs.StyleById.neon.darken), M.smooth, { collide = false })
 		for _, dy in ipairs({ -(h / 2 - 0.12), h / 2 - 0.12 }) do
 			Kit.box(m, w - 0.2, 0.1, 0.1, x, y + dy, z - 0.17, textC, M.neon, NC)
 		end
@@ -972,8 +1029,9 @@ function B.shopSign(parent, sign, deluxe)
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 40
-	gui.LightInfluence = style == "neon" and 0 or 1
-	gui.Brightness = style == "neon" and 2.2 or 1
+	local glowing = style == "neon" or style == "rainbow"
+	gui.LightInfluence = glowing and 0 or 1
+	gui.Brightness = glowing and 2.2 or 1
 	gui.Parent = face
 	local title = Instance.new("TextLabel")
 	title.Name = "Name"
@@ -1001,7 +1059,7 @@ function B.shopSign(parent, sign, deluxe)
 		sub.Parent = gui
 	end
 	-- the deluxe facade adds golden tubes over and under the sign (neon glows already)
-	if deluxe and style ~= "neon" then
+	if deluxe and not glowing and style ~= "gold" then
 		for _, dy in ipairs({ -(h / 2 + 0.1), h / 2 + 0.1 }) do
 			Kit.box(m, w, 0.1, 0.1, x, y + dy, z - 0.25, P.neon_yellow, M.neon, NC)
 		end
@@ -1055,6 +1113,230 @@ end
 
 function B.tag(part, name, attrs)
 	return tag(part, name, attrs)
+end
+
+------------------------------------------------------------------ themes
+-- The theme of a restaurant's outside (Config/Cosmetics.Themes), along the street front of its
+-- ground-floor dining rooms: fronts = { { x0, x1, top } } in restaurant coordinates (top = height
+-- of the roof edge over that stretch). keep = what must stay clear: { sign = { x0, x1, y0, y1 }
+-- (the shop sign over the door), ground = { { x0, x1 } } (the door, the menu board, the OPEN sign,
+-- a terrace: nothing stands on the ground there) }. Nothing collides, casts a shadow or can be
+-- clicked: it is only to look at. Returns the model "Theme" (nil for none).
+local THEME_NC = { collide = false, shadow = false, query = false }
+
+local function onGround(keep, x, half)
+	for _, r in ipairs(keep and keep.ground or {}) do
+		if x + (half or 0) > r[1] and x - (half or 0) < r[2] then
+			return true
+		end
+	end
+	return false
+end
+
+-- true when something at x, from height y0 to y1, would touch the shop sign
+local function onSign(keep, x, half, y0, y1)
+	local r = keep and keep.sign
+	return r ~= nil and x + half > r[1] and x - half < r[2] and y1 > r[3] and y0 < r[4]
+end
+
+local function winterFront(m, x0, x1, top, rnd, keep)
+	local len = x1 - x0
+	local cx = (x0 + x1) / 2
+	local snow, ice = Color.hex("#FBFDFF"), Color.hex("#CFEFFF")
+	-- a soft layer of snow on the roof edge, bulging over the front
+	Kit.box(m, len + 0.4, 0.45, 2.4, cx, top + 1.38, 0.5, snow, M.snow, THEME_NC)
+	local n = math.max(2, math.floor(len / 3))
+	for i = 0, n - 1 do
+		local x = x0 + (i + 0.5) * len / n
+		Kit.blob(m, len / n + 0.8, 0.75, 1.1, x, top + 1.3, -0.55, snow, M.snow, THEME_NC)
+	end
+	-- icicles along the edge, of every length (short ones over the sign)
+	local k = x0 + 0.8
+	while k < x1 - 0.6 do
+		local l = 0.5 + rnd:NextNumber() * 1.3
+		if onSign(keep, k, 0.1, top + 0.65 - l, top + 1.05) then
+			l = math.max(0.25, top + 0.6 - keep.sign[4])
+		end
+		Kit.box(m, 0.16, l, 0.16, k, top + 1.05 - l / 2, -0.8, ice, M.glass, { collide = false, shadow = false, query = false, transparency = 0.25 })
+		if l > 0.45 then
+			Kit.box(m, 0.08, 0.3, 0.08, k, top + 1.05 - l - 0.1, -0.8, ice, M.glass, { collide = false, shadow = false, query = false, transparency = 0.3 })
+		end
+		k = k + 1.1 + rnd:NextNumber() * 0.9
+	end
+	-- warm string lights under the eaves
+	Kit.box(m, len - 0.6, 0.05, 0.05, cx, top + 0.62, -0.95, P.black, M.smooth, THEME_NC)
+	local bulb = Color.hex("#FFE6B0")
+	local count = 0
+	local bx = x0 + 0.9
+	while bx < x1 - 0.5 do
+		local b = Kit.ball(m, 0.28, bx, top + 0.45 + ((count % 2 == 0) and 0 or -0.12), -0.95, bulb, M.neon, THEME_NC)
+		if count % 6 == 0 then
+			Kit.light(b, "Point", bulb, 10, 0.8)
+		end
+		count += 1
+		bx += 1.6
+	end
+	-- snow banked against the wall at both ends
+	for _, ex in ipairs({ x0 + 1.4, x1 - 1.4 }) do
+		if not onGround(keep, ex, 2.2) then
+			Kit.blob(m, 2.6, 0.9, 1.6, ex, 0.3, -1.0, snow, M.snow, THEME_NC)
+			Kit.blob(m, 1.6, 0.6, 1.2, ex + (ex < cx and 1.5 or -1.5), 0.2, -0.9, snow, M.snow, THEME_NC)
+		end
+	end
+	-- snowflakes falling in front of the restaurant
+	local sky = Kit.box(m, len, 0.2, 5, cx, top + 7, -4, snow, M.smooth, { collide = false, shadow = false, query = false, transparency = 1 })
+	Kit.particles(sky, "snow", { rate = math.floor(len / 5) + 4 })
+end
+
+-- a snowman on the sidewalk (x: where), in front of the bamboo fence, facing the street
+local function snowman(m, x)
+	local snow = Color.hex("#FBFDFF")
+	local z = -2.6
+	Kit.ball(m, 2.2, x, 1.0, z, snow, M.snow, THEME_NC)
+	Kit.ball(m, 1.6, x, 2.7, z, snow, M.snow, THEME_NC)
+	Kit.ball(m, 1.15, x, 3.95, z, snow, M.snow, THEME_NC)
+	for _, ex in ipairs({ -0.2, 0.2 }) do
+		Kit.ball(m, 0.14, x + ex, 4.1, z - 0.5, P.black, M.smooth, THEME_NC)
+	end
+	Kit.cylH(m, 0.14, 0.5, x, 3.95, z - 0.75, Color.hex("#F27A2E"), M.smooth, THEME_NC, "z")
+	for k = 0, 2 do
+		Kit.ball(m, 0.14, x, 2.35 + k * 0.32, z - 0.78, P.black, M.smooth, THEME_NC)
+	end
+	-- red scarf and knitted hat with a bobble
+	Kit.cyl(m, 1.25, 0.25, x, 3.42, z, P.lacquer, M.fabric, THEME_NC)
+	Kit.box(m, 0.3, 0.8, 0.1, x + 0.3, 3.0, z - 0.6, P.lacquer, M.fabric, THEME_NC)
+	Kit.cyl(m, 0.95, 0.45, x, 4.45, z, P.lacquer, M.fabric, THEME_NC)
+	Kit.ball(m, 0.36, x, 4.8, z, P.white, M.fabric, THEME_NC)
+	-- twig arms
+	for _, s in ipairs({ -1, 1 }) do
+		Kit.box(m, 1.4, 0.1, 0.1, x + s * 1.3, 3.0, z, P.wood_dark, M.wood, { collide = false, shadow = false, query = false, rot = CFrame.Angles(0, 0, math.rad(s * 25)) })
+	end
+end
+
+local FESTIVAL = { "#D9363E", "#FFD23F", "#3AB0FF", "#3DDC84", "#FF5AC8", "#FF9F1C" }
+
+local function festivalFront(m, x0, x1, top, keep)
+	local len = x1 - x0
+	local cx = (x0 + x1) / 2
+	-- a rope of paper lanterns, red and white, under the roof edge (none in front of the sign)
+	Kit.box(m, len - 0.4, 0.06, 0.06, cx, top - 0.2, -1.1, P.black, M.smooth, THEME_NC)
+	local i = 0
+	local lx = x0 + 1.5
+	while lx < x1 - 1 do
+		if not onSign(keep, lx, 0.6, top - 2.0, top - 0.2) then
+			local col = (i % 2 == 0) and P.lacquer or P.paper
+			Kit.box(m, 0.04, 0.35, 0.04, lx, top - 0.38, -1.1, P.black, M.smooth, THEME_NC)
+			Kit.cyl(m, 0.5, 0.12, lx, top - 0.6, -1.1, P.wood_black, M.wood, THEME_NC)
+			local body = Kit.blob(m, 0.95, 1.2, 0.95, lx, top - 1.25, -1.1, col, M.smooth, THEME_NC)
+			Kit.cyl(m, 0.5, 0.12, lx, top - 1.9, -1.1, P.wood_black, M.wood, THEME_NC)
+			if i % 3 == 0 then
+				Kit.light(body, "Point", P.lamp_warm, 9, 0.9)
+			end
+			i += 1
+		end
+		lx += 3
+	end
+	-- pennants of every colour along the top edge
+	Kit.box(m, len, 0.05, 0.05, cx, top + 0.9, -0.85, P.black, M.smooth, THEME_NC)
+	local k = 0
+	local px = x0 + 0.6
+	while px < x1 - 0.4 do
+		local col = Color.hex(FESTIVAL[k % #FESTIVAL + 1])
+		Kit.box(m, 0.62, 0.62, 0.04, px, top + 0.55, -0.85, col, M.fabric, { collide = false, shadow = false, query = false, rot = CFrame.Angles(0, 0, math.rad(45)) })
+		k += 1
+		px += 1.05
+	end
+	-- two tall nobori banners with 祭 ("festival") at the ends of the front, on the sidewalk
+	for _, s in ipairs({ -1, 1 }) do
+		local bx = s < 0 and (x0 + 1.4) or (x1 - 1.4)
+		if not onGround(keep, bx, 1.8) then
+			local z = -2.2
+			Kit.cyl(m, 0.22, 10, bx, 5, z, P.wood_dark, M.wood, THEME_NC)
+			Kit.box(m, 2, 0.12, 0.12, bx + s * 0.9 * -1, 9.8, z, P.wood_dark, M.wood, THEME_NC)
+			local flag = Kit.box(m, 1.6, 6.5, 0.06, bx - s * 0.9, 6.4, z, P.lacquer, M.fabric, THEME_NC)
+			Kit.box(m, 1.6, 0.4, 0.07, bx - s * 0.9, 9.4, z, P.white, M.fabric, THEME_NC)
+			Kit.text(flag, Enum.NormalId.Front, "祭", { color = "#FFFFFF", font = JP_FONT })
+			Kit.text(flag, Enum.NormalId.Back, "祭", { color = "#FFFFFF", font = JP_FONT })
+		end
+	end
+end
+
+local function nightFront(m, x0, x1, top, keep)
+	local len = x1 - x0
+	local cx = (x0 + x1) / 2
+	local pink, cyan, violet = P.neon_pink, P.neon_blue, Color.hex("#9B5DE5")
+	-- two neon tubes along the roof edge and one at each end, down to the ground (down to the
+	-- railing where a terrace stands in front)
+	Kit.box(m, len - 0.2, 0.16, 0.16, cx, top + 1.0, -0.85, pink, M.neon, THEME_NC)
+	Kit.box(m, len - 0.2, 0.12, 0.12, cx, top + 0.55, -0.85, cyan, M.neon, THEME_NC)
+	for _, ex in ipairs({ x0 + 0.35, x1 - 0.35 }) do
+		local y0 = onGround(keep, ex, 0.1) and 4.5 or 0.1
+		Kit.box(m, 0.16, top + 1.0 - y0, 0.16, ex, (top + 1.0 + y0) / 2, -0.85, pink, M.neon, THEME_NC)
+	end
+	-- violet light washing up the wall, from small lamps on the sidewalk
+	local n = math.max(1, math.floor(len / 12))
+	for i = 0, n - 1 do
+		local x = x0 + (i + 0.5) * len / n
+		if not onGround(keep, x, 0.6) then
+			local base = Kit.box(m, 0.8, 0.3, 0.8, x, 0.15, -2.0, P.charcoal, M.metal, THEME_NC)
+			Kit.light(base, "Spot", violet, 16, 2.2, { face = Enum.NormalId.Top, angle = 70 })
+		end
+	end
+	-- a few neon stars on the facade above the windows (none on the sign)
+	local sx = x0 + 4
+	local k = 0
+	while sx < x1 - 3 do
+		if not onSign(keep, sx, 0.6, top - 1.4, top - 0.4) then
+			local col = (k % 2 == 0) and P.neon_yellow or cyan
+			for _, r in ipairs({ 0, 90 }) do
+				Kit.box(m, 0.9, 0.12, 0.06, sx, top - 0.9, -0.5, col, M.neon, { collide = false, shadow = false, query = false, rot = CFrame.Angles(0, 0, math.rad(r + 45 * (k % 2))) })
+			end
+			k += 1
+		end
+		sx += 9
+	end
+end
+
+function B.theme(parent, id, fronts, keep)
+	if not id or id == "theme_none" or not fronts or #fronts == 0 then
+		return nil
+	end
+	local m = Kit.model("Theme")
+	local rnd = Random.new(7)
+	for _, f in ipairs(fronts) do
+		if id == "theme_winter" then
+			winterFront(m, f[1], f[2], f[3], rnd, keep)
+		elseif id == "theme_festival" then
+			festivalFront(m, f[1], f[2], f[3], keep)
+		elseif id == "theme_night" then
+			nightFront(m, f[1], f[2], f[3], keep)
+		end
+	end
+	if id == "theme_winter" then
+		-- the snowman stands on the sidewalk of the widest front with room for him, a few steps from
+		-- its far end (away from the door, the signs by it and a terrace)
+		local spot, best = nil, 0
+		for _, f in ipairs(fronts) do
+			for _, x in ipairs({ f[1] + math.min(10, (f[2] - f[1]) * 0.2), f[2] - math.min(10, (f[2] - f[1]) * 0.2) }) do
+				if f[2] - f[1] > best and not onGround(keep, x, 1.6) then
+					spot, best = x, f[2] - f[1]
+				end
+			end
+		end
+		if spot then
+			snowman(m, spot)
+		end
+	end
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CanTouch = false
+			if d.Position.Y > 10 then
+				tag(d, "Roof")
+			end
+		end
+	end
+	m.Parent = parent
+	return m
 end
 
 return function(Registry)

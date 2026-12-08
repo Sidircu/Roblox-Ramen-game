@@ -13,6 +13,7 @@ local Expansions = require(Shared.Config.Expansions)
 local Building = require(Shared.Config.Building)
 local Items = require(Shared.Config.Items)
 local PlotsCfg = require(Shared.Config.Plots)
+local SignsCfg = require(Shared.Config.Signs)
 local Geometry = require(Shared.Logic.Geometry)
 local Footprint = require(Shared.Logic.Footprint)
 local Registry = require(Shared.Models.Registry)
@@ -196,6 +197,7 @@ function World.rebuild(plot, data)
 	quiet(f.shell)
 	Core.S.Plots.shift(f.shell, plot)
 	World.paintOpenSign(plot)
+	World.paintTheme(plot)
 	plot.folder:SetAttribute("City", data.franchise and data.franchise.city or "tokyo")
 	plot.folder:SetAttribute("Ready", true)
 	World.Rebuilt:Fire(plot)
@@ -267,6 +269,113 @@ function World.paintSign(plot)
 			end
 		end
 	end
+end
+
+-- the street front of the ground-floor dining rooms, as { x0, x1, top } stretches (top: the roof
+-- edge, one floor up or two where the upper floor stands): where a theme goes (B.theme)
+local function themeFronts(geo)
+	local ground, upper = {}, {}
+	for _, z in ipairs(geo.zones) do
+		local r = z.rect
+		if not z.outdoor and z.area ~= "storage" and math.abs(r[2]) < 0.01 then
+			if (z.floor or 0) == 0 then
+				table.insert(ground, { r[1], r[3] })
+			elseif z.floor == 1 then
+				table.insert(upper, { r[1], r[3] })
+			end
+		end
+	end
+	table.sort(ground, function(a, b)
+		return a[1] < b[1]
+	end)
+	local merged = {}
+	for _, g in ipairs(ground) do
+		local last = merged[#merged]
+		if last and math.abs(last[2] - g[1]) < 0.01 then
+			last[2] = math.max(last[2], g[2])
+		else
+			table.insert(merged, { g[1], g[2] })
+		end
+	end
+	local oneFloor = GameConfig.WallHeight
+	local twoFloors = GameConfig.FloorHeight + GameConfig.WallHeight
+	local fronts = {}
+	for _, g in ipairs(merged) do
+		-- cut where an upper floor starts or ends
+		local cuts = { g[1], g[2] }
+		for _, u in ipairs(upper) do
+			for _, x in ipairs(u) do
+				if x > g[1] + 0.01 and x < g[2] - 0.01 then
+					table.insert(cuts, x)
+				end
+			end
+		end
+		table.sort(cuts)
+		for i = 1, #cuts - 1 do
+			local a, b = cuts[i], cuts[i + 1]
+			if b - a > 0.5 then
+				local mid, top = (a + b) / 2, oneFloor
+				for _, u in ipairs(upper) do
+					if mid > u[1] and mid < u[2] then
+						top = twoFloors
+					end
+				end
+				local last = fronts[#fronts]
+				if last and last[3] == top and math.abs(last[2] - a) < 0.01 then
+					last[2] = b
+				else
+					table.insert(fronts, { a, b, top })
+				end
+			end
+		end
+	end
+	return fronts
+end
+
+-- what a theme must leave clear on the front (B.theme): the shop sign over the door, and on the
+-- ground the door with the menu board and the OPEN sign, and a terrace in front of the wall
+local function themeKeep(geo)
+	local s = SignsCfg.Facade
+	local half = s.width / 2 + 1.5
+	local ground = {
+		{ math.min(Expansions.MenuBoard.x, Expansions.Entrance.x - 9) - 2.5, math.max(Expansions.OpenSign.x, Expansions.Entrance.x + 9) + 2.5 },
+	}
+	for _, z in ipairs(geo.zones) do
+		local r = z.rect
+		if z.outdoor and (z.floor or 0) == 0 and math.abs(r[4]) < 0.01 then
+			table.insert(ground, { r[1] - 0.5, r[3] + 0.5 })
+		end
+	end
+	return {
+		sign = { s.x - half, s.x + half, s.y - s.height / 2 - 0.5, s.y + s.height / 2 + 0.6 },
+		ground = ground,
+	}
+end
+
+-- the theme of the restaurant's outside (Config/Cosmetics.Themes, Services/Cosmetics), built
+-- again when it changes and with the restaurant
+function World.paintTheme(plot)
+	local f = World.folders(plot)
+	if not f.shell then
+		return
+	end
+	local old = f.shell:FindFirstChild("Theme")
+	if old then
+		old:Destroy()
+	end
+	local d = Core.S.Plots.data(plot)
+	local id = d and Core.S.Cosmetics.themeOf(d)
+	if not id or not plot.geo then
+		return
+	end
+	local holder = Instance.new("Folder")
+	local geo = World.geo(plot)
+	local m = Registry.Building.theme(holder, id, themeFronts(geo), themeKeep(geo))
+	if m then
+		Core.S.Plots.shift(m, plot)
+		m.Parent = f.shell
+	end
+	holder:Destroy()
 end
 
 -- the owner left: back to an empty lot

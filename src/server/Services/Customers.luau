@@ -744,7 +744,7 @@ function Service.serve(c, dish, actor)
 		return
 	end
 	local served = d.mastery[dish.recipe] or 0
-	local m = Registry.food("dish", dish.recipe, dish.rarity or (Formulas.masteryLevel(served) >= #Formulas.MasteryThresholds))
+	local m = Registry.food("dish", dish.recipe, dish.rarity or (Formulas.masteryLevel(served) >= #Formulas.MasteryThresholds), dish.skin)
 	m:PivotTo(CFrame.new(c.seat.dish + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, math.rad(rng:NextInteger(0, 359)), 0))
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -879,6 +879,9 @@ local function tick(plot, dt)
 		if cfg and table.find(cfg.tasks, "cook") then
 			cooks += 1
 		end
+	end
+	if Core.S.Staff.hasPassChef(plot) then
+		cooks += 1
 	end
 	if #Core.S.Cooking.ticketsOf(plot) >= CFG.BusyTickets + CFG.BusyTicketsPerCook * cooks then
 		interval = interval * CFG.BusyFactor

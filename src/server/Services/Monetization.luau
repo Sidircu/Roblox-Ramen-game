@@ -1,61 +1,88 @@
 --!nonstrict
--- Game passes and developer products (IDs in Shared.Config.Monetization; 0 = disabled).
+-- Robux: game passes and developer products (Config/Monetization; an id of 0 is not on sale).
+--
+-- Developer products follow Roblox's rules for ProcessReceipt: a purchase is given exactly once
+-- and is never lost. Its PurchaseId is written in the player's profile together with what it
+-- gives, and Roblox hears "granted" only once that profile has been saved; until then it hears
+-- "not processed yet" and asks again later (in this server, or in the next one the player joins):
+--   * already in the profile and saved      -> granted, nothing given again
+--   * already in the profile, not saved yet -> one more save; granted only if it works
+--   * player not here, profile not loaded, or leaving (its last save may be done) -> asked again
+--   * unknown product id                    -> asked again (and a warning: check the config)
+-- Game passes are checked when a player joins and when a purchase prompt ends; their one-time
+-- gifts (decorations, yen) are marked in the profile (passes) and given once.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config.Monetization)
 local Formulas = require(Shared.Logic.Formulas)
+local Signal = require(Shared.Util.Signal)
 local Core = require(script.Parent.Parent.Core)
 
 local Monetization = {}
+-- (player, passId): a pass is now active for the player (bought, or found when they joined)
+Monetization.PassGranted = Signal.new()
+
 local owned = {} -- [player] = { [passId] = true }
-local passByAsset, productById = {}, {}
+local unsaved = {} -- [player] = { [purchaseId] = true }: given and in the profile, not saved yet
+local inFlight = {} -- [purchaseId] = true while a receipt is being given
+local passByAsset, passById, productById, productByKey = {}, {}, {}, {}
 
 for _, gp in ipairs(Config.GamePasses) do
+	passById[gp.id] = gp
 	if gp.assetId ~= 0 then
 		passByAsset[gp.assetId] = gp
 	end
 end
 for _, p in ipairs(Config.Products) do
+	productByKey[p.id] = p
 	if p.productId ~= 0 then
 		productById[p.productId] = p
 	end
-end
-
-local function passCfg(id)
-	for _, gp in ipairs(Config.GamePasses) do
-		if gp.id == id then
-			return gp
-		end
-	end
-	return nil
 end
 
 function Monetization.has(player, id)
 	return owned[player] ~= nil and owned[player][id] == true
 end
 
--- yen multiplier of a player's passes (applies to the income of their own restaurant)
-function Monetization.yenMultiplier(player)
+-- the effect `key` of every pass a player owns, multiplied together (1 without any)
+local function passProduct(player, key)
 	local m = 1
 	for _, gp in ipairs(Config.GamePasses) do
-		if gp.effect.yenMult and Monetization.has(player, gp.id) then
-			m *= gp.effect.yenMult
+		local v = gp.effect[key]
+		if type(v) == "number" and Monetization.has(player, gp.id) then
+			m = m * v
 		end
 	end
 	return m
 end
 
--- one-time rewards of a pass (starter pack items, VIP statue)
-local function grantPass(player, gp)
-	owned[player] = owned[player] or {}
-	owned[player][gp.id] = true
-	if gp.id == "gp_vip" then
-		player:SetAttribute("VIP", true)
+-- yen multiplier of a player's passes (applies to the income of their own restaurant)
+function Monetization.yenMultiplier(player)
+	return passProduct(player, "yenMult")
+end
+
+-- cooking steps in the player's restaurant take this many times as long (the fast kitchen pass)
+function Monetization.stepMultiplier(player)
+	return passProduct(player, "stepMult")
+end
+
+-- the passes a player owns, for their screens ("gp_vip,gp_auto_cook")
+local function publish(player)
+	local list = {}
+	for _, gp in ipairs(Config.GamePasses) do
+		if Monetization.has(player, gp.id) then
+			table.insert(list, gp.id)
+		end
 	end
+	player:SetAttribute("Passes", table.concat(list, ","))
+end
+
+-- one-time gifts of a pass (decorations, yen): given the first time it is found, ever
+local function giveOnce(player, gp)
 	local d = Core.S.Data.waitFor(player, 30)
-	if not d or d.passes[gp.id] then
+	if not d or d.passes[gp.id] or not Core.S.Data.isOpen(player) then
 		return
 	end
 	d.passes[gp.id] = true
@@ -63,16 +90,33 @@ local function grantPass(player, gp)
 	if e.yen then
 		Core.S.Economy.add(player, e.yen, "product", { raw = true })
 	end
+	local gave = false
 	if e.item then
 		d.inventory[e.item] = (d.inventory[e.item] or 0) + 1
+		gave = true
 	end
-	if e.items then
-		for id, n in pairs(e.items) do
-			d.inventory[id] = (d.inventory[id] or 0) + n
-		end
+	for id, n in pairs(e.items or {}) do
+		d.inventory[id] = (d.inventory[id] or 0) + n
+		gave = true
 	end
-	Core.S.Data.changed(player, "inventory")
+	if gave then
+		Core.S.Data.changed(player, "inventory")
+	end
 	Core.S.Data.changed(player, "passes")
+end
+
+local function grantPass(player, gp)
+	owned[player] = owned[player] or {}
+	if owned[player][gp.id] then
+		return
+	end
+	owned[player][gp.id] = true
+	if gp.effect.chatTag then
+		player:SetAttribute("VIP", true)
+	end
+	publish(player)
+	Monetization.PassGranted:Fire(player, gp.id)
+	giveOnce(player, gp)
 end
 
 local function applyProduct(player, d, p)
@@ -85,42 +129,95 @@ local function applyProduct(player, d, p)
 		Core.S.Economy.addSakura(player, e.sakura)
 	end
 	if e.boost then
+		-- a boost bought while one runs adds its time to it
 		local now = os.time()
 		d.boosts[e.boost] = math.max(now, d.boosts[e.boost] or 0) + e.seconds
 		Core.S.Data.changed(player, "boosts")
 	end
+	if e.rare then
+		d.rareLeft = (d.rareLeft or 0) + e.rare
+		Core.S.Data.changed(player, "rareLeft")
+	end
+end
+
+-- what the player sees and hears when a purchase is given: confetti, a fanfare and a card with
+-- its name and a thank you (Controllers/Effects)
+local function celebrate(player, id)
+	Core.S.Net.fxTo(player, "purchase", { id = id, kind = "robux" })
+end
+
+-- saves the profile now (no store, as in Studio without API access: nothing to wait for)
+local function persist(player)
+	local Data = Core.S.Data
+	if not Data.storeAvailable() then
+		return true
+	end
+	return Data.saveNow(player) == true
 end
 
 local function processReceipt(info)
+	local Granted, NotYet = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
 	local player = Players:GetPlayerByUserId(info.PlayerId)
 	if not player then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+		-- not in this server: Roblox asks again when they join one
+		return NotYet
+	end
+	local p = productById[info.ProductId]
+	if not p then
+		warn("[Monetization] product " .. tostring(info.ProductId) .. " is not in Config/Monetization")
+		return NotYet
 	end
 	local Data = Core.S.Data
 	local d = Data.waitFor(player, 20)
-	local p = productById[info.ProductId]
-	if not d or not p then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+	if not d or inFlight[info.PurchaseId] then
+		return NotYet
 	end
-	for _, r in ipairs(d.receipts) do
-		if r == info.PurchaseId then
-			return Enum.ProductPurchaseDecision.PurchaseGranted
+	local mine = unsaved[player] or {}
+	unsaved[player] = mine
+	if table.find(d.receipts, info.PurchaseId) then
+		if not mine[info.PurchaseId] then
+			return Granted
 		end
+		-- given earlier in this session, but that save did not work: try again
+		inFlight[info.PurchaseId] = true
+		local saved = Data.isOpen(player) and persist(player)
+		inFlight[info.PurchaseId] = nil
+		if saved then
+			mine[info.PurchaseId] = nil
+			return Granted
+		end
+		return NotYet
 	end
-	applyProduct(player, d, p)
+	-- (from here to the insert nothing waits: the profile cannot be released in between)
+	if not Data.isOpen(player) then
+		return NotYet
+	end
+	inFlight[info.PurchaseId] = true
+	local ok, err = pcall(applyProduct, player, d, p)
+	if not ok then
+		inFlight[info.PurchaseId] = nil
+		warn("[Monetization] " .. p.id .. ": " .. tostring(err))
+		return NotYet
+	end
 	table.insert(d.receipts, info.PurchaseId)
-	while #d.receipts > 50 do
+	while #d.receipts > (Config.ReceiptHistory or 50) do
 		table.remove(d.receipts, 1)
 	end
-	if Data.storeAvailable() and not Data.saveNow(player) then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+	mine[info.PurchaseId] = true
+	local saved = persist(player)
+	inFlight[info.PurchaseId] = nil
+	-- the player sees it at once: it is theirs in this session in any case
+	celebrate(player, p.id)
+	if not saved then
+		return NotYet
 	end
-	Core.S.Net.notify(player, "msg.purchase_thanks", nil, "success")
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	mine[info.PurchaseId] = nil
+	return Granted
 end
 
 local function checkPasses(player)
 	owned[player] = owned[player] or {}
+	publish(player)
 	for _, gp in ipairs(Config.GamePasses) do
 		if gp.assetId ~= 0 then
 			local ok, has = pcall(function()
@@ -133,26 +230,47 @@ local function checkPasses(player)
 	end
 end
 
+-- Dev window (Studio, or the creator): a pass or a product as if it had been bought, to try it
+-- without real IDs. Returns true when something was given.
+function Monetization.devGrant(player, id)
+	local gp = passById[id]
+	if gp then
+		grantPass(player, gp)
+		celebrate(player, gp.id)
+		return true
+	end
+	local p = productByKey[id]
+	local d = Core.S.Data.get(player)
+	if p and d then
+		applyProduct(player, d, p)
+		celebrate(player, p.id)
+		return true
+	end
+	return false
+end
+
 function Monetization.Init()
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, assetId, purchased)
 		local gp = passByAsset[assetId]
 		if purchased and gp then
 			grantPass(player, gp)
-			Core.S.Net.notify(player, "msg.purchase_thanks", nil, "success")
+			celebrate(player, gp.id)
 		end
 	end)
 	Core.S.Net.on("BuyWithRobux", function(player, kind, id)
+		if type(id) ~= "string" then
+			return
+		end
 		if kind == "gamepass" then
-			local gp = passCfg(id)
-			if gp and gp.assetId ~= 0 then
+			local gp = passById[id]
+			if gp and gp.assetId ~= 0 and not Monetization.has(player, id) then
 				MarketplaceService:PromptGamePassPurchase(player, gp.assetId)
 			end
 		elseif kind == "product" then
-			for _, p in ipairs(Config.Products) do
-				if p.id == id and p.productId ~= 0 then
-					MarketplaceService:PromptProductPurchase(player, p.productId)
-				end
+			local p = productByKey[id]
+			if p and p.productId ~= 0 then
+				MarketplaceService:PromptProductPurchase(player, p.productId)
 			end
 		end
 	end, 2)
@@ -165,6 +283,7 @@ function Monetization.Start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		owned[p] = nil
+		unsaved[p] = nil
 	end)
 end
 

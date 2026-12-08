@@ -231,6 +231,37 @@ local function chair(m, item, color, mat)
 	point(root, "SitPoint", 0, seatH, 0, 0)
 end
 
+-- the golden VIP table (VIP pass): black lacquer top with a gold inlay and rim, gold pedestal and
+-- feet, a small gold plaque with a crown and a vase with a sakura sprig
+local function goldTable(m, item)
+	local root = Kit.finish(m, size(item))
+	local w, h, d = item.size[1], item.size[2], item.size[3]
+	local gold = { reflectance = 0.25 }
+	Kit.box(m, w, 0.2, d, 0, h - 0.1, 0, P.black, M.smooth, { reflectance = 0.12 })
+	local df = Kit.detail(m, "furnish")
+	Kit.box(df, w + 0.06, 0.08, d + 0.06, 0, h - 0.17, 0, P.gold, M.foil, nc())
+	Kit.box(df, w - 0.5, 0.02, d - 0.5, 0, h + 0.005, 0, P.gold, M.foil, { collide = false, shadow = false })
+	Kit.box(df, w - 0.62, 0.025, d - 0.62, 0, h + 0.008, 0, P.black, M.smooth, { collide = false, shadow = false, reflectance = 0.12 })
+	Kit.box(m, 0.45, h - 0.5, 0.45, 0, (h - 0.5) / 2 + 0.2, 0, P.gold, M.foil, gold)
+	Kit.box(m, math.min(w, 2.4), 0.2, 0.45, 0, 0.1, 0, P.gold, M.foil, gold)
+	Kit.box(m, 0.45, 0.2, math.min(d, 2.4), 0, 0.1, 0, P.gold, M.foil, gold)
+	for _, c in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+		Kit.ball(df, 0.34, c[1] * (math.min(w, 2.4) / 2), 0.2, c[2] * (math.min(d, 2.4) / 2), P.gold, M.foil, nc())
+	end
+	-- the plaque with a crown on the back edge, and a small vase with a sakura sprig
+	local dt = Kit.detail(m, "tableware")
+	Kit.box(dt, 0.9, 0.36, 0.06, 0, h + 0.2, d / 2 - 0.35, P.gold, M.foil, { collide = false, shadow = false, rot = CFrame.Angles(math.rad(-12), 0, 0) })
+	Kit.text(Kit.box(dt, 0.8, 0.28, 0.01, 0, h + 0.2, d / 2 - 0.39, P.gold, M.foil, { collide = false, shadow = false, transparency = 1, rot = CFrame.Angles(math.rad(-12), 0, 0) }), Enum.NormalId.Front, "👑 VIP", { color = "#5A3A10" })
+	Kit.cyl(dt, 0.3, 0.45, w / 2 - 0.5, h + 0.22, 0, P.porcelain, M.smooth, nc())
+	Kit.cyl(dt, 0.04, 0.7, w / 2 - 0.5, h + 0.75, 0, P.wood_dark, M.wood, nc())
+	for k = 0, 4 do
+		local a = k * 1.3
+		Kit.ball(dt, 0.16, w / 2 - 0.5 + math.cos(a) * 0.14, h + 0.95 + (k % 2) * 0.12, math.sin(a) * 0.14, P.sakura, M.fabric, nc())
+	end
+	condiments(dt, -0.7, h, d / 2 - 0.3, 0)
+	root:SetAttribute("TopY", h)
+end
+
 local function cushion(m, root, x, z, color, h)
 	Kit.box(m, 1.7, h, 1.7, x, h / 2, z, color, M.fabric)
 	Kit.box(m, 1.5, 0.04, 1.5, x, h + 0.01, z, Color3.new(1, 1, 1):Lerp(color, 0.7), M.fabric, { collide = false })
@@ -272,6 +303,16 @@ return function(Registry)
 	end)
 	Registry.register("chair_lacquer", function(m, item)
 		chair(m, item, P.lacquer, M.smooth)
+	end)
+	Registry.register("table_gold", goldTable)
+	Registry.register("chair_gold", function(m, item)
+		chair(m, item, P.gold, M.foil)
+		-- a red velvet cushion with gold tassels instead of the paper one
+		local seatH = item.fn.height
+		Kit.box(Kit.detail(m, "furnish"), 1.42, 0.14, 1.42, 0, seatH + 0.07, 0, P.lacquer, M.fabric, { collide = false })
+		for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+			Kit.ball(Kit.detail(m, "furnish"), 0.14, c[1] * 0.7, seatH + 0.06, c[2] * 0.7, P.gold, M.fabric, { collide = false })
+		end
 	end)
 	Registry.register("zabuton", function(m, item)
 		local root = Kit.finish(m, size(item))

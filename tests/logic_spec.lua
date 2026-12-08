@@ -656,6 +656,164 @@ test("rare bowls roll rarest first and pay more", function()
   expect(Rarity.of(list, "gold") ~= nil and Rarity.of(list, nil) == nil and Rarity.of(list, "nope") == nil, "lookup by id")
 end)
 
+test("a crate of rare ingredients: a fixed order, the same rainbow bowls in every crate", function()
+  local Rarity = require(Shared.Logic.Rarity)
+  local Monetization = require(Shared.Config.Monetization)
+  local crate = Monetization.RareCrate
+  local size = nil
+  for _, p in ipairs(Monetization.Products) do
+    if p.id == "dp_rare" then
+      size = p.effect.rare
+    end
+  end
+  expect(size ~= nil and size % crate.Every == 0, "the crate holds whole runs of " .. crate.Every)
+  expect(GameConfig.RareBowls[1].id == crate.Special or GameConfig.RareBowls[2].id == crate.Special, "the special bowl is a rare bowl")
+  local function cook(left, n)
+    local seen = {}
+    for _ = 1, n do
+      local r = Rarity.crate(left, crate)
+      seen[r] = (seen[r] or 0) + 1
+      left = left - 1
+    end
+    return seen, left
+  end
+  -- one crate: the first dish is the special one, then one every Every
+  expect(Rarity.crate(size, crate) == crate.Special, "the first dish of a crate is special")
+  expect(Rarity.crate(size - 1, crate) == crate.Base, "the second is the base rarity")
+  local seen, left = cook(size, size)
+  expect(left == 0 and seen[crate.Special] == size / crate.Every and seen[crate.Base] == size - size / crate.Every, "one crate: " .. tostring(seen[crate.Special]) .. " special")
+  expect(Rarity.crate(0, crate) == nil and Rarity.crate(nil, crate) == nil, "an empty crate: normal bowls")
+  -- a second crate bought while one lasts: still the same number of special bowls in all
+  for used = 0, size - 1 do
+    local a, rest = cook(size, used)
+    local b = cook(rest + size, rest + size)
+    local special = (a[crate.Special] or 0) + (b[crate.Special] or 0)
+    expect(special == 2 * size / crate.Every, "two crates after " .. used .. " dishes: " .. special .. " special")
+  end
+end)
+
+test("daily streak: every whole week makes the gifts bigger, a missed day starts again", function()
+  local DailyRewards = require(Shared.Config.DailyRewards)
+  local n = #DailyRewards.days
+  local today = 20000
+  local day, weeks = Formulas.nextStreak({ streak = 0, last = 0, weeks = 0 }, today, n)
+  expect(day == 1 and weeks == 0, "a first claim: day 1")
+  day, weeks = Formulas.nextStreak({ streak = 3, last = today - 1, weeks = 0 }, today, n)
+  expect(day == 4 and weeks == 0, "the next day: day 4")
+  day, weeks = Formulas.nextStreak({ streak = n, last = today - 1, weeks = 0 }, today, n)
+  expect(day == 1 and weeks == 1, "after day " .. n .. ": day 1 of the second week")
+  day, weeks = Formulas.nextStreak({ streak = n, last = today - 1, weeks = 2 }, today, n)
+  expect(day == 1 and weeks == 3, "a fourth week")
+  day, weeks = Formulas.nextStreak({ streak = 5, last = today - 2, weeks = 3 }, today, n)
+  expect(day == 1 and weeks == 0, "a missed day: day 1, week 0")
+  day, weeks = Formulas.nextStreak({ streak = 2, last = today - 1 }, today, n)
+  expect(day == 3 and weeks == 0, "an old save without weeks")
+  local bonus, maxWeeks = DailyRewards.WeekBonus, DailyRewards.MaxWeeks
+  expect(Formulas.streakMult(0, bonus, maxWeeks) == 1, "the first week: plain gifts")
+  expect(math.abs(Formulas.streakMult(1, bonus, maxWeeks) - (1 + bonus)) < 1e-9, "the second week: +" .. bonus * 100 .. "%")
+  expect(math.abs(Formulas.streakMult(maxWeeks + 5, bonus, maxWeeks) - (1 + maxWeeks * bonus)) < 1e-9, "a cap")
+  expect(Formulas.streakMult(nil, bonus, maxWeeks) == 1, "no weeks saved")
+  expect(1 + maxWeeks * bonus <= 2, "at most double gifts")
+end)
+
+test("the group bonus and the passes multiply the income", function()
+  local Rewards = require(Shared.Config.Rewards)
+  local g = Rewards.Group
+  expect(g.Bonus > 0 and g.Bonus <= 0.1 and g.Yen > 0 and g.Sakura > 0, "a small bonus and a gift")
+  expect(Formulas.incomeMultiplier({}) == 1, "nothing: x1")
+  expect(math.abs(Formulas.incomeMultiplier({ groupBonus = g.Bonus }) - (1 + g.Bonus)) < 1e-9, "the group bonus")
+  local m = Formulas.incomeMultiplier({ franchiseStars = 2, yenPerStar = 0.25, passMult = 2, groupBonus = 0.05 })
+  expect(math.abs(m - 1.5 * 2 * 1.05) < 1e-9, "stars, passes and group together: " .. m)
+  -- launch codes are upper case words and give something
+  for code, r in pairs(Rewards.Codes) do
+    expect(code == code:upper() and ((r.yen or 0) > 0 or (r.sakura or 0) > 0), "code " .. code)
+  end
+end)
+
+test("the Robux and sakura catalogue: unique ids, an icon and a text for each", function()
+  local Monetization = require(Shared.Config.Monetization)
+  local Cosmetics = require(Shared.Config.Cosmetics)
+  local Signs = require(Shared.Config.Signs)
+  local en = require(Shared.Locale.en)
+  local it = require(Shared.Locale.it)
+  local seen = {}
+  local function entry(e, prefix, descPrefix)
+    expect(not seen[e.id], "duplicate id " .. e.id)
+    seen[e.id] = true
+    expect(type(e.icon) == "string" and #e.icon > 0, e.id .. " has no icon")
+    for _, key in ipairs({ prefix .. e.id, descPrefix .. e.id }) do
+      expect(en[key] ~= nil and it[key] ~= nil, "missing text " .. key)
+    end
+  end
+  for _, gp in ipairs(Monetization.GamePasses) do
+    entry(gp, "gp.", "gpdesc.")
+    expect(type(gp.assetId) == "number" and type(gp.effect) == "table", gp.id .. " needs assetId and effect")
+    for id in pairs(gp.effect.items or {}) do
+      expect(Items.byId[id] ~= nil, gp.id .. " gives an unknown item " .. id)
+    end
+  end
+  for _, p in ipairs(Monetization.Products) do
+    entry(p, "dp.", "dpdesc.")
+    expect(type(p.productId) == "number" and (p.group == "boost" or p.group == "yen" or p.group == "sakura"), p.id .. " needs productId and a tab")
+  end
+  -- what a pass gives is a speed-up or a look, never something only payers can do
+  local relaunch = { "gp_double_yen", "gp_auto_cook", "gp_vip", "gp_fast_kitchen" }
+  for i, id in ipairs(relaunch) do
+    expect(Monetization.GamePasses[i].id == id, "the four passes of the plan come first: " .. id)
+  end
+  expect(Monetization.BoostX2 == 2, "the boost doubles the income")
+  for _, list in ipairs({ Cosmetics.Bowls, Cosmetics.Signs, Cosmetics.Themes }) do
+    for _, c in ipairs(list) do
+      entry(c, "cos.", "cosdesc.")
+      expect(Cosmetics.ById[c.id] == c and type(c.sakura) == "number", c.id .. " is indexed with a price")
+    end
+  end
+  expect(Cosmetics.Bowls[1].id == Cosmetics.DefaultBowl and Cosmetics.Bowls[1].sakura == 0, "the classic bowls are free")
+  expect(Cosmetics.Themes[1].id == Cosmetics.DefaultTheme and Cosmetics.Themes[1].sakura == 0, "no theme is free")
+  -- every premium sign look is sold, and only those
+  for _, st in ipairs(Signs.Styles) do
+    local sold = Cosmetics.ById[st.id] ~= nil
+    expect(sold == (st.premium == true), "sign look " .. st.id .. (st.premium and " is not sold" or " should be free"))
+    expect(en["sign.style_" .. st.id] ~= nil and it["sign.style_" .. st.id] ~= nil, "missing text sign.style_" .. st.id)
+  end
+end)
+
+test("signs are always readable: letters too close to their board take a readable colour", function()
+  local Signs = require(Shared.Config.Signs)
+  local SignColors = require(Shared.Logic.SignColors)
+  local rgb = SignColors.rgb
+  expect(math.abs(SignColors.contrast(rgb("#000000"), rgb("#FFFFFF")) - 21) < 0.01, "black on white is 21")
+  expect(math.abs(SignColors.contrast(rgb("#D4A23C"), rgb("#D4A23C")) - 1) < 1e-9, "a colour on itself is 1")
+  -- gold letters on the gilded board, dark ones on the rainbow neon: replaced
+  expect(not SignColors.readable(Signs, "gold", "hinoki", "gold"), "gold on gold cannot be read")
+  expect(SignColors.text(Signs, "gold", "hinoki", "gold") == "ink", "gold on gold becomes ink")
+  expect(SignColors.text(Signs, "rainbow", "hinoki", "black") == "cream", "black on the rainbow board becomes cream")
+  expect(SignColors.text(Signs, "rainbow", "hinoki", "sakura") == "sakura", "pink glows on the rainbow board")
+  -- the classic sign stays as it is, and so does a good choice
+  expect(SignColors.text(Signs, Signs.Default.style, Signs.Default.board, Signs.Default.text) == Signs.Default.text, "the classic sign")
+  expect(SignColors.text(Signs, "wood", "red", "gold") == "gold", "gold on red")
+  expect(SignColors.text(Signs, "wood", "red", "wood") ~= "wood", "brown on red is replaced")
+  -- neon darkens its board: white letters on a white neon board still show
+  expect(SignColors.readable(Signs, "neon", "white", "white"), "white neon on its dark board")
+  -- for every look and board: some colours can be picked, and the replacement can always be read
+  for _, st in ipairs(Signs.Styles) do
+    for _, b in ipairs(Signs.Colors) do
+      local n = 0
+      for _, c in ipairs(Signs.Colors) do
+        if SignColors.readable(Signs, st.id, b.id, c.id) then
+          n = n + 1
+        end
+        local shown = SignColors.text(Signs, st.id, b.id, c.id)
+        expect(SignColors.readable(Signs, st.id, b.id, shown), st.id .. "/" .. b.id .. ": " .. shown .. " cannot be read")
+      end
+      expect(n >= 5, st.id .. " on " .. b.id .. ": only " .. n .. " colours")
+    end
+  end
+  -- the giant sign on the roof: a black board
+  expect(SignColors.pick(Signs, rgb(Signs.RoofFace), "ink") == "cream", "dark letters on the roof sign glow cream")
+  expect(SignColors.pick(Signs, rgb(Signs.RoofFace), "red") == "red", "red glows on the roof sign")
+end)
+
 test("mission chain: valid, in level order, feasible and fully translated", function()
   local Missions = require(Shared.Config.Missions)
   local MissionLogic = require(Shared.Logic.Missions)

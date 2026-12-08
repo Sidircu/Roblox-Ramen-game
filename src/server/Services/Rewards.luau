@@ -1,7 +1,9 @@
 --!nonstrict
--- Roblox-style rewards: free gifts for the minutes played in this session, redeemable codes and
--- the leaderstats shown in the player list (yen and level).
+-- Roblox-style rewards: free gifts for the minutes played in this session, redeemable codes, the
+-- gift and bonus of the game's Roblox group (Config/Rewards.Group: attribute InGroup, used by
+-- Services/Economy) and the leaderstats shown in the player list (yen and level).
 local Players = game:GetService("Players")
+local GroupService = game:GetService("GroupService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local RewardsCfg = require(Shared.Config.Rewards)
@@ -104,6 +106,76 @@ local function redeemCode(player, code)
 	end
 end
 
+-- true when the player is in the game's group, false when not, nil when Roblox does not answer.
+-- fresh: they may have joined a moment ago (IsInGroupAsync can remember the old answer for the
+-- session), so their list of groups is asked as well.
+local function inGroup(player, fresh)
+	local id = RewardsCfg.Group.Id
+	if id == 0 then
+		return false
+	end
+	local ok, member = pcall(function()
+		return player:IsInGroupAsync(id)
+	end)
+	if ok and member then
+		return true
+	end
+	if fresh then
+		local ok2, groups = pcall(function()
+			return GroupService:GetGroupsAsync(player.UserId)
+		end)
+		if ok2 and type(groups) == "table" then
+			for _, g in ipairs(groups) do
+				if g.Id == id then
+					return true
+				end
+			end
+			return false
+		end
+	end
+	if not ok then
+		return nil
+	end
+	return false
+end
+
+local function checkGroup(player)
+	local member = inGroup(player, false)
+	if member ~= nil and player.Parent then
+		player:SetAttribute("InGroup", member)
+	end
+end
+
+-- the group's gift, once per player, after they joined (the 🎁 Free tab of the 💎 window)
+local function claimGroup(player)
+	local cfg = RewardsCfg.Group
+	local d = Core.S.Data.get(player)
+	if cfg.Id == 0 or not d then
+		return
+	end
+	if d.meta.groupGift then
+		return Core.S.Net.notify(player, "msg.group_done", nil, "info")
+	end
+	local member = inGroup(player, true)
+	if not member then
+		return Core.S.Net.notify(player, "msg.group_join_first", nil, "error")
+	end
+	if not player.Parent then
+		return
+	end
+	player:SetAttribute("InGroup", true)
+	-- (asked again after waiting for Roblox: a second tap may have got it meanwhile)
+	if d.meta.groupGift or not Core.S.Data.isOpen(player) then
+		return
+	end
+	if grant(player, { yen = cfg.Yen, sakura = cfg.Sakura }) then
+		d.meta.groupGift = true
+		Core.S.Data.changed(player, "meta")
+		-- (the card on screen thanks them and says the bonus: Controllers/Effects)
+		Core.S.Net.fxTo(player, "purchase", { id = "group", kind = "gift" })
+	end
+end
+
 local function leaderstats(player)
 	local folder = Instance.new("Folder")
 	folder.Name = "leaderstats"
@@ -121,6 +193,7 @@ local function onPlayer(player)
 	claimed[player] = {}
 	publishClaimed(player)
 	leaderstats(player)
+	task.spawn(checkGroup, player)
 end
 
 -- ❤️ a visitor likes the restaurant they are in: once a day per restaurant, counts for the
@@ -156,6 +229,7 @@ function Rewards.Init()
 	local Net = Core.S.Net
 	Net.on("ClaimGift", claimGift, 4)
 	Net.on("RedeemCode", redeemCode, 2)
+	Net.on("ClaimGroup", claimGroup, 1)
 	Net.on("Like", like, 2)
 end
 
