@@ -19,6 +19,7 @@ Net.Events = {
 	"BuyLicense",
 	"BuyUpgrade",
 	"BuyExpansion",
+	"BuyCounterSeat", -- the shop's "Counter stool" card: a stool on the first free place at the counter
 	"BuyAd",
 	"HireStaff",
 	"TrainStaff",

@@ -1,8 +1,10 @@
 -- A brand-new player on a phone plays the whole tutorial through the real client, doing only what
--- the banner says: the order comes, three presses cook it, the bowl is served, the gift opens the
--- shop and a green card buys an upgrade, the dirty bowl is collected and washed, and the last gift
--- closes the tutorial for good. Checks the gifts, the analytics step and the two-minute goal; then
--- a one-time tip shows up after the tutorial and is not shown again.
+-- the old chef's card says: he waits by the door and leads the way to the kitchen, the order
+-- comes, three presses cook it, the bowl is served, his gift lights the shop (the rest of the
+-- screen dims around its button) and the first card buys a counter stool, the dirty bowl is
+-- collected and washed, a gift of sakura, the first mission shown at the bottom, and he vanishes
+-- in a puff of smoke. Checks the gifts, the chef, the analytics step and the two-minute goal;
+-- then a one-time tip shows up after the tutorial and is not shown again.
 Sim.startServer()
 task.wait(1)
 local S = Sim.core().S
@@ -51,6 +53,30 @@ local function bannerSays(key)
 end
 Sim.check("the welcome card speaks of the phone (the stick on the left)", bannerSays("tut.welcome_touch"))
 local shownAt = Sim.now
+-- the old chef: by the door, facing the street, his name and face on the card, his line in a bubble
+local MentorCfg = TutorialCfg.Mentor
+local mentor = S.Mentor.of(plot)
+local doorPos = S.Plots.toWorld(plot, MentorCfg.Door.x, 0, MentorCfg.Door.z)
+local function flat(a, b)
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+Sim.check("the old chef waits by the door", mentor ~= nil and flat(mentor:GetPivot().Position, doorPos) < 3, mentor and tostring(mentor:GetPivot().Position) or "none")
+Sim.check("he is tagged for the clients", mentor ~= nil and game:GetService("CollectionService"):HasTag(mentor, "Mentor") and mentor:GetAttribute("PlotId") == plot.id)
+Sim.check("his name is on the card", bannerSays("tut.mentor_name"))
+local view = banner:FindFirstChild("View", true)
+Sim.waitFor(function()
+	return view and #view:GetChildren() > 0
+end, 3)
+Sim.check("his face is on the card", view ~= nil and view:FindFirstChildOfClass("Model") ~= nil and view.CurrentCamera ~= nil)
+local bubble = p.PlayerGui:FindFirstChild("MentorBubble")
+Sim.check("he says hello in a bubble", Sim.waitFor(function()
+	return bubble and bubble.Enabled and bubble.Adornee ~= nil and bubble.Adornee:IsDescendantOf(mentor)
+end, 3) ~= nil)
+local function veiled()
+	local v = p.PlayerGui.RamenUI.HUD.Dock.Shop:FindFirstChild("Veil")
+	return v ~= nil and v.BackgroundTransparency < 0.9
+end
+Sim.check("the HUD buttons dim while he talks", Sim.waitFor(veiled, 2) ~= nil)
 
 -- 1-2: welcome, then the first order; every card stays a few seconds, even when already done
 Sim.check("welcome moves on by itself", waitStep("order", 12))
@@ -59,6 +85,11 @@ local orderAt = Sim.now
 Sim.check("the order step ends when the customer orders", waitStep("cook", 60), tostring(step()))
 Sim.check("the order card stayed on screen", Sim.now - orderAt >= TutorialCfg.MinStepSeconds - 0.3, string.format("%.1f s", Sim.now - orderAt))
 Sim.check("the cook card speaks of the phone (tap the button)", bannerSays("tut.cook_touch"))
+-- he walked to the kitchen: beside the ramen station, on the cook's side
+Sim.check("the old chef goes to the kitchen", Sim.waitFor(function()
+	local pos = mentor.Parent and mentor:GetPivot().Position
+	return pos and S.Plots.toLocal(plot, pos).Z > 34
+end, 15) ~= nil, tostring(mentor:GetPivot().Position))
 local ticket = S.Cooking.ticketsOf(plot)[1]
 local station
 for _, e in ipairs(S.Entities.ofKind("station", plot)) do
@@ -94,20 +125,45 @@ Sim.check("the gift of yen arrives", d.meta.tutorialGifts.serve == true and d.ye
 task.wait(0.5)
 local hand = p.PlayerGui.RamenUI:FindFirstChild("PointerHand")
 Sim.check("a hand points at the shop button", hand ~= nil and hand.Visible)
+Sim.check("the shop's red dot is lit", p.PlayerGui.RamenUI.HUD.Dock.Shop:FindFirstChild("Badge", true) ~= nil and Sim.Gui.shown(p.PlayerGui.RamenUI.HUD.Dock.Shop:FindFirstChild("Badge", true)))
+local function dimmed()
+	local n = 0
+	for _, f in ipairs(p.PlayerGui.RamenUI:GetChildren()) do
+		if f.Name == "TutorialDim" and f.Visible then
+			n += 1
+		end
+	end
+	return n == 4
+end
+Sim.check("the rest of the screen dims around the shop button", dimmed())
+Sim.check("the HUD buttons are not veiled on a button step", not veiled())
 Sim.click(p.PlayerGui.RamenUI.HUD.Dock.Shop)
 Sim.check("opening the shop moves on", waitStep("buy", 5), tostring(step()))
 task.wait(0.6)
-local green
+-- the hand points at the price of the "Counter stool" card
+local seatCard
 for _, b in ipairs(p.PlayerGui.RamenUI:GetDescendants()) do
-	local c = b:IsA("TextButton") and b.TextColor3
-	if b.Name == "Buy" and Sim.Gui.shown(b) and b.Text:find("¥", 1, true) and c and c.R > 0.99 and c.G > 0.99 and c.B > 0.99 then
-		green = green or b
+	if b.Name == "CounterSeat" and Sim.Gui.shown(b) then
+		seatCard = b
 	end
 end
-Sim.check("there is a green price to tap", green ~= nil)
-Sim.click(green)
+local seatBuy = seatCard and seatCard:FindFirstChild("Buy", true)
+local ring = p.PlayerGui.RamenUI:FindFirstChild("PointerRing")
+Sim.check("the counter stool card is in the shop", seatBuy ~= nil)
+Sim.check("the ring is around its price", seatBuy ~= nil and ring ~= nil and ring.Visible and math.abs(ring.AbsolutePosition.X - (seatBuy.AbsolutePosition.X - 6)) < 4, ring and tostring(ring.AbsolutePosition) or "none")
+Sim.check("the screen dims around it", dimmed())
+local CounterSeats = Sim.shared("Logic.CounterSeats")
+local Items = Sim.shared("Config.Items")
+local GameConfig = Sim.shared("Config.GameConfig")
+local function seats()
+	return (CounterSeats.count(CounterSeats.places(d.placed, Items.byId, GameConfig.CounterSeats)))
+end
+local before = seats()
+Sim.click(seatBuy)
 Sim.check("buying moves on", waitStep("collect", 5), tostring(step()))
-C.UI.close("Shop")
+Sim.check("a stool was added at the counter", seats() == before + 1, before .. " -> " .. seats())
+Sim.check("the shop closes to show the new stool", C.UI.current ~= "Shop", tostring(C.UI.current))
+Sim.check("no dim on a step in the world", not dimmed())
 -- 6-7: the dirty bowl, the sink
 local dirty = Sim.waitFor(function()
 	return S.Entities.ofKind("dirty", plot)[1]
@@ -133,11 +189,38 @@ for _, a in ipairs(Sim.analytics) do
 	end
 end
 Sim.check("analytics: onboarding step tutorial_done", logged)
+-- the last step: the first mission of the chain at the bottom, in the spotlight
+Sim.check("he hands over the first mission", waitStep("goal", 10), tostring(step()))
+local goalBar = p.PlayerGui.RamenUI.HUD.Goal
+Sim.check("the mission bar shows during the last step", Sim.waitFor(function()
+	return goalBar.Visible
+end, 3) ~= nil)
+local function bannerHas(str)
+	for _, x in ipairs(banner:GetDescendants()) do
+		if x:IsA("TextLabel") and string.find(x.Text, str, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+Sim.check("the card names the mission", Sim.waitFor(function()
+	local g = C.UI.screens.HUD.currentGoal()
+	return g and bannerHas(g.text)
+end, 3) ~= nil)
+Sim.check("the card sits above the mission bar", banner.AbsolutePosition.Y + banner.AbsoluteSize.Y <= goalBar.AbsolutePosition.Y + 1, banner.AbsolutePosition.Y + banner.AbsoluteSize.Y .. " / " .. goalBar.AbsolutePosition.Y)
+Sim.check("the mission bar is in the spotlight", Sim.waitFor(dimmed, 2) ~= nil)
+Sim.click(banner:FindFirstChild("Next", true))
 Sim.waitFor(function()
 	return step() == nil
-end, 10)
+end, 5)
 local took = Sim.now - t0
 Sim.check("the tutorial ends", step() == nil and d.meta.tutorial == -1, tostring(d.meta.tutorial))
+Sim.check("the HUD buttons are bright again", not veiled() and not dimmed())
+-- he waves goodbye and vanishes in a puff of smoke
+Sim.check("the old chef says goodbye", bubble.Enabled)
+Sim.check("then he vanishes", Sim.waitFor(function()
+	return mentor.Parent == nil and S.Mentor.of(plot) == nil
+end, MentorCfg.ByeSeconds + 2) ~= nil)
 Sim.check("the whole tutorial takes about two minutes", took <= 130, string.format("%.0f s", took))
 Sim.say(string.format("tutorial done in %.0f s (%d presses)", took, presses))
 

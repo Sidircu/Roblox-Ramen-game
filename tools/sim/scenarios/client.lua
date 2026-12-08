@@ -1,6 +1,7 @@
 -- A brand-new player on a phone plays through the real client: the first order shows up as a
 -- ticket, the station's prompt cooks it one press per step, the customer's prompt serves it, then
--- the shop opens from the dock and a card buys an upgrade. Any error in the client scripts fails
+-- the shop opens from the dock, the first card puts a stool at the counter and another card buys
+-- an upgrade. Any error in the client scripts fails
 -- the run.
 Sim.startServer()
 task.wait(1)
@@ -100,14 +101,48 @@ local before = {}
 for k, v in pairs(d.upgrades) do
 	before[k] = v
 end
-local buy
-for _, b in ipairs(p.PlayerGui.RamenUI:GetDescendants()) do
-	-- green price buttons have white text (too expensive: red text, locked: a lock instead of a price)
-	local c = b:IsA("TextButton") and b.TextColor3
-	if b.Name == "Buy" and Sim.Gui.shown(b) and b.Text:find("¥", 1, true) and c and c.R > 0.99 and c.G > 0.99 and c.B > 0.99 then
-		buy = buy or b
+-- green price buttons have white text (too expensive: red text, locked: a lock instead of a price);
+-- the first card adds a stool at the counter, the others are upgrades
+local function greenButtons()
+	local seat, others = nil, {}
+	for _, b in ipairs(p.PlayerGui.RamenUI:GetDescendants()) do
+		local c = b:IsA("TextButton") and b.TextColor3
+		if b.Name == "Buy" and Sim.Gui.shown(b) and b.Text:find("¥", 1, true) and c and c.R > 0.99 and c.G > 0.99 and c.B > 0.99 then
+			if b:FindFirstAncestor("CounterSeat") then
+				seat = b
+			else
+				table.insert(others, b)
+			end
+		end
 	end
+	return seat, others
 end
+local CounterSeats = Sim.shared("Logic.CounterSeats")
+local Items = Sim.shared("Config.Items")
+local GameConfig = Sim.shared("Config.GameConfig")
+local function seats()
+	return CounterSeats.count(CounterSeats.places(d.placed, Items.byId, GameConfig.CounterSeats))
+end
+local seatButton = greenButtons()
+Sim.check("the first card adds a stool at the counter", seatButton ~= nil)
+if seatButton then
+	local taken0, total = seats()
+	local yen0 = d.yen
+	Sim.click(seatButton)
+	task.wait(0.6)
+	local taken1 = seats()
+	Sim.check("a stool is on the next place at the counter", taken1 == taken0 + 1 and d.yen == yen0 - Items.byId[GameConfig.CounterSeats.Item].price, taken0 .. " -> " .. taken1 .. " of " .. total)
+	local seated = 0
+	for _, s in ipairs(S.Seating.list(plot)) do
+		if s.counter then
+			seated += 1
+		end
+	end
+	Sim.check("customers can sit on it", seated == taken1, seated .. " counter seats")
+	task.wait(0.4)
+end
+local _, others = greenButtons()
+local buy = others[1]
 Sim.check("a card can be bought", buy ~= nil)
 if buy then
 	Sim.click(buy)

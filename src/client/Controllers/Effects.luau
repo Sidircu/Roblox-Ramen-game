@@ -56,8 +56,8 @@ local function popup(pos, text, color, rise)
 	end)
 end
 
--- coins fly from a point in the world to the wallet at the top of the screen, which then bounces
--- coins flying from a point of the screen (GUI pixels, below the top bar) into the wallet
+-- coins flying from a point of the screen (GUI pixels, below the top bar) into the wallet at the
+-- top, which then bounces
 local function flyCoins(from, amount, most)
 	local root = Core.C.UI and Core.C.UI.root()
 	local hud = Core.C.UI and Core.C.UI.screens.HUD
@@ -100,6 +100,7 @@ local function flyCoins(from, amount, most)
 	end
 end
 
+-- coins fly from a point in the world to the wallet
 local function coinsToWallet(pos, amount)
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -629,6 +630,22 @@ function Effects.Init()
 			end
 			if Audio then
 				Audio.play("combo", nil, { pitch = 1 + math.min(data.n or 2, 10) * 0.05 })
+			end
+		elseif kind == "newSeat" and data.pos then
+			-- a new stool at the counter (the shop's "Counter stool" card): it pops in with sparkles
+			burst(data.pos, "sparkle", 18, "#FFD23B")
+			popup(data.pos + Vector3.new(0, 1.5, 0), "+1 🪑", Color3.fromRGB(255, 210, 59), 3)
+			if Audio then
+				Audio.play("chime", data.pos, { pitch = 1.2 })
+			end
+		elseif kind == "poof" and data.pos then
+			-- the old chef of the tutorial appears or vanishes (Services/Mentor): a puff of white
+			-- smoke with a few gold sparkles and petals
+			burst(data.pos, "puff", 26, "#FFFFFF")
+			burst(data.pos + Vector3.new(0, 1, 0), "sparkle", 16, "#FFD23B")
+			burst(data.pos + Vector3.new(0, 2, 0), "sparkle", 10, "#F7B7C9")
+			if Audio then
+				Audio.play("sparkle", data.pos)
 			end
 		elseif kind == "sparkle" then
 			confetti()

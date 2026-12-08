@@ -712,3 +712,49 @@ test("mission chain: valid, in level order, feasible and fully translated", func
   expect(fp == 3 and ft == 5, "franchise requirements 3/5")
   expect(MissionLogic.text(Missions.byId.m_vip_1, nil) == "mission.vip_one", "one VIP reads in the singular")
 end)
+
+test("counter seats: places in front of the counter, the starter layout, the shop card", function()
+  local CounterSeats = require(Shared.Logic.CounterSeats)
+  local cfg = GameConfig.CounterSeats
+  local placed = starterPlaced()
+  local places = CounterSeats.places(placed, Items.byId, cfg)
+  local taken, total = CounterSeats.count(places)
+  -- twelve straight modules, six stools to start (the ones by the stations)
+  expect(total == 12 and taken == 6, "places " .. taken .. "/" .. total)
+  -- every place is 2.75 studs in front of its module (the starter stools sit exactly there)
+  for _, p in ipairs(places) do
+    expect(near(p.z, 27.3, 1e-6), "place z " .. p.z)
+  end
+  local free = CounterSeats.free(places)
+  expect(#free == 6, "six free places")
+  -- the first free place is the one nearest a station (the sushi station at x -11)
+  expect(near(free[1].x, -14.5, 1e-6), "first free place at x " .. free[1].x)
+  -- a stool there fills it
+  table.insert(placed, { u = "new", i = cfg.Item, x = free[1].x, z = free[1].z, r = 0, f = 0, s = "f" })
+  local t2 = CounterSeats.count(CounterSeats.places(placed, Items.byId, cfg))
+  expect(t2 == 7, "seven taken after a stool")
+  -- the starter stools are valid seats of the same kind the card buys
+  expect(Items.byId[cfg.Item].fn.type == "seat", "the card buys a seat")
+  -- a turned counter: the place is on its -Z side, turned with it
+  local turned = CounterSeats.places({ { u = "c", i = "counter_straight", x = 10, z = 10, r = 90, f = 0, s = "f" } }, Items.byId, cfg)
+  expect(#turned == 1 and near(turned[1].x, 10 - 2.75, 1e-6) and near(turned[1].z, 10, 1e-6), "turned place " .. turned[1].x .. "," .. turned[1].z)
+  -- a counter on the upper floor does not take a seat of the ground floor
+  local upper = CounterSeats.places({
+    { u = "c", i = "counter_straight", x = 0, z = 0, r = 0, f = 1, s = "f" },
+    { u = "s", i = cfg.Item, x = 0, z = -2.75, r = 0, f = 0, s = "f" },
+  }, Items.byId, cfg)
+  expect(not upper[1].taken, "other floor")
+  -- the shop card: the stool's price while a place is free, "max" when the counter is full
+  local w = { yen = 1000, level = 1, placed = starterPlaced() }
+  local st = Shop.counterSeat(w, Items, cfg)
+  expect(st.state == "buy" and st.price == Items.byId[cfg.Item].price and st.taken == 6 and st.total == 12, "card " .. st.state)
+  local SHOP = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = cfg }
+  local n1 = select(2, Shop.buyable(w, SHOP, 3)).upgrades
+  for _, p in ipairs(CounterSeats.free(CounterSeats.places(w.placed, Items.byId, cfg))) do
+    table.insert(w.placed, { u = "s" .. p.x, i = cfg.Item, x = p.x, z = p.z, r = 0, f = 0, s = "f" })
+  end
+  expect(Shop.counterSeat(w, Items, cfg).state == "max", "full counter")
+  local n2 = select(2, Shop.buyable(w, SHOP, 3)).upgrades
+  expect(n1 == n2 + 1, "the card counts on the shop's red dot while it can be bought")
+  expect(Shop.counterSeat({ yen = 10, placed = starterPlaced() }, Items, cfg).state == "poor", "not enough yen")
+end)

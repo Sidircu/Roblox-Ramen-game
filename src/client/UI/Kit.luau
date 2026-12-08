@@ -614,6 +614,8 @@ function Kit.tabs(parent, tabs, onSelect, current, height, accent)
 	end
 	for i, t in ipairs(tabs) do
 		local b = Kit.button(t.label, { size = UDim2.fromOffset(t.width or 130, h - 4), style = "plain", order = i, textSize = t.textSize or 16 })
+		-- (the tutorial points at a tab by its name)
+		b.Name = "Tab_" .. t.id
 		Kit.outline(b, STROKE.Text)
 		b.Parent = row
 		buttons[t.id] = b

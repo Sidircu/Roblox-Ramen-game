@@ -6,7 +6,7 @@ REVAMP = [
 ]
 REVAMP += [
 ("ui.ok","OK","OK"),
-("tut.take_dish","Ready! Pick up the bowl.","Pronto! Prendi la ciotola."),
+("tut.take_dish","It's ready! Pick up the bowl.","È pronto! Prendi la ciotola."),
 ("act.boil","🍜 Cook the noodles · {dish} ({i}/{n})","🍜 Cuoci i noodles · {dish} ({i}/{n})"),
 ("act.pour","🥣 Pour the broth · {dish} ({i}/{n})","🥣 Versa il brodo · {dish} ({i}/{n})"),
 ("act.top","🌱 Add the toppings · {dish} ({i}/{n})","🌱 Aggiungi i condimenti · {dish} ({i}/{n})"),
@@ -64,8 +64,8 @@ REVAMP += [
 
 # Phase 5: the two-minute tutorial and the one-time tips
 REVAMP += [
-("tut.cook","Press the ramen station: 🍜 → 🥣 → 🌱","Premi la postazione del ramen: 🍜 → 🥣 → 🌱"),
-("tut.reward","A gift of {yen}! Open the shop 🛒","Un regalo di {yen}! Apri il negozio 🛒"),
+("tut.cook","Now the ramen! Press the ramen station: 🍜 → 🥣 → 🌱","Ora il ramen! Premi la postazione del ramen: 🍜 → 🥣 → 🌱"),
+("tut.reward","Well done! Here's {yen} from me. See the red dot? Open the shop 🛒","Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Apri il negozio 🛒"),
 ("tut.skipped","Tutorial skipped: you find it again in More → How to play.","Tutorial saltato: lo ritrovi in Altro → Come si gioca."),
 ("msg.tutorial_gift","🎁 +¥{yen}: spend it in the shop!","🎁 +¥{yen}: spendili nel negozio!"),
 ("msg.tutorial_done","🎉 Tutorial done! +🌸 {n}","🎉 Tutorial completato! +🌸 {n}"),
@@ -96,28 +96,28 @@ REVAMP += [
 
 # Tutorial cards for the device you play with (Controllers/Tutorial deviceKey: _pc, _touch, _pad)
 REVAMP += [
-("tut.welcome_pc","Welcome to your ramen shop! 🏮 WASD to walk, the mouse to look. Q frees the mouse for the buttons.","Benvenuto nel tuo ramen-ya! 🏮 WASD per camminare, il mouse per guardare. Q libera il mouse per i pulsanti."),
-("tut.welcome_touch","Welcome to your ramen shop! 🏮 Walk with the stick on the left, tap the buttons to use things.","Benvenuto nel tuo ramen-ya! 🏮 Cammina con la levetta a sinistra, tocca i pulsanti per usare le cose."),
-("tut.welcome_pad","Welcome to your ramen shop! 🏮 Left stick to walk, right stick to look, X to use things.","Benvenuto nel tuo ramen-ya! 🏮 Levetta sinistra per camminare, destra per guardare, X per usare."),
-("tut.cook_pc","Look at the ramen station and press E (or click): 🍜 → 🥣 → 🌱","Guarda la postazione del ramen e premi E (o clicca): 🍜 → 🥣 → 🌱"),
-("tut.cook_touch","Tap the button over the ramen station: 🍜 → 🥣 → 🌱","Tocca il pulsante sopra la postazione del ramen: 🍜 → 🥣 → 🌱"),
-("tut.cook_pad","Look at the ramen station and press X: 🍜 → 🥣 → 🌱","Guarda la postazione del ramen e premi X: 🍜 → 🥣 → 🌱"),
-("tut.take_dish_pc","Ready! Press E on the station to pick up the bowl.","Pronto! Premi E sulla postazione per prendere la ciotola."),
-("tut.take_dish_touch","Ready! Tap the station's button to pick up the bowl.","Pronto! Tocca il pulsante della postazione per prendere la ciotola."),
-("tut.take_dish_pad","Ready! Press X on the station to pick up the bowl.","Pronto! Premi X sulla postazione per prendere la ciotola."),
-("tut.serve_pc","Bring it to the customer and press E 💴","Portala al cliente e premi E 💴"),
+("tut.welcome_pc","Welcome, this restaurant is yours now! WASD to walk, the mouse to look; Q frees the mouse for the buttons.","Ti do il benvenuto, questo locale ora è tuo! WASD per camminare, il mouse per guardare; Q libera il mouse per i pulsanti."),
+("tut.welcome_touch","Welcome, this restaurant is yours now! Walk with the stick on the left, tap the buttons to use things.","Ti do il benvenuto, questo locale ora è tuo! Cammina con la levetta a sinistra, tocca i pulsanti per usare le cose."),
+("tut.welcome_pad","Welcome, this restaurant is yours now! Left stick to walk, right stick to look, X to use things.","Ti do il benvenuto, questo locale ora è tuo! Levetta sinistra per camminare, destra per guardare, X per usare."),
+("tut.cook_pc","Now the ramen! Look at the station and press E (or click): 🍜 → 🥣 → 🌱","Ora il ramen! Guarda la postazione e premi E (o clicca): 🍜 → 🥣 → 🌱"),
+("tut.cook_touch","Now the ramen! Tap the button over the station: 🍜 → 🥣 → 🌱","Ora il ramen! Tocca il pulsante sopra la postazione: 🍜 → 🥣 → 🌱"),
+("tut.cook_pad","Now the ramen! Look at the station and press X: 🍜 → 🥣 → 🌱","Ora il ramen! Guarda la postazione e premi X: 🍜 → 🥣 → 🌱"),
+("tut.take_dish_pc","It's ready! Press E on the station to pick up the bowl.","È pronto! Premi E sulla postazione per prendere la ciotola."),
+("tut.take_dish_touch","It's ready! Tap the station's button to pick up the bowl.","È pronto! Tocca il pulsante della postazione per prendere la ciotola."),
+("tut.take_dish_pad","It's ready! Press X on the station to pick up the bowl.","È pronto! Premi X sulla postazione per prendere la ciotola."),
+("tut.serve_pc","Bring it to the customer while it's hot and press E 💴","Portala al cliente finché è calda e premi E 💴"),
 ("tut.serve_touch","Bring it to the customer and tap their button 💴","Portala al cliente e tocca il suo pulsante 💴"),
 ("tut.serve_pad","Bring it to the customer and press X 💴","Portala al cliente e premi X 💴"),
-("tut.reward_pc","A gift of {yen}! Press U to open the shop 🛒 (or Q and click 🛒)","Un regalo di {yen}! Premi U per aprire il negozio 🛒 (o Q e clicca 🛒)"),
-("tut.reward_touch","A gift of {yen}! Tap 🛒 Shop at the bottom","Un regalo di {yen}! Tocca 🛒 Negozio in basso"),
-("tut.buy_pc","Buy an upgrade: click a green price.","Compra un miglioramento: clicca un prezzo verde."),
-("tut.buy_pad","Buy an upgrade: move to a green price and press A.","Compra un miglioramento: vai su un prezzo verde e premi A."),
-("tut.collect_pc","Pick up the dirty bowl: look at it and press E.","Raccogli la ciotola sporca: guardala e premi E."),
-("tut.collect_touch","Pick up the dirty bowl: tap its button.","Raccogli la ciotola sporca: tocca il suo pulsante."),
-("tut.collect_pad","Pick up the dirty bowl: look at it and press X.","Raccogli la ciotola sporca: guardala e premi X."),
-("tut.wash_pc","At the sink: hold E to wash it 🧽","Al lavello: tieni premuto E per lavarla 🧽"),
-("tut.wash_touch","At the sink: tap the button, the water runs until the bowls are clean 🧽","Al lavello: tocca il pulsante, l'acqua scorre finché le ciotole sono pulite 🧽"),
-("tut.wash_pad","At the sink: hold X to wash it 🧽","Al lavello: tieni premuto X per lavarla 🧽"),
+("tut.reward_pc","Well done! Here's {yen} from me. See the red dot? Press U to open the shop 🛒 (or Q and click it)","Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Premi U per aprire il negozio 🛒 (o Q e cliccalo)"),
+("tut.reward_touch","Well done! Here's {yen} from me. See the red dot? Tap 🛒 Shop on the left","Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Tocca 🛒 Negozio a sinistra"),
+("tut.buy_pc","More stools, more customers! Buy your first counter stool: click its green price.","Più sgabelli, più clienti! Compra il primo sgabello al bancone: clicca il suo prezzo verde."),
+("tut.buy_pad","More stools, more customers! Buy your first counter stool: move to its green price and press A.","Più sgabelli, più clienti! Compra il primo sgabello al bancone: vai sul suo prezzo verde e premi A."),
+("tut.collect_pc","When the customer is done, pick up the dirty bowl: look at it and press E.","Quando il cliente ha finito, raccogli la ciotola sporca: guardala e premi E."),
+("tut.collect_touch","When the customer is done, pick up the dirty bowl: tap its button.","Quando il cliente ha finito, raccogli la ciotola sporca: tocca il suo pulsante."),
+("tut.collect_pad","When the customer is done, pick up the dirty bowl: look at it and press X.","Quando il cliente ha finito, raccogli la ciotola sporca: guardala e premi X."),
+("tut.wash_pc","Now to the sink: hold E to wash it 🧽","Ora al lavello: tieni premuto E per lavarla 🧽"),
+("tut.wash_touch","Now to the sink: tap the button, the water runs until the bowls are clean 🧽","Ora al lavello: tocca il pulsante, l'acqua scorre finché le ciotole sono pulite 🧽"),
+("tut.wash_pad","Now to the sink: hold X to wash it 🧽","Ora al lavello: tieni premuto X per lavarla 🧽"),
 ]
 
 # Settings → Sensitivity

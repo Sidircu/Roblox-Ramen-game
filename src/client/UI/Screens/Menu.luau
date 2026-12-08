@@ -16,6 +16,7 @@ local Ads = require(Shared.Config.Ads)
 local Expansions = require(Shared.Config.Expansions)
 local StaffCfg = require(Shared.Config.Staff)
 local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
 local Franchise = require(Shared.Config.Franchise)
 local Formulas = require(Shared.Logic.Formulas)
 local Kit = require(script.Parent.Parent.Kit)
@@ -26,7 +27,7 @@ local Core = require(script.Parent.Parent.Parent.Core)
 local t = Locale.t
 local T = Kit.Theme
 local ACCENT = "orange"
-local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
+local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = GameConfig.CounterSeats }
 local TABS = {
 	{ id = "unlock", icon = "🔓", key = "ui.tab_unlock" },
 	{ id = "menu", icon = "📜", key = "ui.tab_menu" },

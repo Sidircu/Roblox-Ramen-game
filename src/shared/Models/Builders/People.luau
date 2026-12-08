@@ -835,6 +835,42 @@ function People.staff(character, role, looks, r)
 		People.hair(character, hair, style == "spiky" and "short" or style)
 		People.face(character, r, { skin = skin, brows = hair })
 		People.hat(character, role == "staff_sushi_chef" and "hachimaki" or "chef")
+	elseif role == "sensei" then
+		-- the old master who welcomes a new owner (the tutorial, Services/Mentor): white kappogi,
+		-- long indigo apron with 匠 ("master craftsman"), a tall toque over white hair, bushy white
+		-- brows and moustache, round gold glasses, a wooden ladle in his hand
+		local white = c("#F6F3EC")
+		local snow = c("#EFEDE8")
+		paint(b, skin, white, white, c("#22263A"), P.black)
+		wrapCollar(b, c("#2E3A5C"))
+		for k = 0, 2 do
+			ball(t, 0.08, CFrame.new(t.Size.X * 0.2, t.Size.Y * 0.2 - k * 0.3, -t.Size.Z * 0.53), c("#D8D0C0"), M.smooth)
+		end
+		local indigo = c("#2E3A5C")
+		apron(b, indigo, true, P.white, false)
+		if b.lt then
+			local panel = add(b.lt, Vector3.new(0.7, 0.7, 0.02), CFrame.new(0, -0.55, -b.lt.Size.Z * 0.6), indigo, M.fabric)
+			Kit.text(panel, Enum.NormalId.Front, "匠", { color = "#FFFFFF" })
+		end
+		shoes(b, "geta", P.black)
+		People.hair(character, snow, "bald")
+		People.face(character, r, { skin = skin, brows = snow })
+		-- moustache: two puffs under the nose, turned up a little at the ends
+		local head = b.head
+		local hs = headSize(head)
+		local k = hs.X / 1.25
+		local my = hs.Y * 0.04 - 0.155 * k
+		for _, side in ipairs({ -1, 1 }) do
+			local x = side * 0.1 * k
+			blob(head, Vector3.new(0.24 * k, 0.09 * k, 0.07), CFrame.new(x, my, front(hs, x) - 0.02) * CFrame.Angles(0, 0, math.rad(side * 14)), snow, M.fabric)
+		end
+		People.glasses(character, P.gold)
+		People.hat(character, "chef")
+		-- the ladle: a wooden handle and a small bowl at the bottom
+		local handle = holdInRight(b, Vector3.new(0.12, 1.5, 0.12), c("#8A5A34"), M.wood, CFrame.new(0, 0.25, -0.2))
+		if handle then
+			ball(handle, 0.36, CFrame.new(0, -0.8, -0.1), c("#B88A5A"), M.wood)
+		end
 	elseif role == "staff_waiter" then
 		-- indigo happi coat with white collar band, short maekake apron, bandana, order pad
 		local happi = c("#1E2A44")

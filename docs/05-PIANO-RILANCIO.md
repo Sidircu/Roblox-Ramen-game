@@ -232,4 +232,12 @@ Ogni fase si chiude solo quando l'ho provata in Studio e mi va bene.
   - Nuovo: **eventi a tempo** che pagano ×2: ordini urgenti con conto alla rovescia (dal livello 3) e ospiti VIP con la corona (dal livello 5) (`Services/TimedEvents`).
   - Nuovo: classifica delle **stelle franchise** (rinascite) accanto a yen, piatti e Mi piace, sulle bacheche della strada (ora a quattro pannelli) e in Obiettivi.
   - Finestra «Bentornato!» rifatta: si apre dopo il caricamento, cifra grande in oro, monete che volano nel portafoglio.
-- **Fasi 6–7**: in corso.
+- **Fase 6 – Tutorial**: fatta, da provare in Studio.
+  - Il **Maestro Hiro**, il vecchio chef del locale, ti aspetta alla porta e ti saluta con la mano, poi ti accompagna in cucina e guarda quello che fai dalla postazione del ramen, sempre girato verso di te (`Services/Mentor`, numeri in `Config/Tutorial.Mentor`). Lo vede tutta la strada.
+  - Parla con un **fumetto** sopra la testa (una battuta per passo) e con la sua **scheda** in basso: il suo ritratto, il nome, cosa fare (testi per computer, telefono e controller), i pallini dei passi, ▶ e Salta.
+  - **Freccia luminosa** e contorno che brilla sulla postazione, poi sul cliente e sul piatto; le monete volano quando servi e il maestro ti regala ¥1.000.
+  - **Pallino rosso sul Negozio**: il negozio si apre sulla nuova carta «Sgabello del bancone» e compri il primo sgabello (il bancone ora parte con 6 sgabelli su 12; `GameConfig.CounterSeats`, `Logic/CounterSeats`).
+  - Poi raccogli e lavi la prima ciotola, il maestro ti regala 🌸10, ti mostra **la prima missione** della catena e se ne va salutando in una nuvola di fumo.
+  - **Una cosa alla volta**: nei passi nel mondo i pulsanti della HUD sono scuriti; nei passi su un pulsante tutto lo schermo è scuro tranne quel pulsante (e la scheda).
+  - Chi l'ha già fatto non lo rivede (`meta.tutorial` = −1, già salvato); chi era a metà riprende dal suo passo (i passi nuovi sono in fondo, nessuna migrazione dei dati).
+- **Fase 7**: in corso.

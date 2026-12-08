@@ -107,7 +107,7 @@ do
 	spin:Disconnect()
 	gui:Destroy()
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX000077"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000075"><Properties><string name="Name">Shared</string></Properties><Item class="Folder" referent="RBX000033"><Properties><string name="Name">Config</string></Properties><Item class="ModuleScript" referent="RBX000003"><Properties><string name="Name">Achievements</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX000078"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000076"><Properties><string name="Name">Shared</string></Properties><Item class="Folder" referent="RBX000033"><Properties><string name="Name">Config</string></Properties><Item class="ModuleScript" referent="RBX000003"><Properties><string name="Name">Achievements</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Achievements are generated from tiered templates. Name key: "ach.<stat>" with {n}.
 local templates = {
 	{ stat = "dishes", tiers = { 10, 100, 1000, 10000, 100000 }, sakura = { 5, 10, 20, 35, 50 } },
@@ -783,6 +783,13 @@ return {
 	-- the cashier (Config/Staff) walks to the jar when it holds MinTips yen, or anything after
 	-- MaxWait seconds
 	Cashier = { MinTips = 100, MaxWait = 60 },
+
+	-- places for stools at the counter (Logic/CounterSeats): one in front of every module listed in
+	-- Modules, Offset studs from its front edge to the stool's middle; a seat within Taken studs of
+	-- a place fills it. The shop's "Counter stool" card buys Item (at its catalogue price) and puts
+	-- it on the first free place (Services/Placement.buyCounterSeat). A new restaurant has six of
+	-- its twelve places filled (Config/StarterLayout).
+	CounterSeats = { Item = "stool_wood", Modules = { counter_straight = true }, Offset = 0.85, Taken = 1.0 },
 	RescueCooldown = 600, -- free kit when broke and out of ingredients, at most every 10 minutes
 	BigBoxMultiplier = 3,
 	-- A box fills at most this many shelf slots: a base slot holds 1/BoxShelfSlots of a box
@@ -1566,8 +1573,10 @@ return {
 -- s: "f" floor, "w" wall (y = height of the object's center), "c" ceiling, "t" on top of item index p
 return {
 	items = {
-		-- long counter facing the dining room: twelve 3-stud modules (one seat and one place setting
-		-- each, so customers never overlap) between two ends, 40 studs, low (3) and deep (3.8)
+		-- long counter facing the dining room: twelve 3-stud modules (one place and one place setting
+		-- each, so customers never overlap) between two ends, 40 studs, low (3) and deep (3.8). Six
+		-- places have a stool to start, the ones by the stations; the shop's first card ("Counter
+		-- stool", GameConfig.CounterSeats) adds the others one at a time
 		{ i = "counter_end", x = -23, z = 30.05, r = 0, s = "f" },
 		{ i = "counter_straight", x = -20.5, z = 30.05, r = 0, s = "f" },
 		{ i = "counter_straight", x = -17.5, z = 30.05, r = 0, s = "f" },
@@ -1584,18 +1593,12 @@ return {
 		{ i = "counter_end", x = 15, z = 30.05, r = 0, s = "f" },
 		-- tip jar on the far end of the counter (index 14 = that end)
 		{ i = "tip_jar", x = 15, z = 30.05, r = 0, s = "t", p = 14 },
-		{ i = "stool_wood", x = -20.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = -17.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = -14.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -11.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -8.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -5.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -2.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = 0.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = 3.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = 6.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = 9.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = 12.5, z = 27.3, r = 0, s = "f" },
 		-- stations right behind the counter, the cook works facing it
 		{ i = "sushi_station", x = -11, z = 33.3, r = 180, s = "f" },
 		{ i = "ramen_station", x = -3, z = 33.3, r = 180, s = "f" },
@@ -1674,10 +1677,39 @@ return {
 	OutdoorFloor = "deck",
 }
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000030"><Properties><string name="Name">Tutorial</string><ProtectedString name="Source"><![CDATA[--!nonstrict
--- The first two minutes (Controllers/Tutorial) and the one-time tips that come after it
--- (Controllers/Hints). Rewards are given by the server (Services/Meta) only when the player
--- really did the thing: a dish served, a dish washed.
+-- The first two minutes (Controllers/Tutorial), the old chef who teaches them (Services/Mentor)
+-- and the one-time tips that come after it (Controllers/Hints). Rewards are given by the server
+-- (Services/Meta) only when the player really did the thing: a dish served, a dish washed.
 return {
+	-- the steps in order: meta.tutorial is the number of the one on screen (0 = not started,
+	-- -1 = finished or skipped). New steps only ever go at the end, so a save halfway through
+	-- keeps its place.
+	Steps = { "welcome", "order", "cook", "take", "serve", "reward", "buy", "collect", "wash", "done", "goal" },
+	-- the old chef: he waits for you by the door, leads the way to the kitchen and watches you
+	-- work from beside the ramen station, turned towards you; at the end he hands you your first
+	-- mission, waves and vanishes in a puff of smoke
+	Mentor = {
+		WalkSpeed = 10, -- old, but quick on his feet
+		-- outside, by the door, where a new owner arrives (restaurant-local studs)
+		Door = { x = -3, z = -3.5 },
+		-- the rest of the time beside the ramen station, on the cook's side, in the station's own
+		-- frame (x along its front, z away from the counter): he follows a station you moved.
+		-- Without the station: Kitchen
+		Station = "ramen_station",
+		NearStation = { x = -7, z = -5.2 },
+		Kitchen = { x = 4, z = 38.5 },
+		-- where he stands while a step is on screen ("door"; any other step: by the station)
+		StepPost = { welcome = "door" },
+		-- what he does when a step starts
+		StepEmote = { welcome = "wave", reward = "cheer", done = "cheer", goal = "wave" },
+		-- he turns towards you while you are this close (studs), this fast (degrees a second)
+		WatchRange = 70,
+		TurnSpeed = 240,
+		-- after the last step he waves for this long, then vanishes in a puff of smoke
+		ByeSeconds = 2.2,
+		-- his line in the speech bubble above his head stays this long (Controllers/Tutorial)
+		BubbleSeconds = 6,
+	},
 	-- after the first dish is served: yen to spend in the shop at once
 	ServeYen = 1000,
 	-- at the end of the tutorial
@@ -1687,6 +1719,9 @@ return {
 	MinStepSeconds = 3,
 	-- the welcome card (how to move and use things on your device)
 	WelcomeSeconds = 7,
+	-- the card of the last gift, then the one with your first mission (▶ moves on sooner)
+	DoneSeconds = 6,
+	GoalSeconds = 10,
 	-- the first card waits for the loading screen and your restaurant, at most this long
 	StartWait = 30,
 	-- one-time tips: id -> when it shows (see Controllers/Hints)
@@ -2282,6 +2317,8 @@ return {
 	["msg.construction"] = "Building works…",
 	["msg.cooking_wait"] = "Still cooking, wait until it's ready.",
 	["msg.coop_bonus"] = "🤝 Teamwork: +{pct}% earnings while you work together!",
+	["msg.counter_blocked"] = "Something is in the way at the counter: move it to add a stool",
+	["msg.counter_full"] = "Every place at the counter already has a stool",
 	["msg.critic_happy"] = "🧐 The food critic loved it! +3 🌸",
 	["msg.customer_happy"] = "This customer is happy.",
 	["msg.customer_left"] = "😠 A customer left without eating.",
@@ -2380,6 +2417,7 @@ return {
 	["msg.restock_needed"] = "{name} is finished: put a box of it on the shelves (📦 Supplier).",
 	["msg.restocked"] = "📦 +{n} {name} on the shelf. Box empty!",
 	["msg.restocked_left"] = "📦 +{n} {name} on the shelf. {left} left in the box: click another slot.",
+	["msg.seat_added"] = "🪑 One more seat at the counter! ({n}/{total})",
 	["msg.seat_busy"] = "Someone is using it.",
 	["msg.selftest_result"] = "🧪 Self-test: {passed}/{total} passed. Failed: {failed} (details in Output)",
 	["msg.shelf_auto"] = "The stations take the ingredients by themselves: just press the station.",
@@ -2479,6 +2517,8 @@ return {
 	["set.sakura"] = "Cherry blossom set",
 	["set.samurai"] = "Samurai set",
 	["set.zen"] = "Zen garden set",
+	["shop.counter_seat"] = "Counter stool",
+	["shopdesc.counter_seat"] = "One more seat at the counter: more customers at once",
 	["sign.style_lacquer"] = "Lacquer",
 	["sign.style_lanterns"] = "Lanterns",
 	["sign.style_neon"] = "Neon",
@@ -2533,39 +2573,54 @@ return {
 	["surf.wall_shoji"] = "Shoji",
 	["surf.wall_wood"] = "Wood panels",
 	["surf.wall_yakisugi"] = "Charred wood (yakisugi)",
-	["tut.buy"] = "Buy an upgrade: tap a green price.",
-	["tut.buy_pad"] = "Buy an upgrade: move to a green price and press A.",
-	["tut.buy_pc"] = "Buy an upgrade: click a green price.",
-	["tut.collect"] = "Pick up the dirty bowl.",
-	["tut.collect_pad"] = "Pick up the dirty bowl: look at it and press X.",
-	["tut.collect_pc"] = "Pick up the dirty bowl: look at it and press E.",
-	["tut.collect_touch"] = "Pick up the dirty bowl: tap its button.",
-	["tut.cook"] = "Press the ramen station: 🍜 → 🥣 → 🌱",
-	["tut.cook_pad"] = "Look at the ramen station and press X: 🍜 → 🥣 → 🌱",
-	["tut.cook_pc"] = "Look at the ramen station and press E (or click): 🍜 → 🥣 → 🌱",
-	["tut.cook_touch"] = "Tap the button over the ramen station: 🍜 → 🥣 → 🌱",
-	["tut.done"] = "Well done! Here are 🌸 {n}. Now grow your restaurant!",
-	["tut.order"] = "A customer is coming in: wait for the order.",
-	["tut.reward"] = "A gift of {yen}! Open the shop 🛒",
-	["tut.reward_pc"] = "A gift of {yen}! Press U to open the shop 🛒 (or Q and click 🛒)",
-	["tut.reward_touch"] = "A gift of {yen}! Tap 🛒 Shop at the bottom",
-	["tut.serve"] = "Bring it to the customer 💴",
+	["tut.buy"] = "More stools, more customers! Buy your first counter stool: tap its green price.",
+	["tut.buy_pad"] = "More stools, more customers! Buy your first counter stool: move to its green price and press A.",
+	["tut.buy_pc"] = "More stools, more customers! Buy your first counter stool: click its green price.",
+	["tut.collect"] = "When the customer is done, pick up the dirty bowl.",
+	["tut.collect_pad"] = "When the customer is done, pick up the dirty bowl: look at it and press X.",
+	["tut.collect_pc"] = "When the customer is done, pick up the dirty bowl: look at it and press E.",
+	["tut.collect_touch"] = "When the customer is done, pick up the dirty bowl: tap its button.",
+	["tut.cook"] = "Now the ramen! Press the ramen station: 🍜 → 🥣 → 🌱",
+	["tut.cook_pad"] = "Now the ramen! Look at the station and press X: 🍜 → 🥣 → 🌱",
+	["tut.cook_pc"] = "Now the ramen! Look at the station and press E (or click): 🍜 → 🥣 → 🌱",
+	["tut.cook_touch"] = "Now the ramen! Tap the button over the station: 🍜 → 🥣 → 🌱",
+	["tut.done"] = "Excellent work! Here are 🌸 {n}, my gift to a new chef.",
+	["tut.goal"] = "Your first mission is down here: {goal}! Missions pay well. Now it's your turn!",
+	["tut.mentor_name"] = "Master Hiro",
+	["tut.order"] = "Follow me! Your first customer is coming: they order by themselves at the counter.",
+	["tut.reward"] = "Well done! Here's {yen} from me. See the red dot? Open the shop 🛒",
+	["tut.reward_pad"] = "Well done! Here's {yen} from me. See the red dot? Open 🛒 Shop on the left",
+	["tut.reward_pc"] = "Well done! Here's {yen} from me. See the red dot? Press U to open the shop 🛒 (or Q and click it)",
+	["tut.reward_touch"] = "Well done! Here's {yen} from me. See the red dot? Tap 🛒 Shop on the left",
+	["tut.say.buy"] = "More seats, more customers!",
+	["tut.say.bye"] = "See you soon, chef! 👋",
+	["tut.say.collect"] = "A good cook keeps it tidy.",
+	["tut.say.cook"] = "Noodles, broth, toppings!",
+	["tut.say.done"] = "You're a natural!",
+	["tut.say.goal"] = "Missions will take you far!",
+	["tut.say.order"] = "Follow me to the kitchen!",
+	["tut.say.reward"] = "A gift for you!",
+	["tut.say.serve"] = "Quick, while it's hot!",
+	["tut.say.take"] = "Smells wonderful!",
+	["tut.say.wash"] = "Clean bowls, happy customers!",
+	["tut.say.welcome"] = "Hello! I'm Master Hiro.",
+	["tut.serve"] = "Bring it to the customer while it's hot 💴",
 	["tut.serve_pad"] = "Bring it to the customer and press X 💴",
-	["tut.serve_pc"] = "Bring it to the customer and press E 💴",
+	["tut.serve_pc"] = "Bring it to the customer while it's hot and press E 💴",
 	["tut.serve_touch"] = "Bring it to the customer and tap their button 💴",
 	["tut.skipped"] = "Tutorial skipped: you find it again in More → How to play.",
-	["tut.take_dish"] = "Ready! Pick up the bowl.",
-	["tut.take_dish_pad"] = "Ready! Press X on the station to pick up the bowl.",
-	["tut.take_dish_pc"] = "Ready! Press E on the station to pick up the bowl.",
-	["tut.take_dish_touch"] = "Ready! Tap the station's button to pick up the bowl.",
-	["tut.wash"] = "At the sink: hold to wash it 🧽",
-	["tut.wash_pad"] = "At the sink: hold X to wash it 🧽",
-	["tut.wash_pc"] = "At the sink: hold E to wash it 🧽",
-	["tut.wash_touch"] = "At the sink: tap the button, the water runs until the bowls are clean 🧽",
-	["tut.welcome"] = "Welcome to your ramen shop! 🏮",
-	["tut.welcome_pad"] = "Welcome to your ramen shop! 🏮 Left stick to walk, right stick to look, X to use things.",
-	["tut.welcome_pc"] = "Welcome to your ramen shop! 🏮 WASD to walk, the mouse to look. Q frees the mouse for the buttons.",
-	["tut.welcome_touch"] = "Welcome to your ramen shop! 🏮 Walk with the stick on the left, tap the buttons to use things.",
+	["tut.take_dish"] = "It's ready! Pick up the bowl.",
+	["tut.take_dish_pad"] = "It's ready! Press X on the station to pick up the bowl.",
+	["tut.take_dish_pc"] = "It's ready! Press E on the station to pick up the bowl.",
+	["tut.take_dish_touch"] = "It's ready! Tap the station's button to pick up the bowl.",
+	["tut.wash"] = "Now to the sink: hold to wash it 🧽",
+	["tut.wash_pad"] = "Now to the sink: hold X to wash it 🧽",
+	["tut.wash_pc"] = "Now to the sink: hold E to wash it 🧽",
+	["tut.wash_touch"] = "Now to the sink: tap the button, the water runs until the bowls are clean 🧽",
+	["tut.welcome"] = "Welcome! This restaurant is yours now: I'll teach you the job. 🏮",
+	["tut.welcome_pad"] = "Welcome, this restaurant is yours now! Left stick to walk, right stick to look, X to use things.",
+	["tut.welcome_pc"] = "Welcome, this restaurant is yours now! WASD to walk, the mouse to look; Q frees the mouse for the buttons.",
+	["tut.welcome_touch"] = "Welcome, this restaurant is yours now! Walk with the stick on the left, tap the buttons to use things.",
 	["ui.active"] = "Active",
 	["ui.ad_desc"] = "+{pop} popularity today",
 	["ui.ads"] = "Advertising (1 day)",
@@ -2736,6 +2791,7 @@ return {
 	["ui.rotate"] = "Rotate",
 	["ui.rotation_step"] = "Rotation step",
 	["ui.salary"] = "Salary ¥{yen}/day",
+	["ui.seats_section"] = "Seats at the counter {n}/{total}",
 	["ui.see_report"] = "See report",
 	["ui.selected_howto"] = "Move it, rotate it, put it in the inventory or sell it",
 	["ui.sell"] = "Sell",
@@ -3292,6 +3348,8 @@ return {
 	["msg.construction"] = "Lavori in corso…",
 	["msg.cooking_wait"] = "Sta ancora cuocendo, aspetta che sia pronto.",
 	["msg.coop_bonus"] = "🤝 Lavoro di squadra: +{pct}% di guadagni finché lavorate insieme!",
+	["msg.counter_blocked"] = "Qualcosa occupa i posti liberi del bancone: spostalo per aggiungere uno sgabello",
+	["msg.counter_full"] = "Ogni posto del bancone ha già il suo sgabello",
 	["msg.critic_happy"] = "🧐 Il critico ha adorato il piatto! +3 🌸",
 	["msg.customer_happy"] = "Questo cliente è contento.",
 	["msg.customer_left"] = "😠 Un cliente se n'è andato senza mangiare.",
@@ -3390,6 +3448,7 @@ return {
 	["msg.restock_needed"] = "È finito {name}: metti una scatola sugli scaffali (📦 Fornitore).",
 	["msg.restocked"] = "📦 +{n} {name} sullo scaffale. Scatola finita!",
 	["msg.restocked_left"] = "📦 +{n} {name} sullo scaffale. Nella scatola ne restano {left}: clicca un altro ripiano.",
+	["msg.seat_added"] = "🪑 Un posto in più al bancone! ({n}/{total})",
 	["msg.seat_busy"] = "Qualcuno lo sta usando.",
 	["msg.selftest_result"] = "🧪 Autotest: {passed}/{total} superati. Falliti: {failed} (dettagli nell'Output)",
 	["msg.shelf_auto"] = "Le postazioni prendono gli ingredienti da sole: premi la postazione.",
@@ -3489,6 +3548,8 @@ return {
 	["set.sakura"] = "Set Ciliegi",
 	["set.samurai"] = "Set Samurai",
 	["set.zen"] = "Set Giardino zen",
+	["shop.counter_seat"] = "Sgabello al bancone",
+	["shopdesc.counter_seat"] = "Un posto in più al bancone: più clienti insieme",
 	["sign.style_lacquer"] = "Lacca",
 	["sign.style_lanterns"] = "Lanterne",
 	["sign.style_neon"] = "Neon",
@@ -3543,39 +3604,54 @@ return {
 	["surf.wall_shoji"] = "Shoji",
 	["surf.wall_wood"] = "Pannelli in legno",
 	["surf.wall_yakisugi"] = "Legno bruciato yakisugi",
-	["tut.buy"] = "Compra un miglioramento: tocca un prezzo verde.",
-	["tut.buy_pad"] = "Compra un miglioramento: vai su un prezzo verde e premi A.",
-	["tut.buy_pc"] = "Compra un miglioramento: clicca un prezzo verde.",
-	["tut.collect"] = "Raccogli la ciotola sporca.",
-	["tut.collect_pad"] = "Raccogli la ciotola sporca: guardala e premi X.",
-	["tut.collect_pc"] = "Raccogli la ciotola sporca: guardala e premi E.",
-	["tut.collect_touch"] = "Raccogli la ciotola sporca: tocca il suo pulsante.",
-	["tut.cook"] = "Premi la postazione del ramen: 🍜 → 🥣 → 🌱",
-	["tut.cook_pad"] = "Guarda la postazione del ramen e premi X: 🍜 → 🥣 → 🌱",
-	["tut.cook_pc"] = "Guarda la postazione del ramen e premi E (o clicca): 🍜 → 🥣 → 🌱",
-	["tut.cook_touch"] = "Tocca il pulsante sopra la postazione del ramen: 🍜 → 🥣 → 🌱",
-	["tut.done"] = "Bravo! Ecco 🌸 {n}. Ora fai crescere il tuo ristorante!",
-	["tut.order"] = "Arriva un cliente: aspetta il suo ordine.",
-	["tut.reward"] = "Un regalo di {yen}! Apri il negozio 🛒",
-	["tut.reward_pc"] = "Un regalo di {yen}! Premi U per aprire il negozio 🛒 (o Q e clicca 🛒)",
-	["tut.reward_touch"] = "Un regalo di {yen}! Tocca 🛒 Negozio in basso",
-	["tut.serve"] = "Portala al cliente 💴",
+	["tut.buy"] = "Più sgabelli, più clienti! Compra il primo sgabello al bancone: tocca il suo prezzo verde.",
+	["tut.buy_pad"] = "Più sgabelli, più clienti! Compra il primo sgabello al bancone: vai sul suo prezzo verde e premi A.",
+	["tut.buy_pc"] = "Più sgabelli, più clienti! Compra il primo sgabello al bancone: clicca il suo prezzo verde.",
+	["tut.collect"] = "Quando il cliente ha finito, raccogli la ciotola sporca.",
+	["tut.collect_pad"] = "Quando il cliente ha finito, raccogli la ciotola sporca: guardala e premi X.",
+	["tut.collect_pc"] = "Quando il cliente ha finito, raccogli la ciotola sporca: guardala e premi E.",
+	["tut.collect_touch"] = "Quando il cliente ha finito, raccogli la ciotola sporca: tocca il suo pulsante.",
+	["tut.cook"] = "Ora il ramen! Premi la postazione del ramen: 🍜 → 🥣 → 🌱",
+	["tut.cook_pad"] = "Ora il ramen! Guarda la postazione e premi X: 🍜 → 🥣 → 🌱",
+	["tut.cook_pc"] = "Ora il ramen! Guarda la postazione e premi E (o clicca): 🍜 → 🥣 → 🌱",
+	["tut.cook_touch"] = "Ora il ramen! Tocca il pulsante sopra la postazione: 🍜 → 🥣 → 🌱",
+	["tut.done"] = "Lavoro eccellente! Ecco 🌸 {n}, il mio regalo per un nuovo chef.",
+	["tut.goal"] = "La tua prima missione è qui sotto: {goal}! Le missioni pagano bene. Ora tocca a te!",
+	["tut.mentor_name"] = "Maestro Hiro",
+	["tut.order"] = "Seguimi! Arriva il tuo primo cliente: ordina da solo al bancone.",
+	["tut.reward"] = "Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Apri il negozio 🛒",
+	["tut.reward_pad"] = "Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Apri 🛒 Negozio a sinistra",
+	["tut.reward_pc"] = "Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Premi U per aprire il negozio 🛒 (o Q e cliccalo)",
+	["tut.reward_touch"] = "Ottimo lavoro! Ecco {yen} da parte mia. Vedi il pallino rosso? Tocca 🛒 Negozio a sinistra",
+	["tut.say.buy"] = "Più posti, più clienti!",
+	["tut.say.bye"] = "A presto, chef! 👋",
+	["tut.say.collect"] = "Un buon cuoco tiene tutto in ordine.",
+	["tut.say.cook"] = "Noodles, brodo, guarnizione!",
+	["tut.say.done"] = "Hai talento da vendere!",
+	["tut.say.goal"] = "Con le missioni farai strada!",
+	["tut.say.order"] = "Seguimi in cucina!",
+	["tut.say.reward"] = "Un regalo per te!",
+	["tut.say.serve"] = "Presto, finché è calda!",
+	["tut.say.take"] = "Che profumo!",
+	["tut.say.wash"] = "Ciotole pulite, clienti felici!",
+	["tut.say.welcome"] = "Ciao! Sono il Maestro Hiro.",
+	["tut.serve"] = "Portala al cliente finché è calda 💴",
 	["tut.serve_pad"] = "Portala al cliente e premi X 💴",
-	["tut.serve_pc"] = "Portala al cliente e premi E 💴",
+	["tut.serve_pc"] = "Portala al cliente finché è calda e premi E 💴",
 	["tut.serve_touch"] = "Portala al cliente e tocca il suo pulsante 💴",
 	["tut.skipped"] = "Tutorial saltato: lo ritrovi in Altro → Come si gioca.",
-	["tut.take_dish"] = "Pronto! Prendi la ciotola.",
-	["tut.take_dish_pad"] = "Pronto! Premi X sulla postazione per prendere la ciotola.",
-	["tut.take_dish_pc"] = "Pronto! Premi E sulla postazione per prendere la ciotola.",
-	["tut.take_dish_touch"] = "Pronto! Tocca il pulsante della postazione per prendere la ciotola.",
-	["tut.wash"] = "Al lavello: tieni premuto per lavarla 🧽",
-	["tut.wash_pad"] = "Al lavello: tieni premuto X per lavarla 🧽",
-	["tut.wash_pc"] = "Al lavello: tieni premuto E per lavarla 🧽",
-	["tut.wash_touch"] = "Al lavello: tocca il pulsante, l'acqua scorre finché le ciotole sono pulite 🧽",
-	["tut.welcome"] = "Benvenuto nel tuo ramen-ya! 🏮",
-	["tut.welcome_pad"] = "Benvenuto nel tuo ramen-ya! 🏮 Levetta sinistra per camminare, destra per guardare, X per usare.",
-	["tut.welcome_pc"] = "Benvenuto nel tuo ramen-ya! 🏮 WASD per camminare, il mouse per guardare. Q libera il mouse per i pulsanti.",
-	["tut.welcome_touch"] = "Benvenuto nel tuo ramen-ya! 🏮 Cammina con la levetta a sinistra, tocca i pulsanti per usare le cose.",
+	["tut.take_dish"] = "È pronto! Prendi la ciotola.",
+	["tut.take_dish_pad"] = "È pronto! Premi X sulla postazione per prendere la ciotola.",
+	["tut.take_dish_pc"] = "È pronto! Premi E sulla postazione per prendere la ciotola.",
+	["tut.take_dish_touch"] = "È pronto! Tocca il pulsante della postazione per prendere la ciotola.",
+	["tut.wash"] = "Ora al lavello: tieni premuto per lavarla 🧽",
+	["tut.wash_pad"] = "Ora al lavello: tieni premuto X per lavarla 🧽",
+	["tut.wash_pc"] = "Ora al lavello: tieni premuto E per lavarla 🧽",
+	["tut.wash_touch"] = "Ora al lavello: tocca il pulsante, l'acqua scorre finché le ciotole sono pulite 🧽",
+	["tut.welcome"] = "Ti do il benvenuto! Questo locale ora è tuo: ti insegno il mestiere. 🏮",
+	["tut.welcome_pad"] = "Ti do il benvenuto, questo locale ora è tuo! Levetta sinistra per camminare, destra per guardare, X per usare.",
+	["tut.welcome_pc"] = "Ti do il benvenuto, questo locale ora è tuo! WASD per camminare, il mouse per guardare; Q libera il mouse per i pulsanti.",
+	["tut.welcome_touch"] = "Ti do il benvenuto, questo locale ora è tuo! Cammina con la levetta a sinistra, tocca i pulsanti per usare le cose.",
 	["ui.active"] = "Attivo",
 	["ui.ad_desc"] = "+{pop} popolarità oggi",
 	["ui.ads"] = "Pubblicità (1 giorno)",
@@ -3746,6 +3822,7 @@ return {
 	["ui.rotate"] = "Ruota",
 	["ui.rotation_step"] = "Passo di rotazione",
 	["ui.salary"] = "Stipendio ¥{yen}/giorno",
+	["ui.seats_section"] = "Posti al bancone {n}/{total}",
 	["ui.see_report"] = "Vedi resoconto",
 	["ui.selected_howto"] = "Puoi spostarlo, ruotarlo, riporlo nell'inventario o venderlo",
 	["ui.sell"] = "Vendi",
@@ -3896,7 +3973,7 @@ return {
 	["zonedesc.zone_terrace"] = "Posti all'aperto con le lanterne",
 	["zonedesc.zone_west"] = "Una nuova sala grande",
 }
-]]></ProtectedString></Properties></Item></Item><Item class="Folder" referent="RBX000052"><Properties><string name="Name">Logic</string></Properties><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">Ambience</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="Folder" referent="RBX000053"><Properties><string name="Name">Logic</string></Properties><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">Ambience</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Ambience score, tiers and decoration set bonuses (pure).
 local Ambience = {}
 
@@ -3975,7 +4052,102 @@ function Ambience.compute(placed, items, surfaces, zoneSurfaces, extra, sets)
 end
 
 return Ambience
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">DayLight</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">CounterSeats</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+-- The places at the counter where a stool goes: one in front of every straight counter module
+-- (GameConfig.CounterSeats.Modules), on the customers' side, which of them already have a seat and
+-- the order they fill in (the place nearest a cooking station first, so a new customer sits close
+-- to the cook). The shop's "Counter stool" card (Logic/Shop.counterSeat) and the server
+-- (Services/Placement.buyCounterSeat) use it. Pure: the placed entries, the items and the
+-- configuration come from the caller, so it runs in the logic tests too.
+local CounterSeats = {}
+
+local function dist2(ax, az, bx, bz)
+	local dx, dz = ax - bx, az - bz
+	return dx * dx + dz * dz
+end
+
+-- every place: { x, z, r, f, counter = uid of the module, taken = bool }, in the order they fill
+-- (entries placed on the floor only: s == "f")
+function CounterSeats.places(placed, itemsById, cfg)
+	local modules, seats, stations = {}, {}, {}
+	for _, e in ipairs(placed or {}) do
+		local item = itemsById[e.i]
+		if item and item.fn and e.s == "f" then
+			if cfg.Modules[e.i] then
+				table.insert(modules, { e = e, item = item })
+			elseif item.fn.type == "seat" then
+				table.insert(seats, e)
+			elseif item.fn.type == "station" then
+				table.insert(stations, e)
+			end
+		end
+	end
+	local out = {}
+	local taken2 = cfg.Taken * cfg.Taken
+	for _, m in ipairs(modules) do
+		local e = m.e
+		local a = math.rad(e.r or 0)
+		-- the module's local Z axis is (sin a, cos a) in the world (Logic/Footprint.axes); the
+		-- customers sit on the -Z side, Offset studs past the edge
+		local d = m.item.size[3] / 2 + cfg.Offset
+		local x = e.x - math.sin(a) * d
+		local z = e.z - math.cos(a) * d
+		local f = e.f or 0
+		local taken = false
+		for _, s in ipairs(seats) do
+			if (s.f or 0) == f and dist2(s.x, s.z, x, z) <= taken2 then
+				taken = true
+				break
+			end
+		end
+		-- the rank: how far the nearest station on the same floor is (no station: from the middle)
+		local rank = nil
+		for _, st in ipairs(stations) do
+			if (st.f or 0) == f then
+				local r2 = dist2(st.x, st.z, x, z)
+				if not rank or r2 < rank then
+					rank = r2
+				end
+			end
+		end
+		table.insert(out, { x = x, z = z, r = e.r or 0, f = f, counter = e.u, taken = taken, rank = rank or (x * x + z * z) })
+	end
+	table.sort(out, function(p, q)
+		if p.rank ~= q.rank then
+			return p.rank < q.rank
+		end
+		if p.x ~= q.x then
+			return p.x < q.x
+		end
+		return p.z < q.z
+	end)
+	return out
+end
+
+-- seats at the counter and places in all
+function CounterSeats.count(places)
+	local taken = 0
+	for _, p in ipairs(places) do
+		if p.taken then
+			taken = taken + 1
+		end
+	end
+	return taken, #places
+end
+
+-- the free places, in the order they fill
+function CounterSeats.free(places)
+	local out = {}
+	for _, p in ipairs(places) do
+		if not p.taken then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+return CounterSeats
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">DayLight</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The light of the time of day from Config/Lighting (pure): where the sun is for a game hour,
 -- the look (colours and sun strength) for a sun hour, and when the night lights are on.
 -- Shared by the server's clock (Services/Day), the client (Controllers/Lighting) and the tests.
@@ -4073,7 +4245,7 @@ function DayLight.lightsOn(cfg, t)
 end
 
 return DayLight
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">Footprint</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">Footprint</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- 2D oriented rectangles on the XZ plane (pure). A footprint is {x, z, w, d, r} (r in degrees).
 local Footprint = {}
 
@@ -4219,7 +4391,7 @@ function Footprint.subtractRect(r, hole)
 end
 
 return Footprint
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">Formulas</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">Formulas</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Pure game formulas (no Roblox APIs). See docs/03-BILANCIAMENTO.md §1.
 local Formulas = {}
 
@@ -4378,7 +4550,7 @@ function Formulas.incomeMultiplier(opts)
 end
 
 return Formulas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">Geometry</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">Geometry</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Unlocked restaurant geometry (zones, openings, stairs, walls, door clearances) computed from
 -- the owner's `zones` map. Shared by the server world builder and the client build preview.
 local Walls = require(script.Parent.Walls)
@@ -4481,7 +4653,7 @@ function Geometry.ctx(geo, items, placed, cfg)
 end
 
 return Geometry
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">Grid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">Grid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Grid snapping helpers (pure).
 local Grid = {}
 
@@ -4524,7 +4696,7 @@ function Grid.nextRotation(deg, step)
 end
 
 return Grid
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">Locks</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">Locks</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- What a station or the rice cooker still needs before it can be used (for the 🔒 hints): the
 -- cheapest-level license that unlocks one of its recipes, or nil when an owned license already does.
 local Locks = {}
@@ -4559,7 +4731,7 @@ function Locks.rice(owned, recipes, licenses)
 end
 
 return Locks
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">Missions</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The mission chain (Config/Missions): progress, target, reward, where to start an old save,
 -- what blocks a mission and which window helps with it. Pure: the server (Services/Meta) and the
 -- HUD pass what they know about the restaurant as `w`:
@@ -4718,7 +4890,7 @@ function Missions.text(m, w)
 end
 
 return Missions
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">Pathgrid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">Pathgrid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Walkability check used when placing objects: every seat must stay reachable from the
 -- entrance, the kitchen and the storage must stay reachable, stairs must stay usable.
 -- Works on a 0.5-stud grid per floor (pure).
@@ -4935,7 +5107,7 @@ function Pathgrid.check(ctx, obstacles, targets, clearance)
 end
 
 return Pathgrid
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">Placement</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">Placement</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Placement validation shared by the client preview and the server (pure).
 --
 -- ctx = {
@@ -5277,7 +5449,7 @@ function Placement.wallSpot(ctx, floorWalls, hit, normal, stand, size, g, fy)
 end
 
 return Placement
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">Rarity</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000048"><Properties><string name="Name">Rarity</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Rare bowls: when a dish is finished it may come out golden or rainbow (GameConfig.RareBowls,
 -- rarest first). Pure functions, tested in tests/logic_spec.lua.
 local Rarity = {}
@@ -5308,7 +5480,7 @@ function Rarity.of(list, id)
 end
 
 return Rarity
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000048"><Properties><string name="Name">ShelfGrid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000049"><Properties><string name="Name">ShelfGrid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Product grid of a shelf slot. A slot holds half a supplier box (GameConfig.BoxShelfSlots = 2) laid
 -- out like a chessboard (2x3, 2x5, 3x5...), so a glance tells how many products fit and how many
 -- are missing. The shelf upgrade adds rows towards the back.
@@ -5357,7 +5529,7 @@ function ShelfGrid.cell(k, cols, rows, width, depth)
 end
 
 return ShelfGrid
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000049"><Properties><string name="Name">Shop</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000050"><Properties><string name="Name">Shop</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- What the shop shows for each thing on sale, from the restaurant data `w`:
 --   state "buy"    affordable now
 --         "poor"   unlocked, but not enough yen (missing = how much is missing)
@@ -5368,6 +5540,8 @@ return ShelfGrid
 -- The server checks the same rules when a purchase arrives (Services/Progression and
 -- Services/Staff). Pure: the caller passes the data and the configuration tables, so this module
 -- runs in the logic tests too.
+local CounterSeats = require(script.Parent.CounterSeats)
+
 local Shop = {}
 
 local function finish(w, state, price, need, extra)
@@ -5492,10 +5666,25 @@ function Shop.hire(w, cfg, slots)
 	return finish(w, "buy", cfg.hire, nil)
 end
 
--- cfg = { Upgrades, Ads, Licenses, Expansions, Staff, MaxStaff }; returns the number of things
--- the restaurant can buy right now, per shop tab and in total
+-- the "Counter stool" card (GameConfig.CounterSeats): the stool's catalogue price; "max" when
+-- every place at the counter has a seat. extra: taken, total (places at the counter)
+function Shop.counterSeat(w, items, cfg)
+	local places = CounterSeats.places(w.placed or {}, items.byId, cfg)
+	local taken, total = CounterSeats.count(places)
+	local extra = { taken = taken, total = total }
+	if total == 0 or taken >= total then
+		return finish(w, "max", nil, nil, extra)
+	end
+	return finish(w, "buy", items.byId[cfg.Item].price, nil, extra)
+end
+
+-- cfg = { Upgrades, Ads, Licenses, Expansions, Staff, MaxStaff, Items, CounterSeats }; returns
+-- the number of things the restaurant can buy right now, per shop tab and in total
 function Shop.buyable(w, cfg, rating)
 	local tabs = { upgrades = 0, recipes = 0, staff = 0, rooms = 0, reno = 0 }
+	if cfg.Items and cfg.CounterSeats and Shop.counterSeat(w, cfg.Items, cfg.CounterSeats).state == "buy" then
+		tabs.upgrades = tabs.upgrades + 1
+	end
 	for _, u in ipairs(cfg.Upgrades.list) do
 		if Shop.upgrade(w, u).state == "buy" then
 			tabs.upgrades = tabs.upgrades + 1
@@ -5550,7 +5739,7 @@ function Shop.sort(entries)
 end
 
 return Shop
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000050"><Properties><string name="Name">Walls</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">Walls</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Computes wall and railing segments from the unlocked zones (pure).
 -- Segment: { axis = "z" (runs along X at z = line) | "x" (runs along Z at x = line), line, a, b, floor, kind }
 -- Wall segments separate indoor cells from outside or from another room.
@@ -5739,7 +5928,7 @@ function Walls.along(seg, x, z)
 end
 
 return Walls
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">Windows</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000052"><Properties><string name="Name">Windows</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Where the glass windows of the restaurant go (pure). Shared by the shell builder (Models/Scene),
 -- the placement rules (wall decorations never cover a window) and the save migration.
 --
@@ -5964,7 +6153,7 @@ function Windows.covers(windows, floor, floorY, box, thickness)
 end
 
 return Windows
-]]></ProtectedString></Properties></Item></Item><Item class="Folder" referent="RBX000066"><Properties><string name="Name">Models</string></Properties><Item class="Folder" referent="RBX000061"><Properties><string name="Name">Builders</string></Properties><Item class="ModuleScript" referent="RBX000053"><Properties><string name="Name">Building</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="Folder" referent="RBX000067"><Properties><string name="Name">Models</string></Properties><Item class="Folder" referent="RBX000062"><Properties><string name="Name">Builders</string></Properties><Item class="ModuleScript" referent="RBX000054"><Properties><string name="Name">Building</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Building shell pieces used by the server WorldService (floors, walls, roof, stairs, facade).
 -- All coordinates are world coordinates (the plot origin is the world origin).
 local CollectionService = game:GetService("CollectionService")
@@ -7026,7 +7215,7 @@ end
 return function(Registry)
 	Registry.Building = B
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000054"><Properties><string name="Name">Decor</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000055"><Properties><string name="Name">Decor</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Decorations: lighting, plants, art, statues, garden, festival, seasonal and city items.
 -- Parts with the attribute "Animate" are animated by the client (AmbientController).
 local Kit = require(script.Parent.Parent.Kit)
@@ -7849,7 +8038,7 @@ return function(Registry)
 		end
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000055"><Properties><string name="Name">Food</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000056"><Properties><string name="Name">Food</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Food visuals: dishes (per recipe), ingredients, supplier boxes, dirty dishes, cooking tools.
 -- Everything is built from primitives with real-world proportions and colours: curved bowls
 -- with a glazed band, glossy broth with fat drops, wavy noodles, chashu with a browned edge and a
@@ -9412,7 +9601,7 @@ return function(Registry)
 	Registry.registerFood("tool", tool)
 	Registry.Food.BrothColors = BROTH
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000056"><Properties><string name="Name">Furniture</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000057"><Properties><string name="Name">Furniture</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Seating, counters, tables, benches and storage racks.
 local Kit = require(script.Parent.Parent.Kit)
 local P = require(script.Parent.Parent.Palette)
@@ -9807,7 +9996,7 @@ return function(Registry)
 	Registry.register("storage_rack", rack)
 	Registry.register("storage_rack_large", rack)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000057"><Properties><string name="Name">Kitchen</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000058"><Properties><string name="Name">Kitchen</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Kitchen equipment: shelves, neta case, rice cookers, broth pots, stations, sink, dishwasher, fridge.
 -- Functional points (on Root): SlotN parts (shelves), Board/Plate/Tool attachments (stations).
 local Kit = require(script.Parent.Parent.Kit)
@@ -10489,7 +10678,7 @@ return function(Registry)
 		local _ = root
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000058"><Properties><string name="Name">People</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000059"><Properties><string name="Name">People</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Detailed NPC looks built on the R15 rig: per-part clothing colours, layered clothes (sleeves,
 -- collars, jackets, ties, skirts, shoes), voluminous hair styles, accessories and a procedural
 -- face (eyes with highlights, brows, mouth, blush) whose expression follows the customer's mood.
@@ -11326,6 +11515,42 @@ function People.staff(character, role, looks, r)
 		People.hair(character, hair, style == "spiky" and "short" or style)
 		People.face(character, r, { skin = skin, brows = hair })
 		People.hat(character, role == "staff_sushi_chef" and "hachimaki" or "chef")
+	elseif role == "sensei" then
+		-- the old master who welcomes a new owner (the tutorial, Services/Mentor): white kappogi,
+		-- long indigo apron with 匠 ("master craftsman"), a tall toque over white hair, bushy white
+		-- brows and moustache, round gold glasses, a wooden ladle in his hand
+		local white = c("#F6F3EC")
+		local snow = c("#EFEDE8")
+		paint(b, skin, white, white, c("#22263A"), P.black)
+		wrapCollar(b, c("#2E3A5C"))
+		for k = 0, 2 do
+			ball(t, 0.08, CFrame.new(t.Size.X * 0.2, t.Size.Y * 0.2 - k * 0.3, -t.Size.Z * 0.53), c("#D8D0C0"), M.smooth)
+		end
+		local indigo = c("#2E3A5C")
+		apron(b, indigo, true, P.white, false)
+		if b.lt then
+			local panel = add(b.lt, Vector3.new(0.7, 0.7, 0.02), CFrame.new(0, -0.55, -b.lt.Size.Z * 0.6), indigo, M.fabric)
+			Kit.text(panel, Enum.NormalId.Front, "匠", { color = "#FFFFFF" })
+		end
+		shoes(b, "geta", P.black)
+		People.hair(character, snow, "bald")
+		People.face(character, r, { skin = skin, brows = snow })
+		-- moustache: two puffs under the nose, turned up a little at the ends
+		local head = b.head
+		local hs = headSize(head)
+		local k = hs.X / 1.25
+		local my = hs.Y * 0.04 - 0.155 * k
+		for _, side in ipairs({ -1, 1 }) do
+			local x = side * 0.1 * k
+			blob(head, Vector3.new(0.24 * k, 0.09 * k, 0.07), CFrame.new(x, my, front(hs, x) - 0.02) * CFrame.Angles(0, 0, math.rad(side * 14)), snow, M.fabric)
+		end
+		People.glasses(character, P.gold)
+		People.hat(character, "chef")
+		-- the ladle: a wooden handle and a small bowl at the bottom
+		local handle = holdInRight(b, Vector3.new(0.12, 1.5, 0.12), c("#8A5A34"), M.wood, CFrame.new(0, 0.25, -0.2))
+		if handle then
+			ball(handle, 0.36, CFrame.new(0, -0.8, -0.1), c("#B88A5A"), M.wood)
+		end
 	elseif role == "staff_waiter" then
 		-- indigo happi coat with white collar band, short maekake apron, bandana, order pad
 		local happi = c("#1E2A44")
@@ -11415,7 +11640,7 @@ end
 return function(Registry)
 	Registry.People = People
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000059"><Properties><string name="Name">RamenYa</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000060"><Properties><string name="Name">RamenYa</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- "Ramen-ya" decoration pack, modelled on real ramen counters: industrial pendant lamps, a red
 -- banner with white lettering, rows of menu posters, a retro ramen poster, a vertical sign, a
 -- framed soup signboard, a wooden canopy over the counter, water pitchers, condiment caddies,
@@ -11802,7 +12027,7 @@ return function(Registry)
 		root:SetAttribute("TopY", 2.7)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000060"><Properties><string name="Name">Street</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000061"><Properties><string name="Name">Street</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Street scenery: road, sidewalks, neighbour buildings, lamps, poles, trees, viaduct, truck, train.
 local Kit = require(script.Parent.Parent.Kit)
 local P = require(script.Parent.Parent.Palette)
@@ -12375,7 +12600,7 @@ return function(Registry)
 	Registry.Street = S
 	local _ = Color
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000062"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000063"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Primitive helpers for procedural models. Coordinates are relative to the model's bottom center.
 local Color = require(script.Parent.Parent.Util.Color)
 
@@ -12573,6 +12798,8 @@ local PARTICLES = {
 	bubbles = { tex = "rbxasset://textures/particles/sparkles_main.dds", color = "#FFF4D6", rate = 5, life = { 0.4, 0.8 }, speed = { 0.5, 1 }, size = { 0.15, 0.05 }, transp = { 0.3, 1 }, spread = 30, accel = Vector3.new(0, 1, 0) },
 	water = { tex = "rbxasset://textures/particles/smoke_main.dds", color = "#CFE8F5", rate = 12, life = { 0.6, 1 }, speed = { 3, 5 }, size = { 0.3, 0.8 }, transp = { 0.5, 1 }, spread = 8, accel = Vector3.new(0, -10, 0) },
 	snow = { tex = "rbxasset://textures/particles/sparkles_main.dds", color = "#FFFFFF", rate = 20, life = { 6, 9 }, speed = { 1, 2 }, size = { 0.25, 0.2 }, transp = { 0, 0.3 }, spread = 40, accel = Vector3.new(0.2, -1, 0) },
+	-- a quick puff of white smoke that bursts out and fades (the old chef of the tutorial)
+	puff = { tex = "rbxasset://textures/particles/smoke_main.dds", color = "#FFFFFF", rate = 0, life = { 0.5, 0.9 }, speed = { 4, 8 }, size = { 1.4, 3.4 }, transp = { 0.15, 1 }, spread = 180, accel = Vector3.new(0, 3, 0) },
 	-- a lick of flame under the pan (Controllers/Effects, frying steps)
 	flame = { tex = "rbxasset://textures/particles/fire_main.dds", color = "#FF9F1C", rate = 0, life = { 0.25, 0.5 }, speed = { 2, 4 }, size = { 0.7, 0.1 }, transp = { 0.1, 1 }, spread = 25, accel = Vector3.new(0, 5, 0) },
 }
@@ -12650,7 +12877,7 @@ function Kit.slats(parent, count, sx, sy, sz, x0, x1, y, z, color, material, pro
 end
 
 return Kit
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000063"><Properties><string name="Name">Palette</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000064"><Properties><string name="Name">Palette</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Theme colors and materials used by every procedural model.
 local Color = require(script.Parent.Parent.Util.Color)
 
@@ -12722,7 +12949,7 @@ end
 Palette.hex = Color.hex
 
 return Palette
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000064"><Properties><string name="Name">Registry</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000065"><Properties><string name="Name">Registry</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Model registry: id -> builder. Models in ReplicatedStorage.AssetOverrides with the same name
 -- replace the procedural version (they are scaled to fit the configured size).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12856,7 +13083,7 @@ function Registry.place(model, x, y, z, r)
 end
 
 return Registry
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000065"><Properties><string name="Name">Scene</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000066"><Properties><string name="Name">Scene</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Builds the restaurant shell (floors, walls, roof, facade, stairs) and the street scenery.
 -- Shared so the server world builder and the preview renderer use the same code.
 local CollectionService = game:GetService("CollectionService")
@@ -13482,7 +13709,7 @@ end
 
 
 return Scene
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000067"><Properties><string name="Name">Net</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000068"><Properties><string name="Name">Net</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Remote definitions shared by server and client.
 -- The server creates the instances; the client waits for them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13503,6 +13730,7 @@ Net.Events = {
 	"BuyLicense",
 	"BuyUpgrade",
 	"BuyExpansion",
+	"BuyCounterSeat", -- the shop's "Counter stool" card: a stool on the first free place at the counter
 	"BuyAd",
 	"HireStaff",
 	"TrainStaff",
@@ -13586,7 +13814,7 @@ function Net.func(name)
 end
 
 return Net
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000074"><Properties><string name="Name">Util</string></Properties><Item class="ModuleScript" referent="RBX000068"><Properties><string name="Name">Color</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000075"><Properties><string name="Name">Util</string></Properties><Item class="ModuleScript" referent="RBX000069"><Properties><string name="Name">Color</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 local Color = {}
 
 local cache = {}
@@ -13625,7 +13853,7 @@ function Color.lighten(c, amount)
 end
 
 return Color
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000069"><Properties><string name="Name">Format</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000070"><Properties><string name="Name">Format</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 local Format = {}
 
 local function group(n, sep)
@@ -13735,7 +13963,7 @@ function Format.duration(seconds)
 end
 
 return Format
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000070"><Properties><string name="Name">RateLimit</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000071"><Properties><string name="Name">RateLimit</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Token bucket rate limiter keyed by any value (player, player..remote, ...).
 local RateLimit = {}
 RateLimit.__index = RateLimit
@@ -13765,7 +13993,7 @@ function RateLimit:clear(key)
 end
 
 return RateLimit
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000071"><Properties><string name="Name">Signal</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000072"><Properties><string name="Name">Signal</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Minimal signal implementation (connect / once / fire / wait).
 local Signal = {}
 Signal.__index = Signal
@@ -13819,7 +14047,7 @@ function Signal:DisconnectAll()
 end
 
 return Signal
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000072"><Properties><string name="Name">TableUtil</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000073"><Properties><string name="Name">TableUtil</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 local TableUtil = {}
 
 function TableUtil.deepCopy(value)
@@ -13916,7 +14144,7 @@ function TableUtil.weightedPick(list, weightFn, rng)
 end
 
 return TableUtil
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000073"><Properties><string name="Name">Uid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000074"><Properties><string name="Name">Uid</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Short unique ids for placed items, boxes, entities.
 local Uid = {}
 
@@ -13935,14 +14163,14 @@ function Uid.new(prefix)
 end
 
 return Uid
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Folder" referent="RBX000076"><Properties><string name="Name">AssetOverrides</string></Properties></Item></Item><Item class="ServerScriptService" referent="RBX000113"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX000112"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX000078"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Folder" referent="RBX000077"><Properties><string name="Name">AssetOverrides</string></Properties></Item></Item><Item class="ServerScriptService" referent="RBX000115"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX000114"><Properties><string name="Name">Server</string></Properties><Item class="ModuleScript" referent="RBX000079"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Shared registry of server services (avoids circular requires).
 local Core = {
 	S = {},
 	Started = false,
 }
 return Core
-]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000079"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000080"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Server entry point: loads every service, then calls Init() and Start() in order.
 local Core = require(script.Parent.Core)
 local Services = script.Parent.Services
@@ -13950,7 +14178,7 @@ local Services = script.Parent.Services
 local ORDER = {
 	"Net", "Data", "Analytics", "Plots", "Economy", "Progression", "World", "Avatar", "Entities", "Placement", "Hands",
 	"Supply", "Appliance", "Seating", "Cooking", "Npc", "Customers", "Tasks", "Staff", "Day", "FoodTruck", "TimedEvents",
-	"Meta", "Rewards", "Franchise", "Monetization", "Leaderboard", "Interaction", "Signs", "SelfTest", "Dev",
+	"Meta", "Mentor", "Rewards", "Franchise", "Monetization", "Leaderboard", "Interaction", "Signs", "SelfTest", "Dev",
 }
 
 for _, name in ipairs(ORDER) do
@@ -13990,7 +14218,7 @@ for _, name in ipairs(ORDER) do
 end
 
 Core.Started = true
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000111"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX000080"><Properties><string name="Name">Analytics</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000113"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX000081"><Properties><string name="Name">Analytics</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Roblox Analytics: where new players stop in their first minutes (onboarding funnel), what they
 -- earn and spend (economy) and how they level up (progression). Every call is protected: analytics
 -- can never break the game. Sales and tips are summed and reported every few minutes.
@@ -14107,7 +14335,7 @@ function Analytics.Start()
 end
 
 return Analytics
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000081"><Properties><string name="Name">Appliance</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000082"><Properties><string name="Name">Appliance</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Rice cookers, broth pots, sink, dishwasher, fridges and the clean/dirty dish pool.
 -- Sink: dirty dishes brought here pile up in the soaking basin; a player holds the click / E on
 -- the sink to wash them one by one (hold sessions below), staff wash them on their own. The sink
@@ -14681,7 +14909,7 @@ function Appliance.Start()
 end
 
 return Appliance
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000082"><Properties><string name="Name">Avatar</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000083"><Properties><string name="Name">Avatar</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Keeps every player's avatar close to the standard Roblox size (GameConfig.Avatar), so the
 -- restaurant has the same proportions for everybody: a very tall avatar (Rthro bodies, the
 -- tallest body scales, very big heads) is scaled down once its appearance has loaded, keeping its
@@ -14782,7 +15010,7 @@ function Avatar.Start()
 end
 
 return Avatar
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000083"><Properties><string name="Name">Cooking</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000084"><Properties><string name="Name">Cooking</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Stations: ingredients go on the board, each press runs the next step (cut, combine, roll,
 -- boil, pour, top, fry...), then the dish waits on the plate. Also the order tickets of every
 -- restaurant (plot.tickets).
@@ -15611,7 +15839,7 @@ function Cooking.Init()
 end
 
 return Cooking
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000084"><Properties><string name="Name">Customers</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000085"><Properties><string name="Name">Customers</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Customers of every restaurant (c.plot): arrive along the street, take a seat, order by
 -- themselves, wait (patience), pay when served, eat, review, leave.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -16532,7 +16760,7 @@ function Service.Start()
 end
 
 return Service
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000085"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000086"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Player profiles: loading, session locking, autosave, migrations and replication to clients.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
@@ -17207,7 +17435,7 @@ end
 
 local _ = { RunService, HttpService }
 return Data
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000086"><Properties><string name="Name">Day</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000087"><Properties><string name="Name">Day</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Time of day, the same for the whole street. The restaurants are always open: the clock turns
 -- continuously for the light (day, sunset, lantern-lit evening, a quick night) and the lunch and
 -- dinner rush. Every day at Day.DayStartHour each restaurant closes its accounts: salaries, stats,
@@ -17384,7 +17612,7 @@ function Day.Start()
 end
 
 return Day
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000087"><Properties><string name="Name">Dev</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000088"><Properties><string name="Name">Dev</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Developer tools: available in Studio or to the experience creator.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -17509,7 +17737,7 @@ function Dev.Start()
 end
 
 return Dev
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000088"><Properties><string name="Name">Economy</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000089"><Properties><string name="Name">Economy</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Yen and sakura tokens, income multipliers, boosts and the per-day ledger.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Franchise = require(Shared.Config.Franchise)
@@ -17753,7 +17981,7 @@ function Economy.Start()
 end
 
 return Economy
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000089"><Properties><string name="Name">Entities</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000090"><Properties><string name="Name">Entities</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Registry of interactable things in the world (placed items, boxes, customers, fixed props).
 -- Every entity belongs to a restaurant: e.plot (also published as the PlotId attribute).
 local CollectionService = game:GetService("CollectionService")
@@ -17824,7 +18052,7 @@ function Entities.position(e)
 end
 
 return Entities
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000090"><Properties><string name="Name">FoodTruck</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000091"><Properties><string name="Name">FoodTruck</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The food truck (Config/Expansions zone_foodtruck): a kitchen car parked on the sidewalk in front
 -- of the restaurant that sells by itself. Every GameConfig.FoodTruck.Every seconds, while the
 -- restaurant is open and its owner is in the game, it sells one dish of the menu (picked at random
@@ -17885,7 +18113,7 @@ function Service.Start()
 end
 
 return Service
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000091"><Properties><string name="Name">Franchise</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000092"><Properties><string name="Name">Franchise</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Franchise (prestige): open a restaurant in the next city with permanent bonuses.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Franchise = require(Shared.Config.Franchise)
@@ -17983,7 +18211,7 @@ function Service.Init()
 end
 
 return Service
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000092"><Properties><string name="Name">Hands</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000093"><Properties><string name="Name">Hands</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- What every actor (player or staff NPC) is carrying, with visuals welded in front of the body.
 -- Everything in hand belongs to one restaurant (s.plot): boxes go back to its storage, plates to
 -- its sink, and a dish can only be served to a customer of that restaurant.
@@ -18319,7 +18547,7 @@ function Hands.Start()
 end
 
 return Hands
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000093"><Properties><string name="Name">Interaction</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000094"><Properties><string name="Name">Interaction</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Receives clicks/taps from players, checks distance and permissions, dispatches to services.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
@@ -18439,7 +18667,7 @@ function Interaction.Init()
 end
 
 return Interaction
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000094"><Properties><string name="Name">Leaderboard</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000095"><Properties><string name="Name">Leaderboard</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Global leaderboards (yen earned, franchise stars, dishes served, likes from visitors) with a
 -- small cache. OrderedDataStores keyed by UserId; every player's score is submitted now and then
 -- and when they leave.
@@ -18542,7 +18770,246 @@ function Leaderboard.Start()
 end
 
 return Leaderboard
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000095"><Properties><string name="Name">Meta</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000096"><Properties><string name="Name">Mentor</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+-- The old chef who teaches a new owner the job (Config/Tutorial.Mentor). He waits outside by the
+-- door, waves, leads the way to the kitchen and watches you cook, serve and wash from beside the
+-- ramen station, always turned towards you; when the tutorial ends (or is skipped) he waves
+-- goodbye and vanishes in a puff of smoke. He is only a character: the steps, the texts and his
+-- speech bubble are on the owner's screen (Controllers/Tutorial), which tells the server the step
+-- on screen (Services/Meta -> Mentor.step). One per restaurant, only while its owner's tutorial
+-- runs; everyone on the street can see him (model "Mentor", tag "Mentor", attributes PlotId and
+-- Step).
+local CollectionService = game:GetService("CollectionService")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local TutorialCfg = require(Shared.Config.Tutorial)
+local Core = require(script.Parent.Parent.Core)
+
+local Mentor = {}
+local CFG = TutorialCfg.Mentor
+local STEPS = TutorialCfg.Steps
+local TICK = 0.15
+
+local mentors = {} -- [plot] = { npc, plot, owner, index, at, emote, alive, align }
+local spawning = {} -- [plot] = true while the character is being made
+local wanted = {} -- [plot] = the step asked for while he was being made
+
+local function running(index)
+	return type(index) == "number" and index >= 1 and index <= #STEPS
+end
+
+-- where he stands for a step: "door" or "station"
+local function postKey(index)
+	return CFG.StepPost[STEPS[index] or ""] or "station"
+end
+
+-- the world position of a post (restaurant floor, ground floor)
+local function postOf(m, key)
+	local plot = m.plot
+	if key == "door" then
+		return Core.S.Plots.toWorld(plot, CFG.Door.x, 0, CFG.Door.z)
+	end
+	local d = Core.S.Data.get(m.owner)
+	for _, e in ipairs(d and d.placed or {}) do
+		if e.i == CFG.Station and e.s == "f" and (e.f or 0) == 0 then
+			-- the offset is in the station's own frame (local X = (cos a, -sin a), local Z =
+			-- (sin a, cos a) in the world; Logic/Footprint): z < 0 is the cook's side
+			local a = math.rad(e.r or 0)
+			local o = CFG.NearStation
+			local x = e.x + math.cos(a) * o.x + math.sin(a) * o.z
+			local z = e.z - math.sin(a) * o.x + math.cos(a) * o.z
+			return Core.S.Plots.toWorld(plot, x, 0, z)
+		end
+	end
+	return Core.S.Plots.toWorld(plot, CFG.Kitchen.x, 0, CFG.Kitchen.z)
+end
+
+local function ownerRoot(m)
+	local char = m.owner and m.owner.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+-- turns towards the owner (smoothly: an AlignOrientation on his root, off while he walks)
+local function watch(m)
+	local root = m.npc.root
+	local target = ownerRoot(m)
+	if not (root and target and m.align) then
+		return
+	end
+	local d = target.Position - root.Position
+	local flat = Vector3.new(d.X, 0, d.Z)
+	if flat.Magnitude < 0.5 or flat.Magnitude > CFG.WatchRange then
+		m.align.Enabled = false
+		return
+	end
+	m.align.CFrame = CFrame.Angles(0, math.atan2(-flat.X, -flat.Z), 0)
+	m.align.Enabled = true
+end
+
+local function loop(m)
+	while m.alive and m.npc.model.Parent do
+		local want = postKey(m.index)
+		if m.at ~= want then
+			m.at = want
+			if m.align then
+				m.align.Enabled = false
+			end
+			Core.S.Npc.walkTo(m.npc, postOf(m, want), { staff = true })
+		end
+		if not m.alive then
+			break
+		end
+		watch(m)
+		if m.emote then
+			Core.S.Npc.emote(m.npc, m.emote)
+			m.emote = nil
+		end
+		task.wait(TICK)
+	end
+end
+
+-- he goes: with a wave and a puff of smoke (the tutorial is over), or at once (the plot closed)
+local function leave(m, bye)
+	if not m.alive then
+		return
+	end
+	m.alive = false
+	m.npc.cancel = true
+	if mentors[m.plot] == m then
+		mentors[m.plot] = nil
+	end
+	task.spawn(function()
+		if bye and m.npc.model.Parent then
+			watch(m)
+			Core.S.Npc.emote(m.npc, "wave")
+			task.wait(CFG.ByeSeconds)
+			local root = m.npc.root
+			if root and m.npc.model.Parent then
+				Core.S.Net.fx("poof", { pos = root.Position })
+			end
+		end
+		Core.S.Npc.destroy(m.npc)
+	end)
+end
+
+local function spawn(plot, player, index, puff)
+	local npc = Core.S.Npc.create({ look = "elder", staff = "sensei", speed = CFG.WalkSpeed })
+	if not npc then
+		return nil
+	end
+	-- the owner may have left (or finished) while the character was being made
+	if plot.owner ~= player then
+		npc.model:Destroy()
+		return nil
+	end
+	npc.isStaff = true
+	local model = npc.model
+	model.Name = "Mentor"
+	model:SetAttribute("PlotId", plot.id)
+	model:SetAttribute("Step", STEPS[index])
+	CollectionService:AddTag(model, "Mentor")
+	-- (the gesture of the step only when the player is watching)
+	local m = { npc = npc, plot = plot, owner = player, index = index, alive = true, emote = puff and CFG.StepEmote[STEPS[index]] or nil }
+	local key = postKey(index)
+	local pos = postOf(m, key)
+	m.at = key
+	-- facing the street, where a new owner comes from
+	Core.S.Npc.spawn(npc, CFrame.new(pos + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.rad(180), 0))
+	if npc.root then
+		local att = Instance.new("Attachment")
+		att.Name = "MentorFacing"
+		att.Parent = npc.root
+		local align = Instance.new("AlignOrientation")
+		align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		align.Attachment0 = att
+		align.RigidityEnabled = false
+		align.MaxTorque = 100000
+		align.Responsiveness = math.max(5, CFG.TurnSpeed / 20)
+		align.Enabled = false
+		align.Parent = npc.root
+		m.align = align
+	end
+	if puff then
+		Core.S.Net.fx("poof", { pos = pos + Vector3.new(0, 3, 0) })
+	end
+	mentors[plot] = m
+	task.spawn(loop, m)
+	return m
+end
+
+-- the owner's screen shows step `index` (-1: the tutorial is over). puff: he appears in a puff of
+-- smoke (a step on screen, the player is watching) instead of simply being there (the restaurant
+-- opened, the player is still loading)
+local function apply(plot, player, index, puff)
+	if spawning[plot] then
+		-- the last word counts once he is made
+		wanted[plot] = index
+		return
+	end
+	local m = mentors[plot]
+	if not running(index) then
+		if m then
+			leave(m, true)
+		end
+		return
+	end
+	if m then
+		-- (the same step again: the card was shown again, he does his gesture again)
+		m.index = index
+		m.npc.model:SetAttribute("Step", STEPS[index])
+		m.emote = CFG.StepEmote[STEPS[index]]
+		return
+	end
+	spawning[plot] = true
+	local ok, err = pcall(spawn, plot, player, index, puff)
+	spawning[plot] = nil
+	if not ok then
+		warn("[Mentor] " .. tostring(err))
+	end
+	-- a step shown while he was being made (the same one too: he does its gesture)
+	local last = wanted[plot]
+	wanted[plot] = nil
+	if last ~= nil and plot.owner == player then
+		apply(plot, player, last, false)
+	end
+end
+
+-- called by Services/Meta when the owner's tutorial moves to another step
+function Mentor.step(player, index)
+	local plot = Core.S.Plots.ofPlayer(player)
+	if plot then
+		-- (a restart from the menu: he appears where he stands, in a puff of smoke)
+		apply(plot, player, index, true)
+	end
+end
+
+-- the old chef of a restaurant (nil when there is none)
+function Mentor.of(plot)
+	local m = mentors[plot]
+	return m and m.npc.model or nil
+end
+
+function Mentor.Init()
+	local Plots = Core.S.Plots
+	Plots.Claimed:Connect(function(plot, player, data)
+		local t = data and data.meta and data.meta.tutorial or 0
+		if t == 0 then
+			t = 1
+		end
+		if running(t) then
+			task.spawn(apply, plot, player, t, false)
+		end
+	end)
+	Plots.Released:Connect(function(plot)
+		local m = mentors[plot]
+		if m then
+			leave(m, false)
+		end
+	end)
+end
+
+return Mentor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000097"><Properties><string name="Name">Meta</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Daily quests, achievements, login streak, offline earnings and tutorial progress.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Quests = require(Shared.Config.Quests)
@@ -18974,6 +19441,10 @@ function Meta.Init()
 		if d and type(step) == "number" and step == step and step >= -1 and step <= 50 then
 			d.meta.tutorial = math.floor(step)
 			Core.S.Data.changed(player, "meta")
+			-- the old chef goes where the step needs him (or says goodbye)
+			if Core.S.Mentor then
+				task.spawn(Core.S.Mentor.step, player, d.meta.tutorial)
+			end
 		end
 	end, 4)
 	-- the tutorial's two gifts, each once, and only for what really happened: "serve" after the
@@ -19055,7 +19526,7 @@ function Meta.Start()
 end
 
 return Meta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000096"><Properties><string name="Name">Monetization</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000098"><Properties><string name="Name">Monetization</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Game passes and developer products (IDs in Shared.Config.Monetization; 0 = disabled).
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -19226,7 +19697,7 @@ function Monetization.Start()
 end
 
 return Monetization
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000097"><Properties><string name="Name">Net</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000099"><Properties><string name="Name">Net</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Server networking helpers: rate-limited handlers and broadcast helpers.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -19320,7 +19791,7 @@ end
 
 local _ = Core
 return Net
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000098"><Properties><string name="Name">Npc</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000100"><Properties><string name="Name">Npc</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- NPC characters (customers and staff): creation, pooling, animations, walking with pathfinding,
 -- sitting and simple emotes.
 local Players = game:GetService("Players")
@@ -19702,7 +20173,7 @@ function Npc.Start()
 end
 
 return Npc
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000099"><Properties><string name="Name">Placement</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000101"><Properties><string name="Name">Placement</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Placed objects of every restaurant: spawning models from the owner's data (restaurant-local
 -- coordinates moved onto the plot), building remotes, inventory, painting, ambience. Functional
 -- services subscribe to ItemAdded / ItemRemoved / ItemMoved (the entity knows its plot).
@@ -19715,6 +20186,7 @@ local Upgrades = require(Shared.Config.Upgrades)
 local Events = require(Shared.Config.Events)
 local Expansions = require(Shared.Config.Expansions)
 local PlacementLogic = require(Shared.Logic.Placement)
+local CounterSeats = require(Shared.Logic.CounterSeats)
 local Ambience = require(Shared.Logic.Ambience)
 local Footprint = require(Shared.Logic.Footprint)
 local Registry = require(Shared.Models.Registry)
@@ -20013,6 +20485,49 @@ function Placement.place(player, rawReq, fromInventory)
 	Core.S.Meta.event(owner, "place", 1, { item = item.id })
 end
 
+-- The shop's "Counter stool" card (GameConfig.CounterSeats, Logic/CounterSeats): buys a stool at
+-- its catalogue price and puts it on the first free place at the counter, the one nearest a
+-- cooking station; places blocked by something else are skipped. A new place pops with sparkles
+-- for everyone in the restaurant.
+function Placement.buyCounterSeat(player)
+	local Net = Core.S.Net
+	local plot = buildPlot(player)
+	if not plot then
+		return Net.notify(player, "msg.no_permission", nil, "error")
+	end
+	local data = Core.S.Plots.data(plot)
+	if not data then
+		return
+	end
+	local cfg = GameConfig.CounterSeats
+	local item = Items.byId[cfg.Item]
+	local places = CounterSeats.places(data.placed, Items.byId, cfg)
+	local taken, total = CounterSeats.count(places)
+	local free = CounterSeats.free(places)
+	if #free == 0 then
+		return Net.notify(player, "msg.counter_full", nil, "info")
+	end
+	if (data.yen or 0) < item.price then
+		return Net.notify(player, "msg.not_enough", nil, "error")
+	end
+	local ctx = Core.S.World.ctx(plot, data.placed)
+	for _, place in ipairs(free) do
+		local req = { i = item.id, x = place.x, z = place.z, r = place.r, f = place.f, s = "f" }
+		if PlacementLogic.validate(ctx, req) then
+			local before = #data.placed
+			Placement.place(player, req)
+			local entry = data.placed[#data.placed]
+			if #data.placed > before and entry and entry.i == item.id then
+				local pos = Core.S.Plots.toWorld(plot, entry.x, Core.S.World.floorY(entry.f) + item.size[2], entry.z)
+				Core.S.Plots.fire(plot, "Fx", "newSeat", { pos = pos, uid = entry.u })
+				Core.S.Plots.notify(plot, "msg.seat_added", { n = taken + 1, total = total }, "success")
+			end
+			return
+		end
+	end
+	Net.notify(player, "msg.counter_blocked", nil, "info")
+end
+
 local function children(data, uid)
 	local out = {}
 	for _, e in ipairs(data.placed) do
@@ -20188,6 +20703,9 @@ function Placement.Init()
 	Net.on("RemoveItem", function(player, uid, mode)
 		Placement.remove(player, uid, mode == "sell" and "sell" or "store")
 	end, 6)
+	Net.on("BuyCounterSeat", function(player)
+		Placement.buyCounterSeat(player)
+	end, 3)
 	Net.on("PaintSurface", function(player, zoneId, kind, styleId)
 		if type(zoneId) == "string" and (kind == "floor" or kind == "wall") and type(styleId) == "string" then
 			Placement.paint(player, zoneId, kind, styleId)
@@ -20208,7 +20726,7 @@ function Placement.Start()
 end
 
 return Placement
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000100"><Properties><string name="Name">Plots</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000102"><Properties><string name="Name">Plots</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The street of restaurants: Config/Plots.Count plots side by side, one per player. A player who
 -- joins gets the first free plot (their restaurant is built there from their save); when they leave
 -- it becomes an empty lot again. Players can help in other restaurants: friends of the owner and
@@ -20677,7 +21195,7 @@ function Plots.Start()
 end
 
 return Plots
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000101"><Properties><string name="Name">Progression</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000103"><Properties><string name="Name">Progression</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Restaurant level, licenses, upgrades, ads, expansions, menu, mastery, rating and popularity.
 -- Purchases apply to the restaurant the player manages (their own, or one where they co-manage);
 -- rating, popularity and mastery belong to a restaurant (plot).
@@ -21062,7 +21580,7 @@ function Progression.Start()
 end
 
 return Progression
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000102"><Properties><string name="Name">Rewards</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000104"><Properties><string name="Name">Rewards</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Roblox-style rewards: free gifts for the minutes played in this session, redeemable codes and
 -- the leaderstats shown in the player list (yen and level).
 local Players = game:GetService("Players")
@@ -21249,7 +21767,7 @@ function Rewards.Start()
 end
 
 return Rewards
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000103"><Properties><string name="Name">Seating</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000105"><Properties><string name="Name">Seating</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Works out which seats of each restaurant are usable (stool in front of a counter, chair next to
 -- a table, booths), where the dish goes, and keeps reservations / dirty dishes per seat.
 -- Per plot: plot.seats (list), plot.seatById, plot.benches. Seat positions are in world space.
@@ -21516,7 +22034,7 @@ function Seating.Start()
 end
 
 return Seating
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000104"><Properties><string name="Name">SelfTest</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000106"><Properties><string name="Name">SelfTest</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- End-to-end self test of the core loop, started from the dev panel. It drives the real services
 -- with an invisible worker: restock, broth, cook a shoyu ramen, serve a customer, get paid, wash.
 -- Results go to the Output window and to a toast.
@@ -21816,7 +22334,7 @@ function SelfTest.run(player)
 end
 
 return SelfTest
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000105"><Properties><string name="Name">Signs</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000107"><Properties><string name="Name">Signs</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The restaurant's sign over the door (Config/Signs). The owner, or a co-manager, sets its name,
 -- style and colours with SetSign (Screens/Sign). The name goes through Roblox's text filter as
 -- text that every player sees (TextService) before it is shown, and again whenever the restaurant
@@ -21937,7 +22455,7 @@ function Service.Start()
 end
 
 return Service
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000106"><Properties><string name="Name">Staff</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000108"><Properties><string name="Name">Staff</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Staff: hiring, training, salaries and the AI that automates each restaurant (every actor
 -- works for one plot: a.plot).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -22524,7 +23042,7 @@ function Staff.Start()
 end
 
 return Staff
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000107"><Properties><string name="Name">Supply</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000109"><Properties><string name="Name">Supply</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Supplier orders, the delivery truck, boxes in the storage room and shelf slots.
 local TweenService = game:GetService("TweenService")
 
@@ -23735,7 +24253,7 @@ end
 
 Supply.updateBoxLabel = updateBoxLabel
 return Supply
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000108"><Properties><string name="Name">Tasks</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000110"><Properties><string name="Name">Tasks</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Task board helpers for staff: finds work in their restaurant (every finder takes the plot),
 -- claims targets so two workers never do the same job.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -23915,7 +24433,7 @@ function Tasks.findRefill(plot, kinds)
 end
 
 return Tasks
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000109"><Properties><string name="Name">TimedEvents</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000111"><Properties><string name="Name">TimedEvents</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Timed events of a restaurant (GameConfig.TimedEvents): now and then the newest order on the bar
 -- turns urgent (served within Seconds it pays double, then it is a normal order again) or a VIP
 -- guest walks in (a crown on their head, every dish pays double). Every restaurant has its own
@@ -24027,7 +24545,7 @@ function Service.Start()
 end
 
 return Service
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000110"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000112"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Builds the street (once, with a lot for every plot) and the shell of each restaurant from the
 -- zones its owner unlocked; exposes each plot's geometry (zones, walls, stairs, openings) to
 -- placement, seating and NPC services. Geometry is in restaurant-local coordinates; the shell is
@@ -24372,7 +24890,7 @@ function World.Start()
 end
 
 return World
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX000165"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX000164"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX000163"><Properties><string name="Name">Client</string></Properties><Item class="Folder" referent="RBX000131"><Properties><string name="Name">Controllers</string></Properties><Item class="ModuleScript" referent="RBX000114"><Properties><string name="Name">Ambient</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX000167"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX000166"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX000165"><Properties><string name="Name">Client</string></Properties><Item class="Folder" referent="RBX000133"><Properties><string name="Name">Controllers</string></Properties><Item class="ModuleScript" referent="RBX000116"><Properties><string name="Name">Ambient</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Client-only animations: swaying lanterns and noren, maneki-neko paws, koi, shishi-odoshi,
 -- streamers, and the evening train on the viaduct.
 local RunService = game:GetService("RunService")
@@ -24480,7 +24998,7 @@ function Ambient.Start()
 end
 
 return Ambient
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000115"><Properties><string name="Name">Audio</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000117"><Properties><string name="Name">Audio</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Sound: one-shot effects (2D or positional, random take and pitch), the sound patterns of the
 -- cooking steps (knife chops in rhythm, broth pouring, noodles drained...), ambience loops mixed
 -- from where you are (street outside, chatter that grows with the customers, bubbling pots, the
@@ -24835,7 +25353,7 @@ end
 
 
 return Audio
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000116"><Properties><string name="Name">Build</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000118"><Properties><string name="Name">Build</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Build mode: ghost preview on a 1/5/10 stud grid, rotation, local validation (same rules as the
 -- server), placing, moving, storing and selling objects.
 local Players = game:GetService("Players")
@@ -25455,7 +25973,7 @@ function Build.Start()
 end
 
 return Build
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000117"><Properties><string name="Name">Camera</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000119"><Properties><string name="Name">Camera</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Game camera (Settings → Camera): "auto" (default) picks "game" on phones and tablets and
 -- "first" with a keyboard; or one of the three modes:
 --   "first"  first person: mouse look, a crosshair in the middle, click / E on what you
@@ -25907,7 +26425,7 @@ function Camera.Start()
 end
 
 return Camera
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000118"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000120"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Local copy of the player's profile ("me"), the data of the restaurant you work in when it is
 -- not yours ("world"), session info (plot, role, plot origins), day state and tickets.
 local Players = game:GetService("Players")
@@ -26093,7 +26611,7 @@ function Data.Start()
 end
 
 return Data
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000119"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000121"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Visual feedback for server events: money popups and coins flying to the wallet, review stars,
 -- the level up screen (UI/Celebrate), the cooking steps (ingredients dropping into the bowl, steam,
 -- broth, flames), the served bowl flying to the customer with hearts and a ding, dish ready
@@ -26151,8 +26669,8 @@ local function popup(pos, text, color, rise)
 	end)
 end
 
--- coins fly from a point in the world to the wallet at the top of the screen, which then bounces
--- coins flying from a point of the screen (GUI pixels, below the top bar) into the wallet
+-- coins flying from a point of the screen (GUI pixels, below the top bar) into the wallet at the
+-- top, which then bounces
 local function flyCoins(from, amount, most)
 	local root = Core.C.UI and Core.C.UI.root()
 	local hud = Core.C.UI and Core.C.UI.screens.HUD
@@ -26195,6 +26713,7 @@ local function flyCoins(from, amount, most)
 	end
 end
 
+-- coins fly from a point in the world to the wallet
 local function coinsToWallet(pos, amount)
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -26725,6 +27244,22 @@ function Effects.Init()
 			if Audio then
 				Audio.play("combo", nil, { pitch = 1 + math.min(data.n or 2, 10) * 0.05 })
 			end
+		elseif kind == "newSeat" and data.pos then
+			-- a new stool at the counter (the shop's "Counter stool" card): it pops in with sparkles
+			burst(data.pos, "sparkle", 18, "#FFD23B")
+			popup(data.pos + Vector3.new(0, 1.5, 0), "+1 🪑", Color3.fromRGB(255, 210, 59), 3)
+			if Audio then
+				Audio.play("chime", data.pos, { pitch = 1.2 })
+			end
+		elseif kind == "poof" and data.pos then
+			-- the old chef of the tutorial appears or vanishes (Services/Mentor): a puff of white
+			-- smoke with a few gold sparkles and petals
+			burst(data.pos, "puff", 26, "#FFFFFF")
+			burst(data.pos + Vector3.new(0, 1, 0), "sparkle", 16, "#FFD23B")
+			burst(data.pos + Vector3.new(0, 2, 0), "sparkle", 10, "#F7B7C9")
+			if Audio then
+				Audio.play("sparkle", data.pos)
+			end
 		elseif kind == "sparkle" then
 			confetti()
 		elseif kind == "construction" then
@@ -26753,7 +27288,7 @@ function Effects.Init()
 end
 
 return Effects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000120"><Properties><string name="Name">FirstPerson</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000122"><Properties><string name="Name">FirstPerson</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- First person (Settings → Camera, the default):
 --   * a crosshair in the middle of the screen (the mouse arrow is hidden meanwhile); under it, what
 --     clicking / E does on the object you look at (gold when close enough)
@@ -27178,7 +27713,7 @@ function FirstPerson.Start()
 end
 
 return FirstPerson
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000121"><Properties><string name="Name">Hints</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000123"><Properties><string name="Name">Hints</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- One-time tips after the tutorial, the first time something happens:
 --   restock  an ingredient of the menu is running out on the shelves -> the supplier button
 --   dishes   dirty dishes pile up in the sink -> the sink (done when it is empty)
@@ -27417,7 +27952,7 @@ function Hints.Start()
 end
 
 return Hints
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000122"><Properties><string name="Name">Interaction</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000124"><Properties><string name="Name">Interaction</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- What you can use: in first person the object under the crosshair, in third person the one under
 -- the mouse or else the nearest one in front of you. It gets an outline and a ProximityPrompt
 -- with what pressing does (E, ButtonX or a tap on the prompt; a click or a tap on the object works
@@ -28122,7 +28657,7 @@ function Interaction.Start()
 end
 
 return Interaction
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000123"><Properties><string name="Name">Lighting</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000125"><Properties><string name="Name">Lighting</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Time-of-day look (sky colours, atmosphere, bloom, colour grade) and the night lights, from
 -- Config/Lighting through Logic/DayLight. The server moves the sun (Lighting.ClockTime); this
 -- follows it with a smooth blend of the looks and switches the lamps marked NightLight.
@@ -28222,7 +28757,7 @@ function LightingC.Start()
 end
 
 return LightingC
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000124"><Properties><string name="Name">Neighbours</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000126"><Properties><string name="Name">Neighbours</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Settings → Other restaurants. "Show all": the whole street as it is. "Only the outside": the
 -- restaurants you are not in keep their building (walls, roof, facade, the lanterns in the
 -- ceiling) but their objects, boxes and the people inside are hidden on this screen only, so a
@@ -28398,7 +28933,7 @@ function Neighbours.Start()
 end
 
 return Neighbours
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000125"><Properties><string name="Name">ShelfTags</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000127"><Properties><string name="Name">ShelfTags</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Shelf tags (as in shop games): a small paper tag on the front edge of every shelf slot with the
 -- icon and the name of the product it holds, written in your language. Empty slots get a blank
 -- tag. Tags are local parts, rebuilt only when a slot changes product.
@@ -28528,7 +29063,7 @@ end
 
 
 return ShelfTags
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000126"><Properties><string name="Name">Sink</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000128"><Properties><string name="Name">Sink</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Washing the dishes at the sink. While a sink has Washing = true (set by ApplianceService) every
 -- client shows a dirty plate under the running tap with a sponge scrubbing it in circles while the
 -- dirt fades away; each clean plate slides to the left, towards the drying rack, fading out.
@@ -28738,7 +29273,7 @@ function Sink.Start()
 end
 
 return Sink
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000127"><Properties><string name="Name">Timing</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000129"><Properties><string name="Name">Timing</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Noodle timing (optional skill): while the noodles boil, a bar with a green part and a moving
 -- needle appears under the middle of the screen. Click / E (or ✋) when the needle is in the
 -- green: "Perfect!" and that bowl gets a bigger tip. Missing it costs nothing.
@@ -28838,19 +29373,25 @@ function Timing.Start()
 end
 
 return Timing
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000128"><Properties><string name="Name">Tutorial</string><ProtectedString name="Source"><![CDATA[--!nonstrict
--- The first two minutes, one short step at a time: a customer orders by themselves, the ramen
--- station makes it in three presses (noodles, broth, toppings), you serve it and get paid; a gift
--- of yen opens the shop and you buy your first upgrade; then you clear and wash the bowl, and a
--- last gift of sakura closes the tutorial. A banner at the top says what to do (with dots for the
--- steps and a skip button), a glowing beam and a bouncing arrow show where (on things in the world
--- and on buttons of the interface). Steps that ask for an action move on by themselves. It runs
--- once for the owner of a new restaurant (meta.tutorial: step, -1 when finished or skipped) and
--- can be started again from More -> How to play; the gifts are given by the server, once, and
--- only after a dish was really served / washed (Services/Meta, Config/Tutorial).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000130"><Properties><string name="Name">Tutorial</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+-- The first two minutes, taught by an old chef (Services/Mentor: he waits by the door, leads the
+-- way to the kitchen and watches you work). A customer orders by themselves, the ramen station
+-- makes it in three presses (noodles, broth, toppings), you serve it and get paid; his gift of yen
+-- lights the red dot on the shop and you buy your first counter stool; you clear and wash the
+-- bowl, he gives you a few sakura and hands you the first mission of the chain, then vanishes.
+-- His card at the bottom (his face, his name, his words, a dot per step, ▶ and Skip) says what
+-- to do; a short line in a speech bubble over his head reacts; a glowing beam, an arrow and an
+-- outline on the thing show where. When the step is a button, the rest of the screen dims around
+-- it; while you work in the world the buttons of the HUD dim, so one thing at a time stands out.
+-- Steps that ask for an action move on by themselves. It runs once for the owner of a new
+-- restaurant (meta.tutorial: number of the step, -1 when finished or skipped; the order is
+-- Config/Tutorial.Steps) and can be started again from More -> How to play; the gifts are given
+-- by the server, once, and only after a dish was really served / washed (Services/Meta).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
@@ -28858,6 +29399,9 @@ local Locale = require(Shared.Locale)
 local Format = require(Shared.Util.Format)
 local TutorialCfg = require(Shared.Config.Tutorial)
 local DailyRewards = require(Shared.Config.DailyRewards)
+local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
+local CounterSeats = require(Shared.Logic.CounterSeats)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Pointer = require(script.Parent.Parent.UI.Pointer)
 local Core = require(script.Parent.Parent.Core)
@@ -28866,6 +29410,7 @@ local Tutorial = {}
 local player = Players.LocalPlayer
 local t = Locale.t
 local T = Kit.Theme
+local MENTOR = TutorialCfg.Mentor
 
 ------------------------------------------------------------------ what the steps look at
 -- the station that has the order: cooking it, ready with it, or about to start it
@@ -28928,6 +29473,12 @@ local function purchases()
 	return n
 end
 
+-- stools at the counter, places for one in all (Logic/CounterSeats)
+local function counterSeats()
+	local w = Core.C.Data.restaurant()
+	return CounterSeats.count(CounterSeats.places(w.placed or {}, Items.byId, GameConfig.CounterSeats))
+end
+
 -- the nearest thing of a kind in your restaurant (customers: only the ones waiting for food)
 local function nearestOf(kind)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -28949,19 +29500,38 @@ local function nearestOf(kind)
 	return best
 end
 
+-- the old chef of your restaurant (Services/Mentor), when he is there
+local function mentorModel()
+	for _, m in ipairs(CollectionService:GetTagged("Mentor")) do
+		if m:IsDescendantOf(workspace) and Core.C.Data.isMine(m) then
+			return m
+		end
+	end
+	return nil
+end
+
 -- buttons of the interface the steps point at
-local function dockButton(id)
+local function hudChild(name)
 	local hud = Core.C.UI.root():FindFirstChild("HUD")
-	local dock = hud and hud:FindFirstChild("Dock")
+	return hud and hud:FindFirstChild(name) or nil
+end
+
+local function dockButton(id)
+	local dock = hudChild("Dock")
 	return dock and dock:FindFirstChild(id) or nil
 end
 
-local function greenCard()
+local function shopContent()
 	local shop = Core.C.UI.screens.Shop
-	if not (shop and shop.win and shop.win.frame.Visible) then
+	if Core.C.UI.current ~= "Shop" or not (shop and shop.win and shop.win.frame.Visible) then
 		return nil
 	end
-	for _, d in ipairs(shop.win.content:GetDescendants()) do
+	return shop.win.content
+end
+
+local function greenCard()
+	local content = shopContent()
+	for _, d in ipairs(content and content:GetDescendants() or {}) do
 		if d.Name == "Buy" and d:IsA("TextButton") and d.BackgroundColor3 == T.green then
 			return d
 		end
@@ -28969,54 +29539,114 @@ local function greenCard()
 	return nil
 end
 
+-- a button inside a scrolling list scrolls fully into view (a phone's short window); a little
+-- each time, until it is there
+local function scrollInto(g)
+	local sc = g:FindFirstAncestorWhichIsA("ScrollingFrame")
+	if not sc then
+		return
+	end
+	local scale = math.max(Core.C.UI.scale or 1, 0.01)
+	local over = (g.AbsolutePosition.Y + g.AbsoluteSize.Y) - (sc.AbsolutePosition.Y + sc.AbsoluteSize.Y - 8)
+	local under = (sc.AbsolutePosition.Y + 8) - g.AbsolutePosition.Y
+	if over > 1 then
+		sc.CanvasPosition = sc.CanvasPosition + Vector2.new(0, over / scale)
+	elseif under > 1 then
+		sc.CanvasPosition = Vector2.new(sc.CanvasPosition.X, math.max(0, sc.CanvasPosition.Y - under / scale))
+	end
+end
+
+-- the buy step: the shop button, then the upgrades tab, then the price on the "Counter stool"
+-- card (Screens/Shop); with a full counter, any green price
+local function seatTarget(st)
+	local content = shopContent()
+	if not content then
+		return dockButton("Shop")
+	end
+	if st.full then
+		return greenCard()
+	end
+	for _, d in ipairs(content:GetDescendants()) do
+		if d.Name == "CounterSeat" then
+			local buy = d:FindFirstChild("Buy", true)
+			if buy and buy:IsA("GuiButton") then
+				scrollInto(buy)
+				return buy
+			end
+		end
+	end
+	return content:FindFirstChild("Tab_upgrades", true)
+end
+
+-- the text of the mission at the bottom (Screens/HUD)
+local function goalText()
+	local hud = Core.C.UI.screens and Core.C.UI.screens.HUD
+	local g = hud and hud.currentGoal and hud.currentGoal()
+	return g and g.text or ""
+end
+
 ------------------------------------------------------------------ the steps
--- key: text; icon: emoji on the banner; world: what the beam points at; gui: the button the hand
--- points at; check(state): true when done (state = stats when the step started); action: done
--- when the server reports this action; timer: seconds on screen; reward: gift asked to the server
--- when the step starts; progress: text added to the banner; skippable: shows the ▶ button
-local STEPS = {
-	{ id = "welcome", icon = "🏮", key = "tut.welcome", timer = TutorialCfg.WelcomeSeconds },
-	{ id = "order", icon = "🧑", key = "tut.order", world = function()
+-- id (Config/Tutorial.Steps) -> icon: emoji on his card; key: his words; world: what the beam
+-- points at; gui(state): the button the hand points at; spotlight: the rest of the screen dims
+-- around that button; veil: the HUD buttons dim (work in the world); check(state): true when
+-- done (state = the counters when the step started); action: done when the server reports this
+-- action; timer: seconds on screen; reward: gift asked to the server when the step starts;
+-- progress: text added to the card; skippable: shows the ▶ button; closeShop: the shop closes
+-- when the step is done (you see what you bought)
+local DEFS = {
+	welcome = { icon = "🏮", key = "tut.welcome", timer = TutorialCfg.WelcomeSeconds, veil = true },
+	order = { icon = "🧑", key = "tut.order", veil = true, world = function()
 		return nearestOf("customer")
 	end, check = anyTicket },
-	{ id = "cook", icon = "🍜", key = "tut.cook", world = orderStation, check = function()
+	cook = { icon = "🍜", key = "tut.cook", veil = true, world = orderStation, check = function()
 		local _, ready = stationStep()
 		return ready or holdingDish()
 	end, progress = function()
 		local step = stationStep()
 		return math.min(step, 3) .. "/3"
 	end },
-	{ id = "take", icon = "🥢", key = "tut.take_dish", world = orderStation, check = holdingDish },
-	{ id = "serve", icon = "💴", key = "tut.serve", world = function()
+	take = { icon = "🥢", key = "tut.take_dish", veil = true, world = orderStation, check = holdingDish },
+	serve = { icon = "💴", key = "tut.serve", veil = true, world = function()
 		return nearestOf("customer")
 	end, check = function(st)
 		return stat("dishes") > (st.dishes or 0)
 	end },
-	{ id = "reward", icon = "🎁", key = "tut.reward", reward = "serve", gui = function()
+	reward = { icon = "🎁", key = "tut.reward", reward = "serve", spotlight = true, gui = function()
 		return dockButton("Shop")
 	end, check = function()
 		return Core.C.UI.current == "Shop"
 	end },
-	{ id = "buy", icon = "🛒", key = "tut.buy", gui = function()
-		return greenCard() or (Core.C.UI.current ~= "Shop" and dockButton("Shop") or nil)
-	end, check = function(st)
-		return purchases() > (st.purchases or 0)
+	buy = { icon = "🪑", key = "tut.buy", spotlight = true, closeShop = true, gui = seatTarget, check = function(st)
+		return st.full or counterSeats() > (st.seats or 0) or purchases() > (st.purchases or 0)
 	end, skippable = true },
-	{ id = "collect", icon = "🥣", key = "tut.collect", world = function()
+	collect = { icon = "🥣", key = "tut.collect", veil = true, world = function()
 		return nearestOf("dirty")
 	end, action = "collect", check = function()
 		return player:GetAttribute("HandsKind") == "dirty"
 	end },
-	{ id = "wash", icon = "🧽", key = "tut.wash", world = function()
+	wash = { icon = "🧽", key = "tut.wash", veil = true, world = function()
 		return nearestOf("sink")
 	end, action = "wash", check = function(st)
 		return stat("washed") > (st.washed or 0)
 	end },
-	{ id = "done", icon = "🎉", key = "tut.done", reward = "done", timer = 6 },
+	done = { icon = "🎉", key = "tut.done", reward = "done", timer = TutorialCfg.DoneSeconds },
+	goal = { icon = "📜", key = "tut.goal", spotlight = true, timer = TutorialCfg.GoalSeconds, gui = function()
+		local g = hudChild("Goal")
+		return (g and g.Visible) and g or nil
+	end },
 }
+local STEPS = {}
+for _, id in ipairs(TutorialCfg.Steps) do
+	local def = DEFS[id]
+	def.id = id
+	table.insert(STEPS, def)
+end
 Tutorial.STEPS = STEPS
 
-local panel, iconLabel, text, dots, skipButton, nextButton, tile, buttons
+local panel, iconLabel, text, dots, skipButton, nextButton, tile, buttons, nameTag, nameLabel
+local face, faceEmoji
+local bubble, bubbleText, bubbleScale
+local dimFrames = {}
 local pointer
 local index = 0
 local stepState = {}
@@ -29030,6 +29660,11 @@ local function save()
 	NetDef.event("TutorialStep"):FireServer(index)
 end
 
+local function snapshot()
+	local seats, total = counterSeats()
+	return { dishes = stat("dishes"), washed = stat("washed"), purchases = purchases(), seats = seats, full = seats >= total }
+end
+
 -- id of the step on screen (nil when the tutorial is not running)
 function Tutorial.currentId()
 	local st = STEPS[index]
@@ -29041,11 +29676,16 @@ function Tutorial.currentKey()
 	return st and st.key or nil
 end
 
--- true while a step is on screen or the first one is about to show (the HUD hides today's
--- objective, the tips wait)
+-- true while a step is on screen or the first one is about to show (the HUD hides the mission
+-- bar and dims its buttons, the tips wait)
 local starting = false
 function Tutorial.active()
 	return starting or (panel ~= nil and panel.Visible)
+end
+
+-- the last step shows the mission bar at the bottom (Screens/HUD keeps it visible)
+function Tutorial.showsGoal()
+	return Tutorial.currentId() == "goal"
 end
 
 -- the text for the device you play with: tut.cook_pc / tut.cook_touch / tut.cook_pad when it
@@ -29056,7 +29696,7 @@ local function deviceKey(key)
 end
 
 local function stepText(st)
-	local params = { yen = Format.yen(TutorialCfg.ServeYen, Locale.get()), n = TutorialCfg.DoneSakura }
+	local params = { yen = Format.yen(TutorialCfg.ServeYen, Locale.get()), n = TutorialCfg.DoneSakura, goal = goalText() }
 	local s = t(deviceKey(st.key), params)
 	if st.progress then
 		s ..= "  (" .. st.progress() .. ")"
@@ -29072,14 +29712,167 @@ local function paintDots()
 	dots.Text = table.concat(parts, " ")
 end
 
+local function hud()
+	return Core.C.UI.screens and Core.C.UI.screens.HUD
+end
+
 -- the HUD keeps what you hold above the card (Screens/HUD.placeHands)
 local function hudHands()
-	local hud = Core.C.UI.screens and Core.C.UI.screens.HUD
-	if hud and hud.placeHands then
-		hud.placeHands()
+	local h = hud()
+	if h and h.placeHands then
+		h.placeHands()
 	end
 end
 
+-- the buttons of the HUD dim while you work in the world (Screens/HUD.veil)
+local function veil(on)
+	local h = hud()
+	if h and h.veil then
+		h.veil(on)
+	end
+end
+
+------------------------------------------------------------------ his face on the card
+-- a portrait of the old chef: his own model, seen from the front, in a small 3D view (an emoji
+-- until he is there)
+local portraitOf = nil
+local function clearPortrait()
+	portraitOf = nil
+	face:ClearAllChildren()
+	faceEmoji.Visible = true
+end
+
+local function paintPortrait()
+	local m = mentorModel()
+	if not m or m == portraitOf then
+		return
+	end
+	local head = m:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local ok, clone = pcall(function()
+		m.Archivable = true
+		return m:Clone()
+	end)
+	if not ok or not clone then
+		return
+	end
+	clearPortrait()
+	local h = clone:FindFirstChild("Head")
+	if not h then
+		clone:Destroy()
+		return
+	end
+	for _, d in ipairs(clone:GetDescendants()) do
+		if d:IsA("BillboardGui") or d:IsA("Constraint") or d:IsA("ParticleEmitter") then
+			d:Destroy()
+		end
+	end
+	clone.Parent = face
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	local cf = h.CFrame
+	local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
+	local at = cf.Position + Vector3.new(0, 0.35, 0)
+	cam.CFrame = CFrame.lookAt(at + look * 4.2 + Vector3.new(0, 0.25, 0), at)
+	cam.Parent = face
+	face.CurrentCamera = cam
+	face.LightDirection = (-look + Vector3.new(0, -0.7, 0)).Unit
+	faceEmoji.Visible = false
+	portraitOf = m
+end
+
+------------------------------------------------------------------ his speech bubble
+local sayLine = nil -- the step whose line is waiting for him to be there
+local sayAsked = 0
+local sayUntil = 0
+local function say(id)
+	sayLine = id
+	sayAsked = os.clock()
+end
+
+local function updateBubble()
+	local m = mentorModel()
+	local head = m and m:FindFirstChild("Head")
+	-- (a line he could not say within a few seconds is dropped)
+	if sayLine and os.clock() - sayAsked > 4 then
+		sayLine = nil
+	end
+	if sayLine and head then
+		local key = "tut.say." .. sayLine
+		sayLine = nil
+		if Locale.has(key) then
+			bubbleText.Text = t(key)
+			bubble.Adornee = head
+			bubble.Enabled = true
+			sayUntil = os.clock() + MENTOR.BubbleSeconds
+			bubbleScale.Scale = 0.2
+			TweenService:Create(bubbleScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	end
+	if bubble.Enabled and (not head or os.clock() > sayUntil) then
+		bubble.Enabled = false
+	end
+end
+
+------------------------------------------------------------------ the spotlight
+-- four dark panes around one button: the rest of the screen dims (and does not take clicks), the
+-- button stays bright and works; they follow the button every frame (a window popping open)
+local spot = nil
+local dimOn = false
+local cardTop = false -- the card is at the top of the screen (see wantTop)
+local function placeDim()
+	local UI = Core.C.UI
+	local g = spot
+	if not (g and g.Parent and UI.gui and g.AbsoluteSize.X > 0) then
+		if dimOn then
+			dimOn = false
+			for _, f in ipairs(dimFrames) do
+				f.Visible = false
+				f.BackgroundTransparency = 1
+			end
+		end
+		return
+	end
+	local scale = math.max(UI.scale or 1, 0.01)
+	local W = UI.gui.AbsoluteSize.X / scale
+	local H = UI.gui.AbsoluteSize.Y / scale
+	local pos = (g.AbsolutePosition - UI.gui.AbsolutePosition) / scale
+	local size = g.AbsoluteSize / scale
+	local pad = 10
+	local x0, y0 = math.floor(pos.X - pad), math.floor(pos.Y - pad)
+	local x1, y1 = math.ceil(pos.X + size.X + pad), math.ceil(pos.Y + size.Y + pad)
+	local rects = {
+		{ -60, -60, W + 120, y0 + 60 }, -- above
+		{ -60, y1, W + 120, H - y1 + 60 }, -- below
+		{ -60, y0, x0 + 60, y1 - y0 }, -- left
+		{ x1, y0, W - x1 + 60, y1 - y0 }, -- right
+	}
+	for i, f in ipairs(dimFrames) do
+		local r = rects[i]
+		f.Position = UDim2.fromOffset(r[1], r[2])
+		f.Size = UDim2.fromOffset(math.max(0, r[3]), math.max(0, r[4]))
+		f.Visible = true
+	end
+	if not dimOn then
+		dimOn = true
+		for _, f in ipairs(dimFrames) do
+			TweenService:Create(f, TweenInfo.new(0.3), { BackgroundTransparency = 0.45 }):Play()
+		end
+	end
+end
+
+-- the card goes over the dimmed screen while a button is in the spotlight (and back under the
+-- windows otherwise)
+local function raise(on)
+	if panel then
+		panel.ZIndex = on and 33 or 7
+	end
+end
+
+------------------------------------------------------------------ the card
 local function hide()
 	if panel then
 		panel.Visible = false
@@ -29087,6 +29880,11 @@ local function hide()
 	if pointer then
 		pointer:hide()
 	end
+	spot = nil
+	cardTop = false
+	placeDim()
+	raise(false)
+	veil(false)
 	hudHands()
 end
 
@@ -29103,12 +29901,14 @@ local function show()
 	text.Text = stepText(st)
 	nextButton.Visible = st.skippable == true or st.timer ~= nil
 	paintDots()
+	paintPortrait()
 	stepStarted = os.clock()
-	stepState = doneState or { dishes = stat("dishes"), washed = stat("washed"), purchases = purchases() }
+	stepState = doneState or snapshot()
 	doneState = nil
 	if st.reward then
 		NetDef.event("TutorialReward"):FireServer(st.reward)
 	end
+	say(st.id)
 	Kit.popIn(panel, 0.9)
 	if Core.C.Audio then
 		Core.C.Audio.play("pop")
@@ -29142,7 +29942,35 @@ local function offerDaily(delay)
 	end)
 end
 
--- the banner's measures: on a phone a smaller card (smaller icon and buttons), with the same room
+-- the card moves to the top of the screen while the button in the spotlight is low enough to be
+-- hidden under it (or under the hand pointing at it): a phone's short shop window
+local function wantTop()
+	local UI = Core.C.UI
+	local g = spot
+	if not (g and g.Parent and UI.gui and panel) then
+		return false
+	end
+	local st = STEPS[index]
+	if st and st.id == "goal" then
+		return false
+	end
+	local scale = math.max(UI.scale or 1, 0.01)
+	local H = UI.gui.AbsoluteSize.Y / scale
+	local bottom = (g.AbsolutePosition.Y - UI.gui.AbsolutePosition.Y + g.AbsoluteSize.Y) / scale
+	return bottom > H - (panel.Size.Y.Offset + 10) - 60
+end
+
+-- how far the card sits above the bottom: on the last step it makes room for the mission bar
+local function lift()
+	local st = STEPS[index]
+	if st and st.id == "goal" then
+		local g = hudChild("Goal")
+		return (g and g.Size.Y.Offset or 52) + 14
+	end
+	return 0
+end
+
+-- the card's measures: on a phone a smaller card (smaller face and buttons), with the same room
 -- for the words, so the game stays in view and the text keeps its size
 function Tutorial.layout()
 	if not panel then
@@ -29150,19 +29978,27 @@ function Tutorial.layout()
 	end
 	local phone = Kit.profile == "phone"
 	-- on a phone the two buttons are big enough for a thumb
-	local w, h = phone and 380 or 480, phone and 80 or 78
-	local iconSize, bw = phone and 44 or 56, phone and 84 or 76
-	local textX = phone and 60 or 76
+	local w, h = phone and 400 or 500, 84
+	local faceSize, bw = phone and 58 or 66, phone and 84 or 76
+	local textX = phone and 72 or 84
 	panel.Size = UDim2.fromOffset(w, h)
-	-- at the bottom, where today's objective is shown after the tutorial (right of the middle on
-	-- touch screens, past the thumbstick)
-	panel.Position = UDim2.new(phone and 0.57 or (Kit.profile == "tablet" and 0.55 or 0.5), 0, 1, -10)
-	tile.Position = UDim2.fromOffset(phone and 8 or 10, (h - iconSize) / 2)
-	tile.Size = UDim2.fromOffset(iconSize, iconSize)
-	text.Position = UDim2.fromOffset(textX, 4)
-	text.Size = UDim2.new(1, -(textX + bw + 14), 0, h - 26)
+	-- at the bottom, where the mission is shown after the tutorial (right of the middle on touch
+	-- screens, past the thumbstick)
+	local x = phone and 0.57 or (Kit.profile == "tablet" and 0.55 or 0.5)
+	if cardTop then
+		panel.AnchorPoint = Vector2.new(0.5, 0)
+		panel.Position = UDim2.new(x, 0, 0, 12)
+	else
+		panel.AnchorPoint = Vector2.new(0.5, 1)
+		panel.Position = UDim2.new(x, 0, 1, -10 - lift())
+	end
+	tile.Position = UDim2.fromOffset(phone and 7 or 9, (h - faceSize) / 2)
+	tile.Size = UDim2.fromOffset(faceSize, faceSize)
+	text.Position = UDim2.fromOffset(textX, 11)
+	text.Size = UDim2.new(1, -(textX + bw + 14), 0, h - 32)
 	dots.Position = UDim2.fromOffset(textX, h - 21)
 	dots.Size = UDim2.new(1, -(textX + bw + 14), 0, 16)
+	nameTag.Position = UDim2.fromOffset(textX - 6, 0)
 	buttons.Position = UDim2.new(1, phone and -8 or -10, 0.5, 0)
 	buttons.Size = UDim2.fromOffset(bw, h - 8)
 	nextButton.Size = UDim2.fromOffset(bw, phone and 34 or 30)
@@ -29176,6 +30012,8 @@ local function finish(skipped)
 	doneState = nil
 	save()
 	hide()
+	-- he says goodbye while he waves (his bubble goes with him in the puff of smoke)
+	say("bye")
 	if skipped then
 		Core.C.UI.toast(t("tut.skipped"), "info")
 	end
@@ -29183,6 +30021,10 @@ local function finish(skipped)
 end
 
 local function advance()
+	local st = STEPS[index]
+	if st and st.closeShop and Core.C.UI.current == "Shop" then
+		Core.C.UI.close("Shop")
+	end
 	index += 1
 	if index > #STEPS then
 		finish(false)
@@ -29206,27 +30048,38 @@ function Tutorial.restart()
 	show()
 end
 
--- how tall the card is (units): the HUD keeps what you hold above it
+-- how tall the card is, with the room under it (units): the HUD keeps what you hold above it
 function Tutorial.height()
-	return panel and panel.Size.Y.Offset or 0
+	if not panel or cardTop then
+		return 0
+	end
+	return panel.Size.Y.Offset + lift()
 end
 
 function Tutorial.Init()
 	local gui = Core.C.UI.root()
-	-- the card at the bottom in the middle, where today's objective is shown after the tutorial
-	panel = Kit.panel({ Name = "Tutorial", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(480, 78), BackgroundColor3 = T.white, Visible = false, ZIndex = 7, Parent = gui })
+	-- his card at the bottom in the middle, where the mission is shown after the tutorial
+	panel = Kit.panel({ Name = "Tutorial", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(500, 84), BackgroundColor3 = T.white, Visible = false, ZIndex = 7, Parent = gui })
 	local stroke = panel:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Color = T.navy
 		stroke.Thickness = 4
 	end
 	panel:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 18)
-	tile = Kit.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Kit.accent("gold"), Parent = panel }, { Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Kit.stroke(T.navy, 2.5), Kit.sheen(0.8) })
-	iconLabel = Kit.label("", { Parent = tile, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center })
-	text = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -164, 0, 44), TextSize = 17, TextScaled = true, FontFace = T.title, TextColor3 = T.navy, TextYAlignment = Enum.TextYAlignment.Center })
+	-- his face in a gold ring (the tall hat peeks out of it), with the step's emoji in a badge
+	tile = Kit.new("Frame", { Name = "Face", Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(66, 66), BackgroundColor3 = Kit.accent("gold"), Parent = panel }, { Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Kit.stroke(T.navy, 3), Kit.sheen(0.8) })
+	Kit.new("Frame", { Name = "Inner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = Color3.fromRGB(255, 238, 214), ZIndex = 1, Parent = tile }, { Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	faceEmoji = Kit.label("👴", { Name = "Emoji", Parent = tile, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.66), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 })
+	face = Kit.new("ViewportFrame", { Name = "View", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1.1, 0, 1.3, 0), BackgroundTransparency = 1, Ambient = Color3.fromRGB(175, 165, 155), LightColor = Color3.fromRGB(255, 246, 232), ZIndex = 2, Parent = tile })
+	local badge = Kit.new("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 1, -6), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = T.white, ZIndex = 3, Parent = tile }, { Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Kit.stroke(T.navy, 2.5) })
+	iconLabel = Kit.label("", { Parent = badge, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+	-- his name on a tag over the top edge
+	nameTag = Kit.new("Frame", { Name = "Name", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(78, 0), Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.navy, ZIndex = 3, Parent = panel }, { Kit.new("UICorner", { CornerRadius = UDim.new(0, 11) }), Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }) })
+	nameLabel = Kit.label("", { Name = "Text", Parent = nameTag, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextSize = 14, FontFace = T.title, TextColor3 = T.white, TextWrapped = false, ZIndex = 4 })
+	text = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(84, 11), Size = UDim2.new(1, -174, 0, 52), TextSize = 17, TextScaled = true, FontFace = T.title, TextColor3 = T.navy, TextYAlignment = Enum.TextYAlignment.Center })
 	-- 17 points, a little smaller when a longer text needs three lines
 	Kit.new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12, Parent = text })
-	-- the banner follows the screen (phone, tablet, computer)
+	-- the card follows the screen (phone, tablet, computer)
 	Core.C.UI.ProfileChanged:Connect(Tutorial.layout)
 	-- a different device (touch after the mouse, a gamepad...) changes the words at once
 	UserInputService.LastInputTypeChanged:Connect(function()
@@ -29235,18 +30088,41 @@ function Tutorial.Init()
 			text.Text = stepText(st)
 		end
 	end)
-	dots = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(76, 50), Size = UDim2.new(1, -164, 0, 18), TextSize = 12, TextColor3 = Kit.accent("orange"), FontFace = T.bold, TextWrapped = false })
-	buttons = Kit.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(76, 66), Parent = panel }, { Kit.list(Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+	dots = Kit.label("", { Parent = panel, Position = UDim2.fromOffset(84, 63), Size = UDim2.new(1, -174, 0, 16), TextSize = 11, TextColor3 = Kit.accent("orange"), FontFace = T.bold, TextWrapped = false })
+	buttons = Kit.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(76, 76), Parent = panel }, { Kit.list(Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	nextButton = Kit.button("▶", { parent = buttons, size = UDim2.fromOffset(76, 30), style = "buy", textSize = 15, order = 1, onClick = function()
 		local st = STEPS[index]
 		if st and (st.timer or st.skippable) then
 			advance()
 		end
 	end })
+	nextButton.Name = "Next"
 	skipButton = Kit.button(t("ui.skip"), { parent = buttons, size = UDim2.fromOffset(76, 30), style = "plain", textSize = 14, order = 2, onClick = function()
 		finish(true)
 	end })
 	skipButton.Name = "Skip"
+	-- the dim around a button in the spotlight (under the arrow and the card)
+	for i = 1, 4 do
+		dimFrames[i] = Kit.new("Frame", { Name = "TutorialDim", BackgroundColor3 = Color3.fromRGB(14, 16, 34), BackgroundTransparency = 1, BorderSizePixel = 0, Active = true, ZIndex = 28, Visible = false, Parent = gui })
+	end
+	RunService.RenderStepped:Connect(placeDim)
+	-- his speech bubble: a short line over his head when a step starts (the tail sits behind the
+	-- cloud, so only its point shows)
+	bubble = Instance.new("BillboardGui")
+	bubble.Name = "MentorBubble"
+	bubble.Size = UDim2.fromOffset(250, 70)
+	bubble.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+	bubble.AlwaysOnTop = true
+	bubble.MaxDistance = 90
+	bubble.Enabled = false
+	bubble.ResetOnSpawn = false
+	bubble.Parent = player:WaitForChild("PlayerGui")
+	local holder = Kit.new("Frame", { Name = "Holder", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = bubble })
+	bubbleScale = Kit.new("UIScale", { Parent = holder })
+	Kit.new("Frame", { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(16, 16), Rotation = 45, BackgroundColor3 = T.white, ZIndex = 1, Parent = holder }, { Kit.stroke(T.navy, 3) })
+	local cloud = Kit.new("Frame", { Name = "Cloud", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, -10, 1, -16), BackgroundColor3 = T.white, ZIndex = 2, Parent = holder }, { Kit.new("UICorner", { CornerRadius = UDim.new(0, 18) }), Kit.stroke(T.navy, 3) })
+	bubbleText = Kit.label("", { Name = "Text", Parent = cloud, Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -24, 1, -8), TextScaled = true, FontFace = T.title, TextColor3 = T.navy, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+	Kit.new("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 11, Parent = bubbleText })
 	-- in first person the mouse is captured: Enter also moves on from a timed card
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and panel.Visible and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) then
@@ -29256,8 +30132,13 @@ function Tutorial.Init()
 			end
 		end
 	end)
-	Locale.Changed:Connect(function()
+	local function words()
 		skipButton.Text = t("ui.skip")
+		nameLabel.Text = t("tut.mentor_name")
+	end
+	words()
+	Locale.Changed:Connect(function()
+		words()
 		local st = STEPS[index]
 		if st and panel.Visible then
 			text.Text = stepText(st)
@@ -29276,7 +30157,6 @@ function Tutorial.Start()
 	if index == 0 then
 		index = 1
 	end
-	skipButton.Text = t("ui.skip")
 	-- the first card and the welcome-back window wait until the loading screen is gone and your
 	-- restaurant is built
 	local function waitLoading()
@@ -29291,6 +30171,8 @@ function Tutorial.Start()
 		starting = true
 		waitLoading()
 		starting = false
+		-- (the server learns that the step is on screen: the old chef makes his gesture now)
+		save()
 		show()
 	else
 		index = -1
@@ -29312,32 +30194,51 @@ function Tutorial.Start()
 			-- the order guide has its own arrow
 			local guide = Core.C.UI.screens.Guide
 			local busy = guide and guide.visible and guide.visible()
-			local w = (not busy and st.world) and st.world() or nil
-			local g = st.gui and st.gui() or nil
+			-- a step already done (it stays a few seconds) points at nothing
+			local w = (not busy and not doneState and st.world) and st.world() or nil
+			local g = (not doneState and st.gui) and st.gui(stepState) or nil
 			if g then
-				pointer:gui(g)
+				-- (the card sits right above the mission bar: the ring only)
+				pointer:gui(g, st.id == "goal")
 			elseif w then
 				pointer:world(w)
 			else
 				pointer:hide()
 			end
-			if st.progress then
+			spot = st.spotlight and g or nil
+			raise(spot ~= nil)
+			local top = wantTop()
+			if top ~= cardTop then
+				cardTop = top
+				Tutorial.layout()
+				hudHands()
+			end
+			veil(st.veil == true and not doneState)
+			if st.progress or st.id == "goal" then
 				text.Text = stepText(st)
 			end
+			-- his face: as soon as he is there, and again if he was made anew
+			if portraitOf and not portraitOf.Parent then
+				clearPortrait()
+			end
+			paintPortrait()
+			updateBubble()
 			if st.check and (doneState or st.check(stepState)) then
-				doneState = doneState or { dishes = stat("dishes"), washed = stat("washed"), purchases = purchases() }
+				doneState = doneState or snapshot()
 				if os.clock() - stepStarted >= TutorialCfg.MinStepSeconds then
 					advance()
 				end
 			elseif st.timer and os.clock() - stepStarted > st.timer then
 				advance()
 			end
+		elseif sayLine or bubble.Enabled then
+			updateBubble()
 		end
 	end
 end
 
 return Tutorial
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000129"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000131"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Screen manager, toasts and shared UI helpers.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -29677,7 +30578,7 @@ function UI.Start()
 end
 
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000130"><Properties><string name="Name">WorldUI</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000132"><Properties><string name="Name">WorldUI</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Localized billboards over customers (order + patience), stations (board / next step),
 -- rice cookers & pots, shelf slots, dirty dishes and staff name tags.
 local Players = game:GetService("Players")
@@ -30205,13 +31106,13 @@ function WorldUI.Start()
 end
 
 return WorldUI
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000132"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000134"><Properties><string name="Name">Core</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Shared registry of client controllers and UI screens.
 return {
 	C = {},
 	Screens = {},
 }
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX000133"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX000135"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Client entry point.
 if not game:IsLoaded() then
 	game.Loaded:Wait()
@@ -30257,7 +31158,7 @@ for _, name in ipairs(ORDER) do
 		end)
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000162"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX000134"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000164"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX000136"><Properties><string name="Name">Base</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Helper to build standard modal screens: Base.make(name, titleKey, size, render, opts)
 -- render(content, screen) rebuilds the content each refresh. opts = { accent = palette colour of
 -- the window (Config/UiTheme), icon = emoji before the title }.
@@ -30345,7 +31246,7 @@ function Base.make(name, titleKey, size, render, opts)
 end
 
 return Base
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000135"><Properties><string name="Name">Cards</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000137"><Properties><string name="Name">Cards</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The big cards of the windows where the restaurant spends yen (Screens/Shop, Screens/Menu for
 -- the recipes, Screens/Staff): what a thing is, what it does and one clear button:
 --   green with the price      tap to buy
@@ -30468,7 +31369,7 @@ function Cards.card(parent, order, o, accent)
 	end
 	local done = st.state == "owned" or st.state == "max" or st.state == "active"
 	local locked = st.state == "locked"
-	local c = Kit.card({ Name = "Card", Size = UDim2.fromOffset(cw, ch), LayoutOrder = order, Parent = parent, BackgroundColor3 = done and Color.hex("#F4F2EE") or T.card })
+	local c = Kit.card({ Name = o.name or "Card", Size = UDim2.fromOffset(cw, ch), LayoutOrder = order, Parent = parent, BackgroundColor3 = done and Color.hex("#F4F2EE") or T.card })
 	local stroke = c:FindFirstChildOfClass("UIStroke")
 	if stroke and st.state == "buy" then
 		-- something you can buy now: a thick green edge
@@ -30620,7 +31521,7 @@ function Cards.tabs(content, tabs, current, onSelect, accent, counts)
 end
 
 return Cards
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000136"><Properties><string name="Name">Celebrate</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000138"><Properties><string name="Name">Celebrate</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Big moments on screen. Level up: the edges of the screen glow gold, golden rays turn behind a
 -- purple star with the new level, "LEVEL UP!" pops in, what the new level unlocks is listed
 -- (recipes, staff), confetti rains from the top and the fanfare plays; a green button (or a few
@@ -30815,7 +31716,7 @@ function Celebrate.visible()
 end
 
 return Celebrate
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000137"><Properties><string name="Name">Icons</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000139"><Properties><string name="Name">Icons</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Emoji icons for catalog cards (no image assets needed).
 local Icons = {
 	cat = {
@@ -30859,7 +31760,7 @@ function Icons.forItem(item)
 end
 
 return Icons
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000138"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000140"><Properties><string name="Name">Kit</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Tiny declarative UI toolkit and the visual theme (Config/UiTheme): bright cartoon colours with
 -- thick navy outlines, round Fredoka One letters, white words outlined in navy on every colour.
 -- Windows have a coloured header (one colour per kind of window), a red round ✕ in the top-right
@@ -31475,6 +32376,8 @@ function Kit.tabs(parent, tabs, onSelect, current, height, accent)
 	end
 	for i, t in ipairs(tabs) do
 		local b = Kit.button(t.label, { size = UDim2.fromOffset(t.width or 130, h - 4), style = "plain", order = i, textSize = t.textSize or 16 })
+		-- (the tutorial points at a tab by its name)
+		b.Name = "Tab_" .. t.id
 		Kit.outline(b, STROKE.Text)
 		b.Parent = row
 		buttons[t.id] = b
@@ -31501,10 +32404,12 @@ function Kit.row(icon, titleText, subtitle, height, accent)
 end
 
 return Kit
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000139"><Properties><string name="Name">Pointer</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000141"><Properties><string name="Name">Pointer</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Arrows that show where to go next, used by the tutorial and the one-time tips:
---   pointer:world(model)  a glowing beam from the player to the thing, with a bouncing ⬇️ above it
---   pointer:gui(button)   a bouncing 👇 and a pulsing ring on a button of the interface
+--   pointer:world(model)  a glowing beam from the player to the thing, a bouncing ⬇️ above it and
+--                         a pulsing outline around it (seen through walls)
+--   pointer:gui(button)   a bouncing 👇 and a pulsing ring on a button of the interface (noHand:
+--                         the ring only, when something sits right above the button)
 --   pointer:hide()
 -- Pointer.new(hexColour) makes one; each user keeps its own.
 local Players = game:GetService("Players")
@@ -31576,6 +32481,16 @@ function Pointer.new(hex)
 	arrow.AutoLocalize = false
 	arrow.Parent = marker
 	self.marker = marker
+	-- the outline: a Highlight kept in the camera (only this player sees it)
+	local glow = Instance.new("Highlight")
+	glow.Name = "PointerGlow"
+	glow.FillColor = color
+	glow.OutlineColor = color:Lerp(Color3.new(1, 1, 1), 0.45)
+	glow.FillTransparency = 0.7
+	glow.OutlineTransparency = 0
+	glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	glow.Enabled = false
+	self.glow = glow
 	-- on the screen: a ring and a hand on a button (drawn above windows)
 	local root = Core.C.UI.root()
 	self.ring = Kit.new("Frame", { Name = "PointerRing", BackgroundTransparency = 1, ZIndex = 30, Visible = false, Parent = root }, { Kit.corner(18), Kit.stroke(color, 4, 0) })
@@ -31591,8 +32506,9 @@ function Pointer:world(model)
 	self.guiTarget = nil
 end
 
-function Pointer:gui(button)
+function Pointer:gui(button, noHand)
 	self.guiTarget = button
+	self.noHand = noHand == true
 	self.target = nil
 end
 
@@ -31616,9 +32532,21 @@ function Pointer:step()
 		self.marker.StudsOffsetWorldSpace = Vector3.new(0, 4 + bob * 0.6, 0)
 		self.beam.Enabled = rootPart ~= nil
 		self.marker.Enabled = true
+		if self.glow.Adornee ~= target then
+			self.glow.Adornee = target
+		end
+		if self.glow.Parent ~= workspace.CurrentCamera then
+			self.glow.Parent = workspace.CurrentCamera
+		end
+		self.glow.FillTransparency = 0.62 + 0.2 * (bob + 1) / 2
+		self.glow.Enabled = true
 	else
 		self.beam.Enabled = false
 		self.marker.Enabled = false
+		if self.glow.Enabled then
+			self.glow.Enabled = false
+			self.glow.Adornee = nil
+		end
 	end
 	local g = self.guiTarget
 	local UI = Core.C.UI
@@ -31638,7 +32566,7 @@ function Pointer:step()
 		local y = below and (pos.Y + size.Y + 6 + bob * 6) or (pos.Y - 52 + bob * 6)
 		self.hand.Position = UDim2.fromOffset(pos.X + size.X / 2 - 23, y)
 		self.ring.Visible = true
-		self.hand.Visible = true
+		self.hand.Visible = not self.noHand
 	else
 		self.ring.Visible = false
 		self.hand.Visible = false
@@ -31646,7 +32574,7 @@ function Pointer:step()
 end
 
 return Pointer
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000160"><Properties><string name="Name">Screens</string></Properties><Item class="ModuleScript" referent="RBX000140"><Properties><string name="Name">Build</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX000162"><Properties><string name="Name">Screens</string></Properties><Item class="ModuleScript" referent="RBX000142"><Properties><string name="Name">Build</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Build panel: catalog by category, inventory, floor/wall styles, grid & rotation tools,
 -- selection actions (move / rotate / store / sell).
 local Players = game:GetService("Players")
@@ -31945,7 +32873,7 @@ function Screen.close()
 end
 
 return Screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000141"><Properties><string name="Name">Codes</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000143"><Properties><string name="Name">Codes</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Redeem a code (Config/Rewards.Codes): each code works once per player.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
@@ -31976,7 +32904,7 @@ return Base.make("Codes", "ui.codes", UDim2.fromScale(0.4, 0.42), function(conte
 	end)
 	Kit.button(t("ui.redeem"), { parent = content, size = UDim2.new(1, 0, 0, 46), position = UDim2.new(0, 0, 1, -48), style = "green", onClick = redeem })
 end, { accent = "purple", icon = "🎟️" })
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000142"><Properties><string name="Name">Daily</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000144"><Properties><string name="Name">Daily</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Daily login gift: a calendar of seven days that opens when you join and today's gift is still
 -- there (not during the tutorial). Past days are ticked, today's card is gold with one big button,
 -- the coming days show what waits for you tomorrow and after. Claimed by the server
@@ -32075,7 +33003,7 @@ function screen.claimable()
 end
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000143"><Properties><string name="Name">DayReport</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000145"><Properties><string name="Name">DayReport</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 local Format = require(Shared.Util.Format)
@@ -32121,7 +33049,7 @@ screen = Base.make("DayReport", "ui.report", UDim2.fromScale(0.42, 0.74), functi
 end, { accent = "gold", icon = "📊" })
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000144"><Properties><string name="Name">Dev</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000146"><Properties><string name="Name">Dev</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
 local Kit = require(script.Parent.Parent.Kit)
@@ -32153,7 +33081,7 @@ return Base.make("Dev", "ui.dev", UDim2.fromScale(0.5, 0.6), function(content)
 		end })
 	end
 end, { accent = "navy", icon = "🛠️" })
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000145"><Properties><string name="Name">Franchise</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000147"><Properties><string name="Name">Franchise</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Rebirth (purple, 🌟 in the HUD): the franchise. A big banner with the permanent bonus earned so
 -- far, what the next city asks for (ticked off one by one), the rebirth button and the cities.
 -- Rebirth starts the restaurant again in a new city (Services/Franchise decides everything), so
@@ -32276,7 +33204,7 @@ function screen.ready()
 end
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000146"><Properties><string name="Name">Gifts</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000148"><Properties><string name="Name">Gifts</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Free gifts for the minutes played in this session (Config/Rewards.Gifts). Timers tick every
 -- second without rebuilding the list.
 local Players = game:GetService("Players")
@@ -32400,7 +33328,7 @@ player:GetAttributeChangedSignal("GiftsClaimed"):Connect(function()
 end)
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000147"><Properties><string name="Name">Goals</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000149"><Properties><string name="Name">Goals</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Goals (green, the objective bar at the bottom of the HUD): the mission chain (the current
 -- mission and the next ones), daily quests, achievements, login calendar and leaderboards. The
 -- franchise has a window of its own (Screens/Franchise).
@@ -32618,7 +33546,7 @@ function screen.open(arg)
 end
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000148"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000150"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Order guide: tapping an order ticket (right) shows what to do, in a few short lines with live
 -- ticks, highlights the shelf slots and the station to use and draws a glowing arrow from you to
 -- the next thing to click. The card stands on the left, under the wallet; on phones the second
@@ -33012,7 +33940,7 @@ function Guide.close()
 end
 
 return Guide
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000149"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000151"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Always-visible HUD: few fixed buttons, big and colourful; everything else opens from them.
 --   top-centre    yen and sakura in big numbers (they pulse when they go up, 12.3K / 4.5M), the
 --                 level badge with its XP bar, and under them the clock, the day and the rating
@@ -33049,6 +33977,7 @@ local Missions = require(Shared.Config.Missions)
 local MissionLogic = require(Shared.Logic.Missions)
 local Ads = require(Shared.Config.Ads)
 local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
 local UiTheme = require(Shared.Config.UiTheme)
 local Ambience = require(Shared.Logic.Ambience)
 local Kit = require(script.Parent.Parent.Kit)
@@ -33059,7 +33988,7 @@ local T = Kit.Theme
 local t = Locale.t
 local refs = {}
 local player = Players.LocalPlayer
-local SHOP_CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
+local SHOP_CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = GameConfig.CounterSeats }
 
 -- the left column, top to bottom (keyboard shortcuts in Controllers/FirstPerson)
 local SIDE = {
@@ -33627,9 +34556,11 @@ local goalDone = false
 local lastGoalId = nil
 function HUD.refreshGoal()
 	local g = HUD.currentGoal()
-	-- the tutorial uses the screen while it runs (Controllers/Tutorial); building hides it too
+	-- the tutorial uses the screen while it runs (Controllers/Tutorial), until its last step shows
+	-- you the first mission here; building hides it too
 	local tut = Core.C.Tutorial
-	if not g or (tut and tut.active and tut.active()) or (Core.C.Build and Core.C.Build.active) then
+	local tutorial = tut and tut.active and tut.active() and not (tut.showsGoal and tut.showsGoal())
+	if not g or tutorial or (Core.C.Build and Core.C.Build.active) then
 		refs.goal.Visible = false
 		Kit.attention(refs.goal, false)
 		return
@@ -33768,6 +34699,42 @@ function HUD.refreshBadges()
 	refs.buttons.Franchise.badge((franchise and franchise.ready and franchise.ready()) and 1 or 0)
 	local daily = Core.C.UI.screens.Daily
 	refs.cornerButtons.Daily.badge((daily and daily.claimable and daily.claimable()) and 1 or 0)
+end
+
+-- the tutorial dims the buttons while you work in the world (Controllers/Tutorial), so the thing
+-- to do stands out: a dark veil over each button (they still work), the red dots stay bright
+local veiled = false
+local function veilButton(btn, on)
+	local v = btn:FindFirstChild("Veil")
+	if not v then
+		if not on then
+			return
+		end
+		local corner = btn:FindFirstChildOfClass("UICorner")
+		v = Kit.new("Frame", { Name = "Veil", BackgroundColor3 = T.navy, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = btn }, {
+			Kit.new("UICorner", { CornerRadius = corner and corner.CornerRadius or UDim.new(0, 18) }),
+		})
+	end
+	local corner = btn:FindFirstChildOfClass("UICorner")
+	local vc = v:FindFirstChildOfClass("UICorner")
+	if corner and vc then
+		vc.CornerRadius = corner.CornerRadius
+	end
+	TweenService:Create(v, TweenInfo.new(0.25), { BackgroundTransparency = on and 0.5 or 1 }):Play()
+end
+
+function HUD.veil(on)
+	on = on == true
+	if on == veiled or not refs.buttons then
+		return
+	end
+	veiled = on
+	for _, b in pairs(refs.buttons) do
+		veilButton(b.button, on)
+	end
+	for _, b in pairs(refs.cornerButtons or {}) do
+		veilButton(b.button, on)
+	end
 end
 
 ------------------------------------------------------------------ hands, clock, restaurant
@@ -34038,7 +35005,7 @@ function HUD.open() end
 function HUD.close() end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000150"><Properties><string name="Name">Invite</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000152"><Properties><string name="Name">Invite</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Friends and helpers: invite friends to this street (they get a restaurant of their own and can
 -- help in yours), choose who may help in your restaurant (friends or everyone), give players a
 -- role in your restaurant (helper / co-manager / none) and go back to your own door.
@@ -34112,7 +35079,7 @@ return Base.make("Invite", "ui.invite", UDim2.fromScale(0.5, 0.7), function(cont
 		end
 	end
 end, { accent = "blue", icon = "👋" })
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000151"><Properties><string name="Name">Menu</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000153"><Properties><string name="Name">Menu</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Recipes (orange, 🍜 in the HUD): three tabs
 --   unlock  new recipes to buy, as big cards (UI/Cards): every new dish earns more than the last
 --   menu    which dishes are on the menu and their price (-30%..+30%)
@@ -34130,6 +35097,7 @@ local Ads = require(Shared.Config.Ads)
 local Expansions = require(Shared.Config.Expansions)
 local StaffCfg = require(Shared.Config.Staff)
 local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
 local Franchise = require(Shared.Config.Franchise)
 local Formulas = require(Shared.Logic.Formulas)
 local Kit = require(script.Parent.Parent.Kit)
@@ -34140,7 +35108,7 @@ local Core = require(script.Parent.Parent.Parent.Core)
 local t = Locale.t
 local T = Kit.Theme
 local ACCENT = "orange"
-local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
+local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = GameConfig.CounterSeats }
 local TABS = {
 	{ id = "unlock", icon = "🔓", key = "ui.tab_unlock" },
 	{ id = "menu", icon = "📜", key = "ui.tab_menu" },
@@ -34270,7 +35238,7 @@ screen = Base.make("Menu", "ui.recipes", UDim2.fromScale(0.78, 0.82), function(c
 end, { accent = ACCENT, icon = "🍜" })
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000152"><Properties><string name="Name">Offline</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000154"><Properties><string name="Name">Offline</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- "Welcome back!": what the restaurant earned while you were away (Services/Meta computeOffline,
 -- the up_safe upgrade sets how many hours and what share of a normal day). Opens when you join
 -- with money waiting (Controllers/Tutorial); one big button claims it and the coins fly from the
@@ -34328,7 +35296,7 @@ screen = Base.make("Offline", "ui.offline", UDim2.fromScale(0.36, 0.42), functio
 end, { accent = "gold", icon = "🌙" })
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000153"><Properties><string name="Name">Phone</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000155"><Properties><string name="Name">Phone</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Phone ("More"): the screens that are not needed every minute, as apps. Opens with the P key
 -- (the same apps are buttons in Settings, for touch screens) and closes when an app is opened.
 local Players = game:GetService("Players")
@@ -34449,7 +35417,7 @@ function Phone.close()
 end
 
 return Phone
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000154"><Properties><string name="Name">Premium</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000156"><Properties><string name="Name">Premium</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Robux shop: game passes and products (only the ones with an id in Config/Monetization).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
@@ -34491,7 +35459,7 @@ return Base.make("Premium", "ui.premium", UDim2.fromScale(0.6, 0.72), function(c
 		Kit.label("🛒 " .. t("ui.shop_soon"), { Parent = scroll, Size = UDim2.new(1, 0, 0, 80), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center })
 	end
 end, { accent = "purple", icon = "💎" })
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000155"><Properties><string name="Name">Settings</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000157"><Properties><string name="Name">Settings</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
@@ -34572,7 +35540,7 @@ return Base.make("Settings", "ui.settings", UDim2.fromScale(0.5, 0.72), function
 		end).Name = "Dev"
 	end
 end, { accent = "navy", icon = "⚙️" })
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000156"><Properties><string name="Name">Shop</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000158"><Properties><string name="Name">Shop</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The shop (gold, 🛒 in the HUD): what makes the restaurant bigger and better, in three tabs of
 -- big cards (UI/Cards): upgrades and adverts, new rooms, renovations. Recipes and staff have
 -- windows of their own (Screens/Menu, Screens/Staff): opening the shop on those tabs opens them.
@@ -34587,6 +35555,7 @@ local Licenses = require(Shared.Config.Licenses)
 local Expansions = require(Shared.Config.Expansions)
 local StaffCfg = require(Shared.Config.Staff)
 local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
 local Kit = require(script.Parent.Parent.Kit)
 local Base = require(script.Parent.Parent.Base)
 local Cards = require(script.Parent.Parent.Cards)
@@ -34595,7 +35564,7 @@ local Core = require(script.Parent.Parent.Parent.Core)
 
 local t = Locale.t
 local T = Kit.Theme
-local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
+local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = GameConfig.CounterSeats }
 local ACCENT = "gold"
 
 local TABS = {
@@ -34617,6 +35586,19 @@ local tab = "upgrades"
 local BUILD = {}
 
 function BUILD.upgrades(scroll, w)
+	-- first: one more stool at the counter (GameConfig.CounterSeats), while there is a free place
+	local seat = ShopLogic.counterSeat(w, Items, GameConfig.CounterSeats)
+	if seat.total > 0 then
+		Cards.fill(Cards.section(scroll, 5, "🪑 " .. t("ui.seats_section", { n = seat.taken, total = seat.total })), {
+			{
+				key = "seat", name = "CounterSeat", progress = seat.taken, icon = "🪑", tint = "#FFE9D6", title = t("shop.counter_seat"),
+				sub = t("shopdesc.counter_seat"), st = seat,
+				onBuy = function()
+					NetDef.event("BuyCounterSeat"):FireServer()
+				end,
+			},
+		}, ACCENT)
+	end
 	local entries = {}
 	for _, u in ipairs(Upgrades.list) do
 		local st = ShopLogic.upgrade(w, u)
@@ -34721,7 +35703,7 @@ function screen.open(arg)
 end
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000157"><Properties><string name="Name">Sign</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000159"><Properties><string name="Name">Sign</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- The restaurant's sign over the door: name, style and colours (Config/Signs) with a live preview.
 -- Saving sends SetSign; the server checks the name with Roblox's text filter and builds the sign
 -- again. The owner and co-managers can change it; it opens by using the sign or from the phone.
@@ -34913,7 +35895,7 @@ function screen.open(arg)
 end
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000158"><Properties><string name="Name">Staff</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000160"><Properties><string name="Name">Staff</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Staff (blue, 👥 in the HUD): your team, to train or let go, and who you can hire, as big cards
 -- (UI/Cards). Hiring and training go to the server (Services/Staff), which checks everything again.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -35003,7 +35985,7 @@ screen = Base.make("Staff", "ui.staff", UDim2.fromScale(0.78, 0.82), function(co
 end, { accent = ACCENT, icon = "👥" })
 
 return screen
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000159"><Properties><string name="Name">Supplier</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000161"><Properties><string name="Name">Supplier</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- Supplier tablet: order boxes of ingredients and dish sets.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local NetDef = require(Shared.Net)
@@ -35158,7 +36140,7 @@ screen = Base.make("Supplier", "ui.supplier", UDim2.fromScale(0.72, 0.78), funct
 end, { accent = "green", icon = "📦" })
 
 return screen
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000161"><Properties><string name="Name">Thumbs</string><ProtectedString name="Source"><![CDATA[--!nonstrict
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000163"><Properties><string name="Name">Thumbs</string><ProtectedString name="Source"><![CDATA[--!nonstrict
 -- 3D pictures for catalog and shop cards: the real model of an object or a dish shown in a
 -- ViewportFrame, seen from the front, a little from above. Each model is built once and copied for
 -- every card; with low graphics (Settings) or when a model cannot be built, the card keeps its
@@ -35279,4 +36261,4 @@ function Thumbs.later(parent, kind, id, props, fallback)
 end
 
 return Thumbs
-]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="Workspace" referent="RBX000166"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="RBX000167"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="Brightness">2.4</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><float name="ClockTime">10</float></Properties></Item><Item class="SoundService" referent="RBX000168"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="Workspace" referent="RBX000168"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties></Item><Item class="Lighting" referent="RBX000169"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><bool name="GlobalShadows">true</bool><float name="Brightness">2.4</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><float name="ClockTime">10</float></Properties></Item><Item class="SoundService" referent="RBX000170"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

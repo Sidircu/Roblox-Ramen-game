@@ -1,6 +1,6 @@
--- The tutorial banner at a few steps: welcome (how to move on this device), cooking, the gift with
--- the hand on the shop button, and a
--- one-time tip after the tutorial.
+-- The old chef's card at a few steps: welcome (how to move on this device), cooking, the gift with
+-- the shop button in the spotlight, the counter stool in the shop, the first mission at the
+-- bottom; and a one-time tip after the tutorial.
 Sim.startServer()
 task.wait(1)
 local S = Sim.core().S
@@ -59,6 +59,45 @@ Sim.waitFor(function()
 end, 10)
 task.wait(1)
 Sim.snapshot("tutorial_gift")
+Sim.click(p.PlayerGui.RamenUI.HUD.Dock.Shop)
+Sim.waitFor(function()
+	return C.Tutorial.currentId() == "buy"
+end, 10)
+task.wait(1)
+Sim.snapshot("tutorial_stool")
+local seatBuy
+for _, b in ipairs(p.PlayerGui.RamenUI:GetDescendants()) do
+	if b.Name == "CounterSeat" then
+		seatBuy = b:FindFirstChild("Buy", true)
+	end
+end
+if seatBuy then
+	Sim.click(seatBuy)
+end
+-- the dirty bowl, the sink, then the first mission
+local dirty = Sim.waitFor(function()
+	return S.Entities.ofKind("dirty", plot)[1]
+end, 40)
+if dirty then
+	use(dirty.model)
+end
+local sink = S.Entities.ofKind("sink", plot)[1]
+use(sink.model)
+task.wait(0.5)
+use(sink.model)
+-- (with a mouse: hold to wash, the remote straight away)
+if C.Tutorial.currentId() == "wash" then
+	Sim.fire(p, "Wash", sink.model:GetAttribute("Uid"), true)
+	Sim.waitFor(function()
+		return C.Tutorial.currentId() ~= "wash"
+	end, 15)
+	Sim.fire(p, "Wash", sink.model:GetAttribute("Uid"), false)
+end
+Sim.waitFor(function()
+	return C.Tutorial.currentId() == "goal"
+end, 30)
+task.wait(1.5)
+Sim.snapshot("tutorial_goal")
 -- a tip, after the tutorial
 Sim.click(p.PlayerGui.RamenUI.Tutorial:FindFirstChild("Skip", true))
 d.level = 4

@@ -9,6 +9,8 @@
 -- The server checks the same rules when a purchase arrives (Services/Progression and
 -- Services/Staff). Pure: the caller passes the data and the configuration tables, so this module
 -- runs in the logic tests too.
+local CounterSeats = require(script.Parent.CounterSeats)
+
 local Shop = {}
 
 local function finish(w, state, price, need, extra)
@@ -133,10 +135,25 @@ function Shop.hire(w, cfg, slots)
 	return finish(w, "buy", cfg.hire, nil)
 end
 
--- cfg = { Upgrades, Ads, Licenses, Expansions, Staff, MaxStaff }; returns the number of things
--- the restaurant can buy right now, per shop tab and in total
+-- the "Counter stool" card (GameConfig.CounterSeats): the stool's catalogue price; "max" when
+-- every place at the counter has a seat. extra: taken, total (places at the counter)
+function Shop.counterSeat(w, items, cfg)
+	local places = CounterSeats.places(w.placed or {}, items.byId, cfg)
+	local taken, total = CounterSeats.count(places)
+	local extra = { taken = taken, total = total }
+	if total == 0 or taken >= total then
+		return finish(w, "max", nil, nil, extra)
+	end
+	return finish(w, "buy", items.byId[cfg.Item].price, nil, extra)
+end
+
+-- cfg = { Upgrades, Ads, Licenses, Expansions, Staff, MaxStaff, Items, CounterSeats }; returns
+-- the number of things the restaurant can buy right now, per shop tab and in total
 function Shop.buyable(w, cfg, rating)
 	local tabs = { upgrades = 0, recipes = 0, staff = 0, rooms = 0, reno = 0 }
+	if cfg.Items and cfg.CounterSeats and Shop.counterSeat(w, cfg.Items, cfg.CounterSeats).state == "buy" then
+		tabs.upgrades = tabs.upgrades + 1
+	end
 	for _, u in ipairs(cfg.Upgrades.list) do
 		if Shop.upgrade(w, u).state == "buy" then
 			tabs.upgrades = tabs.upgrades + 1

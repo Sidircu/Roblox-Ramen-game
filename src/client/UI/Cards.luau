@@ -121,7 +121,7 @@ function Cards.card(parent, order, o, accent)
 	end
 	local done = st.state == "owned" or st.state == "max" or st.state == "active"
 	local locked = st.state == "locked"
-	local c = Kit.card({ Name = "Card", Size = UDim2.fromOffset(cw, ch), LayoutOrder = order, Parent = parent, BackgroundColor3 = done and Color.hex("#F4F2EE") or T.card })
+	local c = Kit.card({ Name = o.name or "Card", Size = UDim2.fromOffset(cw, ch), LayoutOrder = order, Parent = parent, BackgroundColor3 = done and Color.hex("#F4F2EE") or T.card })
 	local stroke = c:FindFirstChildOfClass("UIStroke")
 	if stroke and st.state == "buy" then
 		-- something you can buy now: a thick green edge

@@ -5,8 +5,10 @@
 -- s: "f" floor, "w" wall (y = height of the object's center), "c" ceiling, "t" on top of item index p
 return {
 	items = {
-		-- long counter facing the dining room: twelve 3-stud modules (one seat and one place setting
-		-- each, so customers never overlap) between two ends, 40 studs, low (3) and deep (3.8)
+		-- long counter facing the dining room: twelve 3-stud modules (one place and one place setting
+		-- each, so customers never overlap) between two ends, 40 studs, low (3) and deep (3.8). Six
+		-- places have a stool to start, the ones by the stations; the shop's first card ("Counter
+		-- stool", GameConfig.CounterSeats) adds the others one at a time
 		{ i = "counter_end", x = -23, z = 30.05, r = 0, s = "f" },
 		{ i = "counter_straight", x = -20.5, z = 30.05, r = 0, s = "f" },
 		{ i = "counter_straight", x = -17.5, z = 30.05, r = 0, s = "f" },
@@ -23,18 +25,12 @@ return {
 		{ i = "counter_end", x = 15, z = 30.05, r = 0, s = "f" },
 		-- tip jar on the far end of the counter (index 14 = that end)
 		{ i = "tip_jar", x = 15, z = 30.05, r = 0, s = "t", p = 14 },
-		{ i = "stool_wood", x = -20.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = -17.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = -14.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -11.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -8.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -5.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = -2.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = 0.5, z = 27.3, r = 0, s = "f" },
 		{ i = "stool_wood", x = 3.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = 6.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = 9.5, z = 27.3, r = 0, s = "f" },
-		{ i = "stool_wood", x = 12.5, z = 27.3, r = 0, s = "f" },
 		-- stations right behind the counter, the cook works facing it
 		{ i = "sushi_station", x = -11, z = 33.3, r = 180, s = "f" },
 		{ i = "ramen_station", x = -3, z = 33.3, r = 180, s = "f" },

@@ -35,6 +35,7 @@ local Missions = require(Shared.Config.Missions)
 local MissionLogic = require(Shared.Logic.Missions)
 local Ads = require(Shared.Config.Ads)
 local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
 local UiTheme = require(Shared.Config.UiTheme)
 local Ambience = require(Shared.Logic.Ambience)
 local Kit = require(script.Parent.Parent.Kit)
@@ -45,7 +46,7 @@ local T = Kit.Theme
 local t = Locale.t
 local refs = {}
 local player = Players.LocalPlayer
-local SHOP_CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
+local SHOP_CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = GameConfig.CounterSeats }
 
 -- the left column, top to bottom (keyboard shortcuts in Controllers/FirstPerson)
 local SIDE = {
@@ -613,9 +614,11 @@ local goalDone = false
 local lastGoalId = nil
 function HUD.refreshGoal()
 	local g = HUD.currentGoal()
-	-- the tutorial uses the screen while it runs (Controllers/Tutorial); building hides it too
+	-- the tutorial uses the screen while it runs (Controllers/Tutorial), until its last step shows
+	-- you the first mission here; building hides it too
 	local tut = Core.C.Tutorial
-	if not g or (tut and tut.active and tut.active()) or (Core.C.Build and Core.C.Build.active) then
+	local tutorial = tut and tut.active and tut.active() and not (tut.showsGoal and tut.showsGoal())
+	if not g or tutorial or (Core.C.Build and Core.C.Build.active) then
 		refs.goal.Visible = false
 		Kit.attention(refs.goal, false)
 		return
@@ -754,6 +757,42 @@ function HUD.refreshBadges()
 	refs.buttons.Franchise.badge((franchise and franchise.ready and franchise.ready()) and 1 or 0)
 	local daily = Core.C.UI.screens.Daily
 	refs.cornerButtons.Daily.badge((daily and daily.claimable and daily.claimable()) and 1 or 0)
+end
+
+-- the tutorial dims the buttons while you work in the world (Controllers/Tutorial), so the thing
+-- to do stands out: a dark veil over each button (they still work), the red dots stay bright
+local veiled = false
+local function veilButton(btn, on)
+	local v = btn:FindFirstChild("Veil")
+	if not v then
+		if not on then
+			return
+		end
+		local corner = btn:FindFirstChildOfClass("UICorner")
+		v = Kit.new("Frame", { Name = "Veil", BackgroundColor3 = T.navy, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = btn }, {
+			Kit.new("UICorner", { CornerRadius = corner and corner.CornerRadius or UDim.new(0, 18) }),
+		})
+	end
+	local corner = btn:FindFirstChildOfClass("UICorner")
+	local vc = v:FindFirstChildOfClass("UICorner")
+	if corner and vc then
+		vc.CornerRadius = corner.CornerRadius
+	end
+	TweenService:Create(v, TweenInfo.new(0.25), { BackgroundTransparency = on and 0.5 or 1 }):Play()
+end
+
+function HUD.veil(on)
+	on = on == true
+	if on == veiled or not refs.buttons then
+		return
+	end
+	veiled = on
+	for _, b in pairs(refs.buttons) do
+		veilButton(b.button, on)
+	end
+	for _, b in pairs(refs.cornerButtons or {}) do
+		veilButton(b.button, on)
+	end
 end
 
 ------------------------------------------------------------------ hands, clock, restaurant

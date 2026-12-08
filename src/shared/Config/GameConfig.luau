@@ -169,6 +169,13 @@ return {
 	-- the cashier (Config/Staff) walks to the jar when it holds MinTips yen, or anything after
 	-- MaxWait seconds
 	Cashier = { MinTips = 100, MaxWait = 60 },
+
+	-- places for stools at the counter (Logic/CounterSeats): one in front of every module listed in
+	-- Modules, Offset studs from its front edge to the stool's middle; a seat within Taken studs of
+	-- a place fills it. The shop's "Counter stool" card buys Item (at its catalogue price) and puts
+	-- it on the first free place (Services/Placement.buyCounterSeat). A new restaurant has six of
+	-- its twelve places filled (Config/StarterLayout).
+	CounterSeats = { Item = "stool_wood", Modules = { counter_straight = true }, Offset = 0.85, Taken = 1.0 },
 	RescueCooldown = 600, -- free kit when broke and out of ingredients, at most every 10 minutes
 	BigBoxMultiplier = 3,
 	-- A box fills at most this many shelf slots: a base slot holds 1/BoxShelfSlots of a box

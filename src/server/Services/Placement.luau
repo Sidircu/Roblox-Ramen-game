@@ -11,6 +11,7 @@ local Upgrades = require(Shared.Config.Upgrades)
 local Events = require(Shared.Config.Events)
 local Expansions = require(Shared.Config.Expansions)
 local PlacementLogic = require(Shared.Logic.Placement)
+local CounterSeats = require(Shared.Logic.CounterSeats)
 local Ambience = require(Shared.Logic.Ambience)
 local Footprint = require(Shared.Logic.Footprint)
 local Registry = require(Shared.Models.Registry)
@@ -309,6 +310,49 @@ function Placement.place(player, rawReq, fromInventory)
 	Core.S.Meta.event(owner, "place", 1, { item = item.id })
 end
 
+-- The shop's "Counter stool" card (GameConfig.CounterSeats, Logic/CounterSeats): buys a stool at
+-- its catalogue price and puts it on the first free place at the counter, the one nearest a
+-- cooking station; places blocked by something else are skipped. A new place pops with sparkles
+-- for everyone in the restaurant.
+function Placement.buyCounterSeat(player)
+	local Net = Core.S.Net
+	local plot = buildPlot(player)
+	if not plot then
+		return Net.notify(player, "msg.no_permission", nil, "error")
+	end
+	local data = Core.S.Plots.data(plot)
+	if not data then
+		return
+	end
+	local cfg = GameConfig.CounterSeats
+	local item = Items.byId[cfg.Item]
+	local places = CounterSeats.places(data.placed, Items.byId, cfg)
+	local taken, total = CounterSeats.count(places)
+	local free = CounterSeats.free(places)
+	if #free == 0 then
+		return Net.notify(player, "msg.counter_full", nil, "info")
+	end
+	if (data.yen or 0) < item.price then
+		return Net.notify(player, "msg.not_enough", nil, "error")
+	end
+	local ctx = Core.S.World.ctx(plot, data.placed)
+	for _, place in ipairs(free) do
+		local req = { i = item.id, x = place.x, z = place.z, r = place.r, f = place.f, s = "f" }
+		if PlacementLogic.validate(ctx, req) then
+			local before = #data.placed
+			Placement.place(player, req)
+			local entry = data.placed[#data.placed]
+			if #data.placed > before and entry and entry.i == item.id then
+				local pos = Core.S.Plots.toWorld(plot, entry.x, Core.S.World.floorY(entry.f) + item.size[2], entry.z)
+				Core.S.Plots.fire(plot, "Fx", "newSeat", { pos = pos, uid = entry.u })
+				Core.S.Plots.notify(plot, "msg.seat_added", { n = taken + 1, total = total }, "success")
+			end
+			return
+		end
+	end
+	Net.notify(player, "msg.counter_blocked", nil, "info")
+end
+
 local function children(data, uid)
 	local out = {}
 	for _, e in ipairs(data.placed) do
@@ -484,6 +528,9 @@ function Placement.Init()
 	Net.on("RemoveItem", function(player, uid, mode)
 		Placement.remove(player, uid, mode == "sell" and "sell" or "store")
 	end, 6)
+	Net.on("BuyCounterSeat", function(player)
+		Placement.buyCounterSeat(player)
+	end, 3)
 	Net.on("PaintSurface", function(player, zoneId, kind, styleId)
 		if type(zoneId) == "string" and (kind == "floor" or kind == "wall") and type(styleId) == "string" then
 			Placement.paint(player, zoneId, kind, styleId)

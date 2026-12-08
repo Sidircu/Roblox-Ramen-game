@@ -430,6 +430,10 @@ function Meta.Init()
 		if d and type(step) == "number" and step == step and step >= -1 and step <= 50 then
 			d.meta.tutorial = math.floor(step)
 			Core.S.Data.changed(player, "meta")
+			-- the old chef goes where the step needs him (or says goodbye)
+			if Core.S.Mentor then
+				task.spawn(Core.S.Mentor.step, player, d.meta.tutorial)
+			end
 		end
 	end, 4)
 	-- the tutorial's two gifts, each once, and only for what really happened: "serve" after the

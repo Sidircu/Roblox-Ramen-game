@@ -110,12 +110,12 @@ HINT = [
 ("hint.wash_pile","Wash dirty dishes ({n})","Lava le stoviglie sporche ({n})"),
 ]
 TUT = [
-("tut.welcome","Welcome to your ramen shop! 🏮","Benvenuto nel tuo ramen-ya! 🏮"),
-("tut.order","A customer is coming in: wait for the order.","Arriva un cliente: aspetta il suo ordine."),
-("tut.serve","Bring it to the customer 💴","Portala al cliente 💴"),
-("tut.collect","Pick up the dirty bowl.","Raccogli la ciotola sporca."),
-("tut.wash","At the sink: hold to wash it 🧽","Al lavello: tieni premuto per lavarla 🧽"),
-("tut.done","Well done! Here are 🌸 {n}. Now grow your restaurant!","Bravo! Ecco 🌸 {n}. Ora fai crescere il tuo ristorante!"),
+("tut.welcome","Welcome! This restaurant is yours now: I'll teach you the job. 🏮","Ti do il benvenuto! Questo locale ora è tuo: ti insegno il mestiere. 🏮"),
+("tut.order","Follow me! Your first customer is coming: they order by themselves at the counter.","Seguimi! Arriva il tuo primo cliente: ordina da solo al bancone."),
+("tut.serve","Bring it to the customer while it's hot 💴","Portala al cliente finché è calda 💴"),
+("tut.collect","When the customer is done, pick up the dirty bowl.","Quando il cliente ha finito, raccogli la ciotola sporca."),
+("tut.wash","Now to the sink: hold to wash it 🧽","Ora al lavello: tieni premuto per lavarla 🧽"),
+("tut.done","Excellent work! Here are 🌸 {n}, my gift to a new chef.","Lavoro eccellente! Ecco 🌸 {n}, il mio regalo per un nuovo chef."),
 ]
 MSG += [
 ("msg.selftest_result","🧪 Self-test: {passed}/{total} passed. Failed: {failed} (details in Output)","🧪 Autotest: {passed}/{total} superati. Falliti: {failed} (dettagli nell'Output)"),
@@ -203,7 +203,7 @@ UI += [
 ]
 
 TUT_FIRST_DAY = [
-("tut.buy","Buy an upgrade: tap a green price.","Compra un miglioramento: tocca un prezzo verde."),
+("tut.buy","More stools, more customers! Buy your first counter stool: tap its green price.","Più sgabelli, più clienti! Compra il primo sgabello al bancone: tocca il suo prezzo verde."),
 ("ui.cart_menu","All for the menu","Tutto per il menu"),
 ("msg.rescue_kit","🎁 The supplier saw you were out of money and ingredients: a free kit is on its way!","🎁 Il fornitore ha visto che eri senza soldi e senza ingredienti: ti regala un kit, sta arrivando!"),
 ]

@@ -13,6 +13,7 @@ local Licenses = require(Shared.Config.Licenses)
 local Expansions = require(Shared.Config.Expansions)
 local StaffCfg = require(Shared.Config.Staff)
 local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
 local Kit = require(script.Parent.Parent.Kit)
 local Base = require(script.Parent.Parent.Base)
 local Cards = require(script.Parent.Parent.Cards)
@@ -21,7 +22,7 @@ local Core = require(script.Parent.Parent.Parent.Core)
 
 local t = Locale.t
 local T = Kit.Theme
-local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff }
+local CFG = { Upgrades = Upgrades, Ads = Ads, Licenses = Licenses, Expansions = Expansions, Staff = StaffCfg, MaxStaff = GameConfig.MaxStaff, Items = Items, CounterSeats = GameConfig.CounterSeats }
 local ACCENT = "gold"
 
 local TABS = {
@@ -43,6 +44,19 @@ local tab = "upgrades"
 local BUILD = {}
 
 function BUILD.upgrades(scroll, w)
+	-- first: one more stool at the counter (GameConfig.CounterSeats), while there is a free place
+	local seat = ShopLogic.counterSeat(w, Items, GameConfig.CounterSeats)
+	if seat.total > 0 then
+		Cards.fill(Cards.section(scroll, 5, "🪑 " .. t("ui.seats_section", { n = seat.taken, total = seat.total })), {
+			{
+				key = "seat", name = "CounterSeat", progress = seat.taken, icon = "🪑", tint = "#FFE9D6", title = t("shop.counter_seat"),
+				sub = t("shopdesc.counter_seat"), st = seat,
+				onBuy = function()
+					NetDef.event("BuyCounterSeat"):FireServer()
+				end,
+			},
+		}, ACCENT)
+	end
 	local entries = {}
 	for _, u in ipairs(Upgrades.list) do
 		local st = ShopLogic.upgrade(w, u)

@@ -1,7 +1,9 @@
 --!nonstrict
 -- Arrows that show where to go next, used by the tutorial and the one-time tips:
---   pointer:world(model)  a glowing beam from the player to the thing, with a bouncing ⬇️ above it
---   pointer:gui(button)   a bouncing 👇 and a pulsing ring on a button of the interface
+--   pointer:world(model)  a glowing beam from the player to the thing, a bouncing ⬇️ above it and
+--                         a pulsing outline around it (seen through walls)
+--   pointer:gui(button)   a bouncing 👇 and a pulsing ring on a button of the interface (noHand:
+--                         the ring only, when something sits right above the button)
 --   pointer:hide()
 -- Pointer.new(hexColour) makes one; each user keeps its own.
 local Players = game:GetService("Players")
@@ -73,6 +75,16 @@ function Pointer.new(hex)
 	arrow.AutoLocalize = false
 	arrow.Parent = marker
 	self.marker = marker
+	-- the outline: a Highlight kept in the camera (only this player sees it)
+	local glow = Instance.new("Highlight")
+	glow.Name = "PointerGlow"
+	glow.FillColor = color
+	glow.OutlineColor = color:Lerp(Color3.new(1, 1, 1), 0.45)
+	glow.FillTransparency = 0.7
+	glow.OutlineTransparency = 0
+	glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	glow.Enabled = false
+	self.glow = glow
 	-- on the screen: a ring and a hand on a button (drawn above windows)
 	local root = Core.C.UI.root()
 	self.ring = Kit.new("Frame", { Name = "PointerRing", BackgroundTransparency = 1, ZIndex = 30, Visible = false, Parent = root }, { Kit.corner(18), Kit.stroke(color, 4, 0) })
@@ -88,8 +100,9 @@ function Pointer:world(model)
 	self.guiTarget = nil
 end
 
-function Pointer:gui(button)
+function Pointer:gui(button, noHand)
 	self.guiTarget = button
+	self.noHand = noHand == true
 	self.target = nil
 end
 
@@ -113,9 +126,21 @@ function Pointer:step()
 		self.marker.StudsOffsetWorldSpace = Vector3.new(0, 4 + bob * 0.6, 0)
 		self.beam.Enabled = rootPart ~= nil
 		self.marker.Enabled = true
+		if self.glow.Adornee ~= target then
+			self.glow.Adornee = target
+		end
+		if self.glow.Parent ~= workspace.CurrentCamera then
+			self.glow.Parent = workspace.CurrentCamera
+		end
+		self.glow.FillTransparency = 0.62 + 0.2 * (bob + 1) / 2
+		self.glow.Enabled = true
 	else
 		self.beam.Enabled = false
 		self.marker.Enabled = false
+		if self.glow.Enabled then
+			self.glow.Enabled = false
+			self.glow.Adornee = nil
+		end
 	end
 	local g = self.guiTarget
 	local UI = Core.C.UI
@@ -135,7 +160,7 @@ function Pointer:step()
 		local y = below and (pos.Y + size.Y + 6 + bob * 6) or (pos.Y - 52 + bob * 6)
 		self.hand.Position = UDim2.fromOffset(pos.X + size.X / 2 - 23, y)
 		self.ring.Visible = true
-		self.hand.Visible = true
+		self.hand.Visible = not self.noHand
 	else
 		self.ring.Visible = false
 		self.hand.Visible = false
