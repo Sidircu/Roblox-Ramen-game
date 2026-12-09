@@ -6,7 +6,8 @@
 -- VIP gold set given once, the auto cook chef, the ×2 boost, the crate of rare ingredients (its
 -- first dish is a rainbow bowl), cosmetics bought with sakura (a theme outside, bowls, a premium
 -- sign look), the group's gift once and its bonus, a launch code, and the weekly bonus of the
--- daily streak.
+-- daily streak. In the next session nothing is given twice, and a timed boost has waited for its
+-- owner: two hours away cost it nothing.
 local Mon = Sim.shared("Config.Monetization")
 local RewardsCfg = Sim.shared("Config.Rewards")
 local CosmeticsCfg = Sim.shared("Config.Cosmetics")
@@ -262,15 +263,28 @@ local dailyYen = math.floor(DailyRewards.days[1].yen * (1 + d.level / 10) * (1 +
 Sim.check("... its gifts are " .. DailyRewards.WeekBonus * 100 .. "% bigger", d.yen - y3 == dailyYen, (d.yen - y3) .. " vs " .. dailyYen)
 
 ------------------------------------------------------------------ the next session
+-- the timed boosts wait while she is away: the ×2 boost still runs when she leaves, the rush hour
+-- has just ended; the influencer's visit (a boost counted in service days) is not a timed boost
 local rainbowBefore = d.sakura
+d.boosts.rush = os.time() - 30
+local influencer = (d.stats.days or 0) + 5
+d.boosts.influencer = influencer
 Sim.removePlayer(p)
 task.wait(5)
+local last = store.__data["u_3001"].data
+local leftAtLeave = (last.boosts.x2 or 0) - last.meta.lastSeen
+Sim.check("she leaves with the ×2 boost running", leftAtLeave > 60, leftAtLeave .. " s")
+Sim.epoch = Sim.epoch + 2 * 3600 -- two hours away
 local back = Sim.addPlayer({ userId = 3001, name = "Mika" })
 local d2 = Sim.waitFor(function()
 	return S.Data.get(back)
 end, 60)
 Sim.check("back in a new session", d2 ~= nil)
 if d2 then
+	local leftBack = (d2.boosts.x2 or 0) - os.time()
+	Sim.check("two hours away: the ×2 boost waited for her, " .. leftAtLeave .. " s left as when she left", math.abs(leftBack - leftAtLeave) <= 3, leftBack .. " vs " .. leftAtLeave)
+	Sim.check("... a boost that had ended stays over", (d2.boosts.rush or 0) <= os.time())
+	Sim.check("... the influencer's visit is left alone", d2.boosts.influencer == influencer, tostring(d2.boosts.influencer))
 	local before = d2.sakura
 	r = receipt(3001, PRODUCT.dp_sakura_s, "R-1")
 	Sim.check("a purchase of an earlier session is not given again", r == Granted and d2.sakura == before, tostring(r))
@@ -279,6 +293,10 @@ if d2 then
 	Sim.check("the group bonus comes back", Sim.waitFor(function()
 		return back:GetAttribute("InGroup") == true
 	end, 10))
+	local t0, left0 = os.time(), (d2.boosts.x2 or 0) - os.time()
+	task.wait(10)
+	local ran = left0 - ((d2.boosts.x2 or 0) - os.time())
+	Sim.check("... and its time runs again while she plays", ran == os.time() - t0, ran .. " s in " .. (os.time() - t0) .. " s")
 end
 
 ------------------------------------------------------------------ the crate of rare ingredients

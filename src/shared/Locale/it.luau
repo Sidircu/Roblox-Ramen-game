@@ -899,7 +899,7 @@ return {
 	["ui.pot"] = "Pentolone",
 	["ui.prem_active"] = "ATTIVO",
 	["ui.prem_best"] = "TOP",
-	["ui.prem_boost_hint"] = "Per il tuo ristorante, per un po'. Se lo ricompri mentre è attivo, il tempo si somma.",
+	["ui.prem_boost_hint"] = "Per il tuo ristorante, mentre giochi: quando esci il tempo si ferma. Se lo ricompri mentre è attivo, il tempo si somma.",
 	["ui.prem_codes_desc"] = "Nuovi codici sulla pagina del gioco e nel gruppo",
 	["ui.prem_coins_hint"] = "I pacchetti di yen crescono con il tuo livello. I gettoni sakura comprano ciotole, insegne e temi.",
 	["ui.prem_edit"] = "Modifica",

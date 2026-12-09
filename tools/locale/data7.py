@@ -15,7 +15,7 @@ LAUNCH = [
     ("ui.prem_active", "ON", "ATTIVO"),
     ("ui.prem_best", "BEST", "TOP"),
     ("ui.prem_pass_hint", "Bought once, yours forever. Everything in the game can also be done for free: passes only make it faster or prettier.", "Si comprano una volta e restano tuoi per sempre. Tutto il gioco si può fare gratis: i pass lo rendono solo più veloce o più bello."),
-    ("ui.prem_boost_hint", "For your restaurant, for a while. Buy one again while it runs and the time adds up.", "Per il tuo ristorante, per un po'. Se lo ricompri mentre è attivo, il tempo si somma."),
+    ("ui.prem_boost_hint", "For your restaurant, while you play: the time stops when you leave. Buy one again while it runs and the time adds up.", "Per il tuo ristorante, mentre giochi: quando esci il tempo si ferma. Se lo ricompri mentre è attivo, il tempo si somma."),
     ("ui.prem_coins_hint", "Yen packs grow with your level. Sakura tokens buy bowls, signs and themes.", "I pacchetti di yen crescono con il tuo livello. I gettoni sakura comprano ciotole, insegne e temi."),
     ("ui.prem_style_hint", "Make the restaurant yours with 🌸 sakura tokens: you earn them with the daily gift, missions and codes.", "Rendi tuo il ristorante con i 🌸 gettoni sakura: li guadagni con il regalo del giorno, le missioni e i codici."),
     ("ui.prem_free_hint", "Free gifts, every day.", "Regali gratis, ogni giorno."),

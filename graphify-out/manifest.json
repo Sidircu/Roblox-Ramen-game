@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "src/server/Services/Data.luau": {
-    "mtime": 1796734831.6692805,
-    "seen": 1796760379.8753808,
-    "ast_hash": "6ae19acf60d44ea1ee6c7c3a8462d64b",
+    "mtime": 1796807839.2888315,
+    "seen": 1796808000.6772864,
+    "ast_hash": "02d5d3b4b7958e3ac7a03005d8071911",
     "semantic_hash": ""
   },
   "src/server/Services/Day.luau": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "src/server/Services/Monetization.luau": {
-    "mtime": 1796759449.557572,
-    "seen": 1796760379.8753996,
-    "ast_hash": "1a5c6a581e6e293b28fcd71d79875f39",
+    "mtime": 1796807888.9580379,
+    "seen": 1796808000.6772995,
+    "ast_hash": "98dd276f1a3240a22562794099728175",
     "semantic_hash": ""
   },
   "src/server/Services/Net.luau": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "src/shared/Config/Monetization.luau": {
-    "mtime": 1796761079.1847491,
-    "seen": 1796761336.0038478,
-    "ast_hash": "f8c3313d15ac2aad572d5bc168f5d82b",
+    "mtime": 1796807839.3508272,
+    "seen": 1796808000.677334,
+    "ast_hash": "27e29355f8f541c466ca8cb900074e57",
     "semantic_hash": ""
   },
   "src/shared/Config/NpcLooks.luau": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "src/shared/Locale/en.luau": {
-    "mtime": 1796760243.8365664,
-    "seen": 1796760379.8754654,
-    "ast_hash": "63edc5bc73c6e6674a7c67ba4874a169",
+    "mtime": 1796807846.6528318,
+    "seen": 1796808000.677349,
+    "ast_hash": "f77b9680447c517c6878f6fcc0fbbd3b",
     "semantic_hash": ""
   },
   "src/shared/Locale/init.luau": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "src/shared/Locale/it.luau": {
-    "mtime": 1796760243.8405664,
-    "seen": 1796760379.8754678,
-    "ast_hash": "e9325b79f621c81088a0db6131c9c367",
+    "mtime": 1796807846.6556697,
+    "seen": 1796808000.6773515,
+    "ast_hash": "83a8d96f10be7ea75000790ebc5ef984",
     "semantic_hash": ""
   },
   "src/shared/Logic/Ambience.luau": {
@@ -666,21 +666,21 @@
     "semantic_hash": ""
   },
   "docs/01-GAME-DESIGN.md": {
-    "mtime": 1796761231.0973895,
-    "seen": 1796761336.003976,
-    "ast_hash": "7ae24a25cd6e7ced4c9144aa34286ce4",
+    "mtime": 1796807908.3990514,
+    "seen": 1796808000.6774595,
+    "ast_hash": "c4094b2cedea9a78ee41d3561cf43925",
     "semantic_hash": ""
   },
   "docs/02-PIANO-TECNICO.md": {
-    "mtime": 1796761209.9014947,
-    "seen": 1796761336.0039775,
-    "ast_hash": "0eb7511a73221117caca27a99f9b69ba",
+    "mtime": 1796807908.400107,
+    "seen": 1796808000.6774604,
+    "ast_hash": "21451d4521787bf0534dd3cc186c4bef",
     "semantic_hash": ""
   },
   "docs/03-BILANCIAMENTO.md": {
-    "mtime": 1796761176.30824,
-    "seen": 1796761336.0039783,
-    "ast_hash": "8a5a8f3eaf0b52bf0db1c2532749c332",
+    "mtime": 1796807908.3968356,
+    "seen": 1796808000.6774611,
+    "ast_hash": "d26c2b5374a078ac1d02a699c4c16acf",
     "semantic_hash": ""
   },
   "src/server/Services/SelfTest.luau": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": ""
   },
   "docs/05-PIANO-RILANCIO.md": {
-    "mtime": 1796761247.8325899,
-    "seen": 1796761336.0039806,
-    "ast_hash": "52175dc4d18afb65d06807984160742c",
+    "mtime": 1796807908.400503,
+    "seen": 1796808000.6774633,
+    "ast_hash": "16636a3b064cb3b4c713f004392e532b",
     "semantic_hash": ""
   },
   "src/client/UI/Cards.luau": {
@@ -1266,15 +1266,15 @@
     "semantic_hash": ""
   },
   "tools/locale/data7.py": {
-    "mtime": 1796760243.8164108,
-    "seen": 1796760379.8755362,
-    "ast_hash": "f33a822146b64faf1b79faf10298e6d7",
+    "mtime": 1796807846.6297758,
+    "seen": 1796808000.677411,
+    "ast_hash": "8a80b451dd3edf6aab9e364200105cad",
     "semantic_hash": ""
   },
   "tools/sim/scenarios/monetization.lua": {
-    "mtime": 1796759434.5925183,
-    "seen": 1796760379.8755565,
-    "ast_hash": "53903ab533b19cfe6e331d28469af8c8",
+    "mtime": 1796807875.4925246,
+    "seen": 1796808000.6774318,
+    "ast_hash": "caee930fa9b7536d9d140b51235c4ce7",
     "semantic_hash": ""
   },
   "tools/sim/ui/premium.lua": {

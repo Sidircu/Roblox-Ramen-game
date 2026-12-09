@@ -362,6 +362,16 @@ function Data.isOpen(player)
 	return p ~= nil and p.loaded == true and not p.released and not releasing[player.UserId] and player.Parent ~= nil
 end
 
+-- the end of the player's last session (os.time of its last save; 0 for a new player) and the
+-- seconds they were away since then, as they were when this session's profile was loaded
+function Data.away(player)
+	local p = profiles[player]
+	if not p or not p.loaded then
+		return 0, 0
+	end
+	return p.seen or 0, p.away or 0
+end
+
 function Data.waitFor(player, timeout)
 	local t0 = os.clock()
 	while player.Parent and not Data.isLoaded(player) do
@@ -536,6 +546,10 @@ local function load(player)
 	else
 		data = Data.newProfile()
 	end
+	-- the end of the last session (the time of its last save) and how long ago it was, for what
+	-- waits while its owner is away (Services/Monetization: the timed boosts)
+	p.seen = data.meta.lastSeen or 0
+	p.away = p.seen > 0 and math.max(0, os.time() - p.seen) or 0
 	p.data = data
 	p.loaded = true
 	Data.Loaded:Fire(player, data)
@@ -600,6 +614,7 @@ function Data.reset(player)
 	local p = profiles[player]
 	if p and p.loaded then
 		p.data = Data.newProfile()
+		p.seen, p.away = 0, 0
 		Data.Loaded:Fire(player, p.data)
 	end
 end

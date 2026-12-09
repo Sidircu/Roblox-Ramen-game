@@ -1334,6 +1334,8 @@ return {
 		{ id = "gp_starter", assetId = 0, icon = "🎁", effect = { yen = 10000, items = { stool_cushion = 6, neon_ramen = 1, maneki_neko = 1, sakura_tree = 1 } } },
 	},
 	-- group: the tab of the 💎 window ("boost", "yen" or "sakura")
+	-- boost: the time of a boost runs only while its owner plays; it stops when they leave and
+	-- goes on with the time it had left when they come back (Services/Monetization)
 	Products = {
 		-- every yen your restaurant earns (sales, tips, food truck) ×BoostX2 for 15 minutes; buying
 		-- it again adds 15 more minutes
@@ -2940,7 +2942,7 @@ return {
 	["ui.pot"] = "Broth pot",
 	["ui.prem_active"] = "ON",
 	["ui.prem_best"] = "BEST",
-	["ui.prem_boost_hint"] = "For your restaurant, for a while. Buy one again while it runs and the time adds up.",
+	["ui.prem_boost_hint"] = "For your restaurant, while you play: the time stops when you leave. Buy one again while it runs and the time adds up.",
 	["ui.prem_codes_desc"] = "New codes on the game page and in the group",
 	["ui.prem_coins_hint"] = "Yen packs grow with your level. Sakura tokens buy bowls, signs and themes.",
 	["ui.prem_edit"] = "Edit",
@@ -4061,7 +4063,7 @@ return {
 	["ui.pot"] = "Pentolone",
 	["ui.prem_active"] = "ATTIVO",
 	["ui.prem_best"] = "TOP",
-	["ui.prem_boost_hint"] = "Per il tuo ristorante, per un po'. Se lo ricompri mentre è attivo, il tempo si somma.",
+	["ui.prem_boost_hint"] = "Per il tuo ristorante, mentre giochi: quando esci il tempo si ferma. Se lo ricompri mentre è attivo, il tempo si somma.",
 	["ui.prem_codes_desc"] = "Nuovi codici sulla pagina del gioco e nel gruppo",
 	["ui.prem_coins_hint"] = "I pacchetti di yen crescono con il tuo livello. I gettoni sakura comprano ciotole, insegne e temi.",
 	["ui.prem_edit"] = "Modifica",
@@ -18075,6 +18077,16 @@ function Data.isOpen(player)
 	return p ~= nil and p.loaded == true and not p.released and not releasing[player.UserId] and player.Parent ~= nil
 end
 
+-- the end of the player's last session (os.time of its last save; 0 for a new player) and the
+-- seconds they were away since then, as they were when this session's profile was loaded
+function Data.away(player)
+	local p = profiles[player]
+	if not p or not p.loaded then
+		return 0, 0
+	end
+	return p.seen or 0, p.away or 0
+end
+
 function Data.waitFor(player, timeout)
 	local t0 = os.clock()
 	while player.Parent and not Data.isLoaded(player) do
@@ -18249,6 +18261,10 @@ local function load(player)
 	else
 		data = Data.newProfile()
 	end
+	-- the end of the last session (the time of its last save) and how long ago it was, for what
+	-- waits while its owner is away (Services/Monetization: the timed boosts)
+	p.seen = data.meta.lastSeen or 0
+	p.away = p.seen > 0 and math.max(0, os.time() - p.seen) or 0
 	p.data = data
 	p.loaded = true
 	Data.Loaded:Fire(player, data)
@@ -18313,6 +18329,7 @@ function Data.reset(player)
 	local p = profiles[player]
 	if p and p.loaded then
 		p.data = Data.newProfile()
+		p.seen, p.away = 0, 0
 		Data.Loaded:Fire(player, p.data)
 	end
 end
@@ -20519,6 +20536,8 @@ return Meta
 --   * unknown product id                    -> asked again (and a warning: check the config)
 -- Game passes are checked when a player joins and when a purchase prompt ends; their one-time
 -- gifts (decorations, yen) are marked in the profile (passes) and given once.
+-- The timed boosts (x2, rush hour, golden sign) run only while their owner plays: they stop when
+-- the player leaves and go on with the time they had left when the player comes back.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -20536,6 +20555,7 @@ local owned = {} -- [player] = { [passId] = true }
 local unsaved = {} -- [player] = { [purchaseId] = true }: given and in the profile, not saved yet
 local inFlight = {} -- [purchaseId] = true while a receipt is being given
 local passByAsset, passById, productById, productByKey = {}, {}, {}, {}
+local timedBoosts = {} -- the boosts sold as products (effect.boost), each name once
 
 for _, gp in ipairs(Config.GamePasses) do
 	passById[gp.id] = gp
@@ -20547,6 +20567,9 @@ for _, p in ipairs(Config.Products) do
 	productByKey[p.id] = p
 	if p.productId ~= 0 then
 		productById[p.productId] = p
+	end
+	if p.effect.boost and not table.find(timedBoosts, p.effect.boost) then
+		table.insert(timedBoosts, p.effect.boost)
 	end
 end
 
@@ -20723,6 +20746,27 @@ local function processReceipt(info)
 	return Granted
 end
 
+-- A boost still running at the end of the player's last session gets the time away added back,
+-- so it goes on with the time it had left. Its end time and lastSeen are saved together, so a
+-- session that ends without a save is simply counted from the save before it.
+local function resumeBoosts(player, d)
+	local seen, away = Core.S.Data.away(player)
+	if away <= 0 then
+		return
+	end
+	local moved = false
+	for _, name in ipairs(timedBoosts) do
+		local ends = d.boosts[name]
+		if type(ends) == "number" and ends > seen then
+			d.boosts[name] = ends + away
+			moved = true
+		end
+	end
+	if moved then
+		Core.S.Data.changed(player, "boosts")
+	end
+end
+
 local function checkPasses(player)
 	owned[player] = owned[player] or {}
 	publish(player)
@@ -20758,6 +20802,8 @@ function Monetization.devGrant(player, id)
 end
 
 function Monetization.Init()
+	-- (connected before any profile can load: Services/Data starts loading in its Start)
+	Core.S.Data.Loaded:Connect(resumeBoosts)
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, assetId, purchased)
 		local gp = passByAsset[assetId]

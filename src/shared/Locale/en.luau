@@ -899,7 +899,7 @@ return {
 	["ui.pot"] = "Broth pot",
 	["ui.prem_active"] = "ON",
 	["ui.prem_best"] = "BEST",
-	["ui.prem_boost_hint"] = "For your restaurant, for a while. Buy one again while it runs and the time adds up.",
+	["ui.prem_boost_hint"] = "For your restaurant, while you play: the time stops when you leave. Buy one again while it runs and the time adds up.",
 	["ui.prem_codes_desc"] = "New codes on the game page and in the group",
 	["ui.prem_coins_hint"] = "Yen packs grow with your level. Sakura tokens buy bowls, signs and themes.",
 	["ui.prem_edit"] = "Edit",

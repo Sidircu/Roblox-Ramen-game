@@ -548,6 +548,8 @@ Moltiplicatore degli yen del proprietario: `(1 + stelle franchise × 0,25) × pa
 | `dp_yen_s/m/l/xl` | `¥(1.000 / 5.000 / 15.000 / 50.000) × (1 + livello × 0,2)` (`YenLevelScale`) |
 | `dp_sakura_s/m/l` | 🌸20 / 🌸120 / 🌸300 |
 
+Il tempo dei boost (×2, ora di punta, insegna d'oro) scorre solo mentre il proprietario gioca: quando esce si ferma, e al rientro il boost riparte con il tempo che gli restava (`Services/Monetization`; l'uscita è l'ultimo salvataggio, `meta.lastSeen`).
+
 Gli yen comprati non contano nella classifica degli yen guadagnati.
 
 ### Pagamenti sicuri (`Services/Monetization`, ProcessReceipt)

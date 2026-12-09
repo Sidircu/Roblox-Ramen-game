@@ -573,7 +573,7 @@ Tutto è opzionale: **chi non paga può fare tutto; chi paga va solo più veloce
 
 | Prodotto (consumabile) | Effetto |
 |---|---|
-| Boost ×2 yen | tutti gli yen del ristorante ×2 per 15 minuti (ricomprato, il tempo si somma); un chip ⚡ accanto all'orologio |
+| Boost ×2 yen | tutti gli yen del ristorante ×2 per 15 minuti di gioco (ricomprato, il tempo si somma); un chip ⚡ accanto all'orologio. Come l'ora di punta e l'insegna d'oro, si ferma quando esci e riparte quando rientri |
 | Ingredienti rari | i prossimi 25 piatti escono rari: 20 ciotole d'oro e 5 arcobaleno, in ordine fisso; un chip ✨ con i piatti che restano |
 | Ora di punta | 2× clienti per 30 minuti |
 | Insegna d'oro | +50% mance per 30 minuti |

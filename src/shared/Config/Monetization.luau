@@ -24,6 +24,8 @@ return {
 		{ id = "gp_starter", assetId = 0, icon = "🎁", effect = { yen = 10000, items = { stool_cushion = 6, neon_ramen = 1, maneki_neko = 1, sakura_tree = 1 } } },
 	},
 	-- group: the tab of the 💎 window ("boost", "yen" or "sakura")
+	-- boost: the time of a boost runs only while its owner plays; it stops when they leave and
+	-- goes on with the time it had left when they come back (Services/Monetization)
 	Products = {
 		-- every yen your restaurant earns (sales, tips, food truck) ×BoostX2 for 15 minutes; buying
 		-- it again adds 15 more minutes

@@ -11,6 +11,8 @@
 --   * unknown product id                    -> asked again (and a warning: check the config)
 -- Game passes are checked when a player joins and when a purchase prompt ends; their one-time
 -- gifts (decorations, yen) are marked in the profile (passes) and given once.
+-- The timed boosts (x2, rush hour, golden sign) run only while their owner plays: they stop when
+-- the player leaves and go on with the time they had left when the player comes back.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -28,6 +30,7 @@ local owned = {} -- [player] = { [passId] = true }
 local unsaved = {} -- [player] = { [purchaseId] = true }: given and in the profile, not saved yet
 local inFlight = {} -- [purchaseId] = true while a receipt is being given
 local passByAsset, passById, productById, productByKey = {}, {}, {}, {}
+local timedBoosts = {} -- the boosts sold as products (effect.boost), each name once
 
 for _, gp in ipairs(Config.GamePasses) do
 	passById[gp.id] = gp
@@ -39,6 +42,9 @@ for _, p in ipairs(Config.Products) do
 	productByKey[p.id] = p
 	if p.productId ~= 0 then
 		productById[p.productId] = p
+	end
+	if p.effect.boost and not table.find(timedBoosts, p.effect.boost) then
+		table.insert(timedBoosts, p.effect.boost)
 	end
 end
 
@@ -215,6 +221,27 @@ local function processReceipt(info)
 	return Granted
 end
 
+-- A boost still running at the end of the player's last session gets the time away added back,
+-- so it goes on with the time it had left. Its end time and lastSeen are saved together, so a
+-- session that ends without a save is simply counted from the save before it.
+local function resumeBoosts(player, d)
+	local seen, away = Core.S.Data.away(player)
+	if away <= 0 then
+		return
+	end
+	local moved = false
+	for _, name in ipairs(timedBoosts) do
+		local ends = d.boosts[name]
+		if type(ends) == "number" and ends > seen then
+			d.boosts[name] = ends + away
+			moved = true
+		end
+	end
+	if moved then
+		Core.S.Data.changed(player, "boosts")
+	end
+end
+
 local function checkPasses(player)
 	owned[player] = owned[player] or {}
 	publish(player)
@@ -250,6 +277,8 @@ function Monetization.devGrant(player, id)
 end
 
 function Monetization.Init()
+	-- (connected before any profile can load: Services/Data starts loading in its Start)
+	Core.S.Data.Loaded:Connect(resumeBoosts)
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, assetId, purchased)
 		local gp = passByAsset[assetId]
